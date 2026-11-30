@@ -4,6 +4,12 @@ const { extractUser, bumpTokenVersion } = require('../middlewares/auth.middlewar
 const { encryptImageData, decryptImageData } = require('../utils/imageCrypto');
 const { encryptBinaryAttachment } = require('../utils/binaryImageCrypto');
 const { syncExpiredSchedulesToDb } = require('../utils/scheduleSync');
+const {
+  resolveStoreTimezone,
+  getStoreDateParts,
+  formatTimeStringInTz,
+  formatDateStringInTz,
+} = require('../utils/storeTimezone');
 const { toBigIntSafe } = require('../utils/teknisScope');
 const {
   sendSafeError,
@@ -885,70 +891,11 @@ exports.toggleStatus = async (req, res) => {
   }
 };
 
-/**
- * Format string waktu "HH:mm" atau Date object menjadi "HH:mm"
- */
-const formatTimeString = (time) => {
-  if (!time) return '09:00';
-  if (typeof time === 'string') {
-    if (time.includes('T')) {
-      const d = new Date(time);
-      if (!isNaN(d.getTime()) && d.getFullYear() > 1970) {
-        const wib = new Date(d.getTime() + 7 * 60 * 60 * 1000);
-        const h = String(wib.getUTCHours()).padStart(2, '0');
-        const m = String(wib.getUTCMinutes()).padStart(2, '0');
-        return `${h}:${m}`;
-      }
-      const parts = time.split('T')[1].split(':');
-      return `${parts[0]}:${parts[1]}`;
-    }
-    const parts = time.split(':');
-    if (parts.length >= 2) {
-      return `${parts[0].padStart(2, '0')}:${parts[1].padStart(2, '0')}`;
-    }
-    return time.substring(0, 5);
-  }
-  if (time instanceof Date) {
-    if (time.getFullYear() > 1970) {
-      const wib = new Date(time.getTime() + 7 * 60 * 60 * 1000);
-      const hours = String(wib.getUTCHours()).padStart(2, '0');
-      const minutes = String(wib.getUTCMinutes()).padStart(2, '0');
-      return `${hours}:${minutes}`;
-    }
-    const hours = String(time.getUTCHours()).padStart(2, '0');
-    const minutes = String(time.getUTCMinutes()).padStart(2, '0');
-    return `${hours}:${minutes}`;
-  }
-  return '09:00';
-};
+const formatTimeString = (time, rawTimeZone = 'Asia/Jakarta') =>
+  formatTimeStringInTz(time, rawTimeZone);
 
-/**
- * Format string tanggal atau Date object menjadi "YYYY-MM-DD" dalam zona waktu WIB (UTC+7)
- */
-const formatDateString = (date) => {
-  if (!date) return '';
-  if (typeof date === 'string') {
-    if (date.includes('T')) {
-      const d = new Date(date);
-      if (!isNaN(d.getTime())) {
-        const wib = new Date(d.getTime() + 7 * 60 * 60 * 1000);
-        const y = wib.getUTCFullYear();
-        const m = String(wib.getUTCMonth() + 1).padStart(2, '0');
-        const day = String(wib.getUTCDate()).padStart(2, '0');
-        return `${y}-${m}-${day}`;
-      }
-    }
-    return date.split('T')[0].substring(0, 10);
-  }
-  if (date instanceof Date) {
-    const wib = new Date(date.getTime() + 7 * 60 * 60 * 1000);
-    const y = wib.getUTCFullYear();
-    const m = String(wib.getUTCMonth() + 1).padStart(2, '0');
-    const day = String(wib.getUTCDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
-  }
-  return String(date).substring(0, 10);
-};
+const formatDateString = (date, rawTimeZone = 'Asia/Jakarta') =>
+  formatDateStringInTz(date, rawTimeZone);
 
 /**
  * Helper untuk mengambil kolom tambahan staff (position, deleted_at)
@@ -983,42 +930,8 @@ const getStaffExtrasMap = async (staffIds = []) => {
   return map;
 };
 
-/**
- * Helper zona waktu WIB (UTC+7)
- */
-const getWibDateParts = (date = new Date()) => {
-  const safeDate = date instanceof Date && !isNaN(date.getTime()) ? date : new Date();
-  const wibTimestamp = safeDate.getTime() + 7 * 60 * 60 * 1000;
-  const wibDate = new Date(wibTimestamp);
-  const year = wibDate.getUTCFullYear();
-  const month = wibDate.getUTCMonth();
-  const day = wibDate.getUTCDate();
-  const monthStr = String(month + 1).padStart(2, '0');
-  const dayStr = String(day).padStart(2, '0');
-  const hours = wibDate.getUTCHours();
-  const minutes = wibDate.getUTCMinutes();
-  const hoursStr = String(hours).padStart(2, '0');
-  const minsStr = String(minutes).padStart(2, '0');
-  const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-  const dayOfWeekShort = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'][wibDate.getUTCDay()];
-
-  return {
-    dateStr: `${year}-${monthStr}-${dayStr}`,
-    dayOfWeekShort,
-    wibHours: hours,
-    wibMinutes: minutes,
-    currentMinutes: hours * 60 + minutes,
-    timeStr: `${hoursStr}:${minsStr}`,
-    formattedDateTime: `${day} ${shortMonths[month]} ${year}, ${hoursStr}:${minsStr} WIB`,
-    formattedDateLong: safeDate.toLocaleDateString('id-ID', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'Asia/Jakarta',
-    }),
-  };
-};
+const getWibDateParts = (date = new Date(), rawTimeZone = 'Asia/Jakarta') =>
+  getStoreDateParts(date, rawTimeZone);
 
 const DAY_NAME_SHORT_MAP = {
   senin: 'Sen',
@@ -1321,6 +1234,8 @@ exports.getMySchedules = async (req, res) => {
     const activeStore = await prisma.store.findUnique({
       where: { store_id: targetStoreId },
     });
+    const activeStoreRawTz = activeStore?.time_zone || null;
+    const activeStoreTz = resolveStoreTimezone(activeStoreRawTz);
     if (activeStore) {
       storeId = activeStore.store_id;
       targetWorkspaceId = activeStore.workspace_id;
@@ -1381,20 +1296,20 @@ exports.getMySchedules = async (req, res) => {
       storeCode = `ST-${schedules[0].store.store_id.toString()}`;
     }
 
-    // Waktu realtime saat ini di WIB (UTC+7)
+    // Waktu realtime saat ini mengikuti zona waktu toko masing-masing (WIB / WITA / WIT)
     const now = new Date();
-    const wibNow = getWibDateParts(now);
-    const todayStr = wibNow.dateStr;
-    const dayOfWeekShort = wibNow.dayOfWeekShort;
-    const currentMinutes = wibNow.currentMinutes;
-    const todayFormatted = wibNow.formattedDateLong;
+    const headerTzNow = getStoreDateParts(now, activeStoreTz.iana);
+    const todayFormatted = headerTzNow.formattedDateLong;
 
-    // 4. Filter HANYA jadwal yang berlaku hari ini (realtime)
-    const todaySchedules = schedules.filter((s) => doesScheduleApplyOnDate(s, todayStr, dayOfWeekShort));
+    // 4. Filter HANYA jadwal yang berlaku hari ini (realtime sesuai zona waktu toko)
+    const todaySchedules = schedules.filter((s) => {
+      const sTzParts = getStoreDateParts(now, s.store?.time_zone || activeStoreRawTz);
+      return doesScheduleApplyOnDate(s, sTzParts.dateStr, sTzParts.dayOfWeekShort);
+    });
 
     // Ambil data libur toko (store_holiday) aktif hari ini terisolasi per workspace
     const todayStoreHolidays = await getActiveHolidaysOnDate(
-      todayStr,
+      headerTzNow.dateStr,
       targetWorkspaceId ? [targetWorkspaceId] : null
     );
 
@@ -1410,9 +1325,14 @@ exports.getMySchedules = async (req, res) => {
     };
 
     const scheduleItems = todaySchedules.map((s) => {
-      const startTimeStr = formatTimeString(s.start_time);
-      const endTimeStr = formatTimeString(s.end_time);
-      const timeRange = `${startTimeStr} - ${endTimeStr} WIB`;
+      const storeTz = resolveStoreTimezone(s.store?.time_zone || activeStoreRawTz);
+      const tzNow = getStoreDateParts(now, storeTz.iana);
+      const todayStr = tzNow.dateStr;
+      const currentMinutes = tzNow.currentMinutes;
+
+      const startTimeStr = formatTimeString(s.start_time, storeTz.iana);
+      const endTimeStr = formatTimeString(s.end_time, storeTz.iana);
+      const timeRange = `${startTimeStr} - ${endTimeStr} ${storeTz.abbr}`;
 
       const taskList = s.checklist_template?.template_category?.flatMap(cat => cat.template_task || []) || [];
       const taskCount = taskList.length;
@@ -1433,7 +1353,7 @@ exports.getMySchedules = async (req, res) => {
           r.status === 'submitted_late';
         if (!isFinished) return false;
         if (isRecurring) {
-          const rDateStr = formatDateString(r.completed_at || r.submitted_at || r.created_at);
+          const rDateStr = formatDateString(r.completed_at || r.submitted_at || r.created_at, storeTz.iana);
           return rDateStr === todayStr;
         }
         return true;
@@ -1443,7 +1363,7 @@ exports.getMySchedules = async (req, res) => {
         const isUndone = r.status === 'tidak_mengerjakan' || r.status === 'tidak_patuh';
         if (!isUndone) return false;
         if (isRecurring) {
-          const rDateStr = formatDateString(r.completed_at || r.submitted_at || r.created_at);
+          const rDateStr = formatDateString(r.completed_at || r.submitted_at || r.created_at, storeTz.iana);
           return rDateStr === todayStr;
         }
         return true;
@@ -1492,10 +1412,10 @@ exports.getMySchedules = async (req, res) => {
           completedReport.status === 'submitted_late';
         statusBadge = isLateSubmission ? 'Selesai (Terlambat)' : 'Selesai';
         const repTime = completedReport.submitted_at || completedReport.completed_at || completedReport.created_at;
-        const timeStr = repTime ? formatTimeString(repTime) : startTimeStr;
+        const timeStr = repTime ? formatTimeString(repTime, storeTz.iana) : startTimeStr;
         const sigAttachment = completedReport.attachment?.find((a) => a.file_type === 'signature' || a.signer_name);
         resolvedSubmitterName = sigAttachment?.signer_name || completedReport.staff?.name || staffName;
-        submittedInfo = `Diserahkan pukul ${timeStr} WIB oleh ${resolvedSubmitterName}${isLateSubmission ? ' (Terlambat)' : ''}`;
+        submittedInfo = `Diserahkan pukul ${timeStr} ${storeTz.abbr} oleh ${resolvedSubmitterName}${isLateSubmission ? ' (Terlambat)' : ''}`;
         isCompleted = true;
         isLate = isLateSubmission;
         hasDetail = true;
@@ -1511,7 +1431,7 @@ exports.getMySchedules = async (req, res) => {
       } else if (currentMinutes < startMinutes) {
         status = 'Terkunci';
         statusBadge = 'Terkunci';
-        unlockText = `Terbuka Pukul ${startTimeStr} WIB`;
+        unlockText = `Terbuka Pukul ${startTimeStr} ${storeTz.abbr}`;
         isLocked = true;
         canStart = false;
       } else if (uncompletedReport || currentMinutes > toleranceMinutes) {
@@ -1523,7 +1443,7 @@ exports.getMySchedules = async (req, res) => {
         isLate = true;
         isNonCompliant = true;
         actionText = 'Audit Kedaluwarsa (Tidak Patuh)';
-        infoNote = `Batas toleransi keterlambatan 1 jam telah berakhir (pukul ${toleranceTimeStr} WIB). Audit ditutup otomatis oleh sistem dan tercatat sebagai Tidak Mengerjakan / Tidak Patuh.`;
+        infoNote = `Batas toleransi keterlambatan 1 jam telah berakhir (pukul ${toleranceTimeStr} ${storeTz.abbr}). Audit ditutup otomatis oleh sistem dan tercatat sebagai Tidak Mengerjakan / Tidak Patuh.`;
       } else if (currentMinutes > endMinutes) {
         // Masih dalam batas toleransi 1 jam: Diberikan keringanan dengan label Terlambat
         status = 'Terlambat';
@@ -1531,7 +1451,7 @@ exports.getMySchedules = async (req, res) => {
         canStart = true;
         isLate = true;
         actionText = 'Kerjakan Checklist (Terlambat) →';
-        infoNote = `Toleransi keterlambatan 1 jam diberikan hingga pukul ${toleranceTimeStr} WIB. Harap segera selesaikan sebelum audit ditutup otomatis sebagai Tidak Patuh.`;
+        infoNote = `Toleransi keterlambatan 1 jam diberikan hingga pukul ${toleranceTimeStr} ${storeTz.abbr}. Harap segera selesaikan sebelum audit ditutup otomatis sebagai Tidak Patuh.`;
       } else {
         status = 'Siap Dimulai';
         statusBadge = 'Siap Dimulai';
@@ -1547,6 +1467,8 @@ exports.getMySchedules = async (req, res) => {
       return {
         id: s.schedule_id.toString(),
         timeRange,
+        timezone: storeTz.label,
+        tzAbbr: storeTz.abbr,
         title: s.title,
         checklistInfo,
         infoNote,
@@ -1618,6 +1540,8 @@ exports.getMySchedules = async (req, res) => {
           name: storeName,
           location: storeLocation,
           code: storeCode,
+          timezone: activeStoreTz.label,
+          tzAbbr: activeStoreTz.abbr,
         },
         progress: {
           completed: completedCount,
@@ -1741,9 +1665,10 @@ exports.getStaffScheduleDetail = async (req, res) => {
       });
     }
 
-    const startTimeStr = formatTimeString(currentSchedule.start_time);
-    const endTimeStr = formatTimeString(currentSchedule.end_time);
-    const timeRange = `${startTimeStr} - ${endTimeStr} WIB`;
+    const storeTz = resolveStoreTimezone(currentSchedule.store?.time_zone);
+    const startTimeStr = formatTimeString(currentSchedule.start_time, storeTz.iana);
+    const endTimeStr = formatTimeString(currentSchedule.end_time, storeTz.iana);
+    const timeRange = `${startTimeStr} - ${endTimeStr} ${storeTz.abbr}`;
 
     const categories = currentSchedule.checklist_template?.template_category || [];
     let taskNumber = 0;
@@ -1807,12 +1732,12 @@ exports.getStaffScheduleDetail = async (req, res) => {
       });
     });
 
-    const wibNow = getWibDateParts(new Date());
-    const todayStr = wibNow.dateStr;
-    const currentMinutes = wibNow.currentMinutes;
+    const tzNow = getStoreDateParts(new Date(), storeTz.iana);
+    const todayStr = tzNow.dateStr;
+    const currentMinutes = tzNow.currentMinutes;
 
     const isRecurring = isRecurringSchedule(currentSchedule);
-    const appliesToday = doesScheduleApplyOnDate(currentSchedule, todayStr, wibNow.dayOfWeekShort);
+    const appliesToday = doesScheduleApplyOnDate(currentSchedule, todayStr, tzNow.dayOfWeekShort);
 
     const todayStoreHolidays = await getActiveHolidaysOnDate(
       todayStr,
@@ -1830,7 +1755,7 @@ exports.getStaffScheduleDetail = async (req, res) => {
         r.status === 'submitted_late';
       if (!isFinished) return false;
       if (isRecurring) {
-        const rDateStr = formatDateString(r.completed_at || r.submitted_at || r.created_at);
+        const rDateStr = formatDateString(r.completed_at || r.submitted_at || r.created_at, storeTz.iana);
         return rDateStr === todayStr;
       }
       return true;
@@ -1840,7 +1765,7 @@ exports.getStaffScheduleDetail = async (req, res) => {
       const isUndone = r.status === 'tidak_mengerjakan' || r.status === 'tidak_patuh';
       if (!isUndone) return false;
       if (isRecurring) {
-        const rDateStr = formatDateString(r.completed_at || r.submitted_at || r.created_at);
+        const rDateStr = formatDateString(r.completed_at || r.submitted_at || r.created_at, storeTz.iana);
         return rDateStr === todayStr;
       }
       return true;
@@ -1906,6 +1831,8 @@ exports.getStaffScheduleDetail = async (req, res) => {
         startTime: startTimeStr,
         endTime: endTimeStr,
         toleranceTime: toleranceTimeStr,
+        timezone: storeTz.label,
+        tzAbbr: storeTz.abbr,
         notes: scheduleNotes,
         adminInstruction,
         status: scheduleStatus,
@@ -1919,6 +1846,8 @@ exports.getStaffScheduleDetail = async (req, res) => {
           address: currentSchedule.store?.address || '',
           city: currentSchedule.store?.city || '',
           code: `ST-${currentSchedule.store?.store_id?.toString() || '01'}`,
+          timezone: storeTz.label,
+          tzAbbr: storeTz.abbr,
           latitude: currentSchedule.store?.latitude != null ? Number(currentSchedule.store.latitude) : -7.9553,
           longitude: currentSchedule.store?.longitude != null ? Number(currentSchedule.store.longitude) : 112.6412,
           radius: currentSchedule.store?.location_radius_gps != null ? Number(currentSchedule.store.location_radius_gps) : 100,
@@ -2086,11 +2015,12 @@ exports.submitStaffAudit = async (req, res) => {
     }
 
     const now = new Date();
-    const wibNow = getWibDateParts(now);
-    const todayDateStr = wibNow.dateStr;
+    const storeTz = resolveStoreTimezone(schedule.store?.time_zone);
+    const tzNow = getStoreDateParts(now, storeTz.iana);
+    const todayDateStr = tzNow.dateStr;
 
-    // Cek apakah jadwal berlaku hari ini
-    if (!doesScheduleApplyOnDate(schedule, todayDateStr, wibNow.dayOfWeekShort)) {
+    // Cek apakah jadwal berlaku hari ini mengikuti zona waktu toko
+    if (!doesScheduleApplyOnDate(schedule, todayDateStr, tzNow.dayOfWeekShort)) {
       return res.status(400).json({
         status: 'error',
         message: 'Jadwal audit ini tidak berlaku atau belum dijadwalkan untuk hari ini.',
@@ -2128,7 +2058,7 @@ exports.submitStaffAudit = async (req, res) => {
         r.status === 'submitted_late';
       if (!isFinished) return false;
       if (isRecurring) {
-        return formatDateString(r.completed_at || r.submitted_at || r.created_at) === todayDateStr;
+        return formatDateString(r.completed_at || r.submitted_at || r.created_at, storeTz.iana) === todayDateStr;
       }
       return true;
     });
@@ -2144,7 +2074,7 @@ exports.submitStaffAudit = async (req, res) => {
       const isUndone = r.status === 'tidak_mengerjakan' || r.status === 'tidak_patuh';
       if (!isUndone) return false;
       if (isRecurring) {
-        return formatDateString(r.completed_at || r.submitted_at || r.created_at) === todayDateStr;
+        return formatDateString(r.completed_at || r.submitted_at || r.created_at, storeTz.iana) === todayDateStr;
       }
       return true;
     });
@@ -2158,13 +2088,13 @@ exports.submitStaffAudit = async (req, res) => {
 
     let isLate = false;
     if (schedule?.start_time || schedule?.end_time) {
-      const startTimeStr = formatTimeString(schedule.start_time);
-      const endTimeStr = formatTimeString(schedule.end_time);
+      const startTimeStr = formatTimeString(schedule.start_time, storeTz.iana);
+      const endTimeStr = formatTimeString(schedule.end_time, storeTz.iana);
       const [sH, sM] = startTimeStr.split(':').map(Number);
       const [eH, eM] = endTimeStr.split(':').map(Number);
       const startMinutes = (isNaN(sH) ? 0 : sH) * 60 + (isNaN(sM) ? 0 : sM);
       const endMinutes = (isNaN(eH) ? 23 : eH) * 60 + (isNaN(eM) ? 0 : eM);
-      const currentMinutes = wibNow.currentMinutes;
+      const currentMinutes = tzNow.currentMinutes;
       const toleranceMinutes = endMinutes + 60;
       const tolH = Math.floor(toleranceMinutes / 60) % 24;
       const tolM = toleranceMinutes % 60;
@@ -2173,7 +2103,7 @@ exports.submitStaffAudit = async (req, res) => {
       if (currentMinutes < startMinutes) {
         return res.status(400).json({
           status: 'error',
-          message: `Jadwal audit belum dimulai. Jadwal baru dibuka pukul ${startTimeStr} WIB.`,
+          message: `Jadwal audit belum dimulai. Jadwal baru dibuka pukul ${startTimeStr} ${storeTz.abbr}.`,
         });
       }
 
@@ -2181,7 +2111,7 @@ exports.submitStaffAudit = async (req, res) => {
       if (currentMinutes > toleranceMinutes) {
         return res.status(400).json({
           status: 'error',
-          message: `Batas toleransi keterlambatan 1 jam telah berakhir (pukul ${toleranceTimeStr} WIB). Jadwal audit telah ditutup sebagai Tidak Patuh dan tidak dapat diserahkan.`,
+          message: `Batas toleransi keterlambatan 1 jam telah berakhir (pukul ${toleranceTimeStr} ${storeTz.abbr}). Jadwal audit telah ditutup sebagai Tidak Patuh dan tidak dapat diserahkan.`,
         });
       }
 
@@ -2329,7 +2259,7 @@ exports.submitStaffAudit = async (req, res) => {
     }
 
     const reportNumber = `CHK-${todayDateStr.replace(/-/g, '')}-${report.report_id.toString().padStart(4, '0')}`;
-    const submittedAtFormatted = wibNow.formattedDateTime;
+    const submittedAtFormatted = tzNow.formattedDateTime;
 
     // Emit Realtime Event ke Dashboard & Monitoring Admin via SSE
     const wsId = schedule?.store?.workspace_id;
@@ -2505,8 +2435,8 @@ exports.getReportDetail = async (req, res) => {
     }
 
     const dateObj = report.completed_at || report.created_at || new Date();
-    const wibDateParts = getWibDateParts(dateObj);
-    const submittedAtFormatted = wibDateParts.formattedDateTime;
+    const tzDateParts = getStoreDateParts(dateObj, report.schedule?.store?.time_zone);
+    const submittedAtFormatted = tzDateParts.formattedDateTime;
 
     const isNonCompliant = report.status === 'tidak_mengerjakan' || report.status === 'tidak_patuh';
     const answersList = report.checklist_answer || [];
@@ -2702,8 +2632,9 @@ exports.getMyHistory = async (req, res) => {
     const groupsMap = new Map();
 
     for (const r of reports) {
+      const rStoreTz = resolveStoreTimezone(r.schedule?.store?.time_zone);
       const dateObj = r.completed_at || r.created_at || new Date();
-      const dateKey = formatDateString(dateObj);
+      const dateKey = formatDateString(dateObj, rStoreTz.iana);
 
       const answersList = r.checklist_answer || [];
       const totalAnswers = r.total_questions || answersList.length || 0;
@@ -2727,8 +2658,8 @@ exports.getMyHistory = async (req, res) => {
       const isExplicitLate = r.status === 'terlambat' || r.status === 'late' || r.status === 'submitted_late';
       let isLate = isExplicitLate;
       if (!isNonCompliant && !isLate && r.schedule?.end_time && (r.completed_at || r.created_at)) {
-        const schedEndTime = formatTimeString(r.schedule.end_time);
-        const reportTime = formatTimeString(r.completed_at || r.created_at);
+        const schedEndTime = formatTimeString(r.schedule.end_time, rStoreTz.iana);
+        const reportTime = formatTimeString(r.completed_at || r.created_at, rStoreTz.iana);
         const [eH, eM] = schedEndTime.split(':').map(Number);
         const [rH, rM] = reportTime.split(':').map(Number);
         if (!isNaN(eH) && !isNaN(rH) && (rH * 60 + rM > eH * 60 + eM)) {
@@ -2754,7 +2685,7 @@ exports.getMyHistory = async (req, res) => {
         rightBadge = 'Terlambat';
       }
 
-      const completedTimeStr = formatTimeString(dateObj);
+      const completedTimeStr = formatTimeString(dateObj, rStoreTz.iana);
 
       // Ambil nama dan role auditor dari attachment tanda tangan atau staff DB
       const sigAttachment = r.attachment?.find(a => a.file_type === 'signature' || a.signer_name);
@@ -2769,7 +2700,7 @@ exports.getMyHistory = async (req, res) => {
 
       const item = {
         id: r.report_id.toString(),
-        time: `${completedTimeStr} WIB`,
+        time: `${completedTimeStr} ${rStoreTz.abbr}`,
         title: r.schedule?.title || r.schedule?.checklist_template?.template_name || 'Checklist Operasional',
         auditor,
         auditorRole,
@@ -2798,11 +2729,9 @@ exports.getMyHistory = async (req, res) => {
       groupsMap.get(dateKey).push(item);
     }
 
-    const wibNowTimestamp = Date.now() + 7 * 60 * 60 * 1000;
-    const wibNowDate = new Date(wibNowTimestamp);
-    const todayStr = `${wibNowDate.getUTCFullYear()}-${String(wibNowDate.getUTCMonth() + 1).padStart(2, '0')}-${String(wibNowDate.getUTCDate()).padStart(2, '0')}`;
-    const yesterdayDate = new Date(wibNowTimestamp - 24 * 60 * 60 * 1000);
-    const yesterdayStr = `${yesterdayDate.getUTCFullYear()}-${String(yesterdayDate.getUTCMonth() + 1).padStart(2, '0')}-${String(yesterdayDate.getUTCDate()).padStart(2, '0')}`;
+    const historyTzInfo = resolveStoreTimezone(reports[0]?.schedule?.store?.time_zone);
+    const todayStr = getStoreDateParts(new Date(), historyTzInfo.iana).dateStr;
+    const yesterdayStr = getStoreDateParts(new Date(Date.now() - 24 * 60 * 60 * 1000), historyTzInfo.iana).dateStr;
 
     const resultGroups = [];
     for (const [dKey, items] of groupsMap.entries()) {
@@ -2811,7 +2740,7 @@ exports.getMyHistory = async (req, res) => {
         day: 'numeric',
         month: 'short',
         year: 'numeric',
-        timeZone: 'Asia/Jakarta',
+        timeZone: historyTzInfo.iana,
       }).toUpperCase();
 
       let dateHeader = dateFormatted;
