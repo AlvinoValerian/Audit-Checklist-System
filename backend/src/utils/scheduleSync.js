@@ -1,4 +1,10 @@
 const prisma = require('../config/prisma');
+const {
+  resolveStoreTimezone,
+  getStoreDateParts,
+  formatTimeStringInTz,
+  formatDateStringInTz,
+} = require('./storeTimezone');
 
 /**
  * Self-healing: Pastikan check constraint pada status di tabel checklist_report
@@ -17,64 +23,11 @@ const ensureReportStatusConstraint = async () => {
 };
 ensureReportStatusConstraint();
 
-const formatTimeString = (time) => {
-  if (!time) return '09:00';
-  if (typeof time === 'string') {
-    if (time.includes('T')) {
-      const d = new Date(time);
-      if (!isNaN(d.getTime()) && d.getFullYear() > 1970) {
-        const wib = new Date(d.getTime() + 7 * 60 * 60 * 1000);
-        const h = String(wib.getUTCHours()).padStart(2, '0');
-        const m = String(wib.getUTCMinutes()).padStart(2, '0');
-        return `${h}:${m}`;
-      }
-      const parts = time.split('T')[1].split(':');
-      return `${parts[0]}:${parts[1]}`;
-    }
-    const parts = time.split(':');
-    if (parts.length >= 2) {
-      return `${parts[0].padStart(2, '0')}:${parts[1].padStart(2, '0')}`;
-    }
-    return time.substring(0, 5);
-  }
-  if (time instanceof Date) {
-    if (time.getFullYear() > 1970) {
-      const wib = new Date(time.getTime() + 7 * 60 * 60 * 1000);
-      const hours = String(wib.getUTCHours()).padStart(2, '0');
-      const minutes = String(wib.getUTCMinutes()).padStart(2, '0');
-      return `${hours}:${minutes}`;
-    }
-    const hours = String(time.getUTCHours()).padStart(2, '0');
-    const minutes = String(time.getUTCMinutes()).padStart(2, '0');
-    return `${hours}:${minutes}`;
-  }
-  return '09:00';
-};
+const formatTimeString = (time, rawTimeZone = 'Asia/Jakarta') =>
+  formatTimeStringInTz(time, rawTimeZone);
 
-const formatDateString = (date) => {
-  if (!date) return '';
-  if (typeof date === 'string') {
-    if (date.includes('T')) {
-      const d = new Date(date);
-      if (!isNaN(d.getTime())) {
-        const wib = new Date(d.getTime() + 7 * 60 * 60 * 1000);
-        const y = wib.getUTCFullYear();
-        const m = String(wib.getUTCMonth() + 1).padStart(2, '0');
-        const day = String(wib.getUTCDate()).padStart(2, '0');
-        return `${y}-${m}-${day}`;
-      }
-    }
-    return date.split('T')[0].substring(0, 10);
-  }
-  if (date instanceof Date) {
-    const wib = new Date(date.getTime() + 7 * 60 * 60 * 1000);
-    const y = wib.getUTCFullYear();
-    const m = String(wib.getUTCMonth() + 1).padStart(2, '0');
-    const day = String(wib.getUTCDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
-  }
-  return String(date).substring(0, 10);
-};
+const formatDateString = (date, rawTimeZone = 'Asia/Jakarta') =>
+  formatDateStringInTz(date, rawTimeZone);
 
 const lastSyncCache = new Map();
 const inFlightSyncs = new Map();
@@ -130,6 +83,7 @@ const syncExpiredSchedulesToDb = async ({ storeId, workspaceId, staffId, force =
               store_id: true,
               store_name: true,
               workspace_id: true,
+              time_zone: true,
             },
           },
           checklist_template: {
@@ -162,15 +116,7 @@ const syncExpiredSchedulesToDb = async ({ storeId, workspaceId, staffId, force =
 
     if (!schedules || schedules.length === 0) return 0;
 
-    // Hitung waktu sekarang dalam WIB (UTC+7)
     const now = new Date();
-    const wibTimestamp = now.getTime() + 7 * 60 * 60 * 1000;
-    const wibDate = new Date(wibTimestamp);
-    const y = wibDate.getUTCFullYear();
-    const m = String(wibDate.getUTCMonth() + 1).padStart(2, '0');
-    const d = String(wibDate.getUTCDate()).padStart(2, '0');
-    const todayStr = `${y}-${m}-${d}`;
-    const curWibMinutes = ((now.getUTCHours() + 7) % 24) * 60 + now.getUTCMinutes();
 
     let createdCount = 0;
 
@@ -187,13 +133,19 @@ const syncExpiredSchedulesToDb = async ({ storeId, workspaceId, staffId, force =
     }
 
     for (const s of schedules) {
+      const storeTz = resolveStoreTimezone(s.store?.time_zone);
+      const tzNow = getStoreDateParts(now, storeTz.iana);
+      const todayStr = tzNow.dateStr;
+      const curLocalMinutes = tzNow.currentMinutes;
+      const localTimestamp = now.getTime() + storeTz.offsetHours * 60 * 60 * 1000;
+
       // 1. Cek apakah libur / pengecualian umum tingkat jadwal
       const exceptions = s.schedule_exception || [];
       const isScheduleAlwaysLibur = s.status === 'Libur' || s.notes?.toLowerCase().includes('libur');
       if (isScheduleAlwaysLibur) continue;
 
-      const scheduleStartDateStr = formatDateString(s.start_date);
-      const scheduleEndDateStr = s.end_date ? formatDateString(s.end_date) : null;
+      const scheduleStartDateStr = formatDateString(s.start_date, storeTz.iana);
+      const scheduleEndDateStr = s.end_date ? formatDateString(s.end_date, storeTz.iana) : null;
       const rtLower = (s.repeat_time || '').toLowerCase();
       const recurrence = rtLower === 'daily' || rtLower === 'setiap hari'
         ? 'Setiap Hari'
@@ -239,8 +191,8 @@ const syncExpiredSchedulesToDb = async ({ storeId, workspaceId, staffId, force =
 
       const isRecurring = recurrence === 'Setiap Hari' || recurrence === 'daily' || recurrence === 'Hari Tertentu' || recurrence === 'weekly' || recurrence === 'custom';
 
-      // Hitung toleransi waktu jadwal
-      const endTimeStr = formatTimeString(s.end_time);
+      // Hitung toleransi waktu jadwal sesuai zona waktu toko
+      const endTimeStr = formatTimeString(s.end_time, storeTz.iana);
       const [eH, eM] = endTimeStr.split(':').map(Number);
       const endMinutes = (isNaN(eH) ? 23 : eH) * 60 + (isNaN(eM) ? 59 : eM);
       const toleranceMinutes = endMinutes + 60; // 1 jam setelah end_time
@@ -249,7 +201,7 @@ const syncExpiredSchedulesToDb = async ({ storeId, workspaceId, staffId, force =
       const datesToCheck = [];
       if (isRecurring) {
         for (let offset = 7; offset >= 0; offset--) {
-          const tDate = new Date(wibTimestamp - offset * 24 * 60 * 60 * 1000);
+          const tDate = new Date(localTimestamp - offset * 24 * 60 * 60 * 1000);
           const tDateStr = `${tDate.getUTCFullYear()}-${String(tDate.getUTCMonth() + 1).padStart(2, '0')}-${String(tDate.getUTCDate()).padStart(2, '0')}`;
 
           // Jadwal tidak boleh sebelum tanggal mulai aktif jadwal (start_date) atau setelah end_date (jika > start_date)
@@ -281,7 +233,7 @@ const syncExpiredSchedulesToDb = async ({ storeId, workspaceId, staffId, force =
       for (const occ of datesToCheck) {
         // Cek toleransi
         if (occ.isToday) {
-          if (curWibMinutes <= toleranceMinutes) {
+          if (curLocalMinutes <= toleranceMinutes) {
             // Masih dalam jendela pengerjaan hari ini, jangan auto-submit
             continue;
           }
@@ -293,8 +245,8 @@ const syncExpiredSchedulesToDb = async ({ storeId, workspaceId, staffId, force =
         // 2a. Cek schedule_exception spesifik untuk tanggal occ.dateStr
         const hasExceptionOnDate = exceptions.some((e) => {
           if (e.is_skip === false) return false;
-          const eStart = formatDateString(e.start_date);
-          const eEnd = formatDateString(e.end_date || e.start_date);
+          const eStart = formatDateString(e.start_date, storeTz.iana);
+          const eEnd = formatDateString(e.end_date || e.start_date, storeTz.iana);
           return Boolean(eStart) && occ.dateStr >= eStart && occ.dateStr <= (eEnd || eStart);
         });
 
@@ -342,8 +294,8 @@ const syncExpiredSchedulesToDb = async ({ storeId, workspaceId, staffId, force =
                 schedule_id: s.schedule_id,
                 status: { in: ['tidak_mengerjakan', 'tidak_patuh'] },
                 completed_at: {
-                  gte: new Date(occ.dateStr + 'T00:00:00+07:00'),
-                  lte: new Date(occ.dateStr + 'T23:59:59.999+07:00'),
+                  gte: new Date(`${occ.dateStr}T00:00:00${storeTz.offsetString}`),
+                  lte: new Date(`${occ.dateStr}T23:59:59.999${storeTz.offsetString}`),
                 },
               },
             });
@@ -354,7 +306,7 @@ const syncExpiredSchedulesToDb = async ({ storeId, workspaceId, staffId, force =
         // 3. IDEMPOTENT GUARD: Pastikan belum ada report untuk jadwal ini pada tanggal target
         const existingReport = (s.checklist_report || []).find(r => {
           if (isRecurring) {
-            const rDate = formatDateString(r.completed_at || r.created_at || r.submitted_at || r.started_at);
+            const rDate = formatDateString(r.completed_at || r.created_at || r.submitted_at || r.started_at, storeTz.iana);
             return rDate === occ.dateStr;
           }
           return true;
@@ -407,10 +359,11 @@ const syncExpiredSchedulesToDb = async ({ storeId, workspaceId, staffId, force =
         const tasks = s.checklist_template?.template_category?.flatMap(cat => cat.template_task || []) || [];
         const taskCount = tasks.length || 0;
 
-        // 6. Buat timestamp selesai sesuai tanggal kejadian penugasan (WIB UTC+7 -> UTC)
+        // 6. Buat timestamp selesai sesuai tanggal kejadian penugasan di zona waktu toko -> UTC
         const [targetY, targetM, targetD] = occ.dateStr.split('-').map(Number);
         const submitDateTime = new Date(
-          Date.UTC(targetY, targetM - 1, targetD, isNaN(eH) ? 23 : eH, isNaN(eM) ? 0 : eM, 0) - 7 * 60 * 60 * 1000
+          Date.UTC(targetY, targetM - 1, targetD, isNaN(eH) ? 23 : eH, isNaN(eM) ? 0 : eM, 0) -
+            storeTz.offsetHours * 60 * 60 * 1000
         );
 
         await prisma.checklist_report.create({
