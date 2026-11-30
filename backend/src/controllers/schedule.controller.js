@@ -8,6 +8,11 @@ const {
   assertStoreAccess,
 } = require('../utils/tenantScope');
 const { emitWorkspaceEvent } = require('../utils/realtimeEmitter');
+const {
+  resolveStoreTimezone,
+  getStoreDateParts,
+  formatDateStringInTz,
+} = require('../utils/storeTimezone');
 
 /**
  * Format string waktu "HH:mm" atau Date object menjadi "HH:mm"
@@ -50,49 +55,11 @@ const to24HourString = (str) => {
   return `${String(h).padStart(2, '0')}:${m}`;
 };
 
-/**
- * Format string tanggal atau Date object menjadi "YYYY-MM-DD" dalam zona waktu WIB (UTC+7)
- */
-const formatDateString = (date) => {
-  if (!date) return '';
-  if (typeof date === 'string') {
-    if (date.includes('T')) {
-      const d = new Date(date);
-      if (!isNaN(d.getTime())) {
-        const wib = new Date(d.getTime() + 7 * 60 * 60 * 1000);
-        const y = wib.getUTCFullYear();
-        const m = String(wib.getUTCMonth() + 1).padStart(2, '0');
-        const day = String(wib.getUTCDate()).padStart(2, '0');
-        return `${y}-${m}-${day}`;
-      }
-    }
-    return date.split('T')[0].substring(0, 10);
-  }
-  if (date instanceof Date) {
-    const wib = new Date(date.getTime() + 7 * 60 * 60 * 1000);
-    const y = wib.getUTCFullYear();
-    const m = String(wib.getUTCMonth() + 1).padStart(2, '0');
-    const day = String(wib.getUTCDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
-  }
-  return '';
-};
+const formatDateString = (date, rawTimeZone = 'Asia/Jakarta') =>
+  formatDateStringInTz(date, rawTimeZone);
 
-const getWibDateParts = (date = new Date()) => {
-  const safeDate = date instanceof Date && !isNaN(date.getTime()) ? date : new Date();
-  const wibDate = new Date(safeDate.getTime() + 7 * 60 * 60 * 1000);
-  const y = wibDate.getUTCFullYear();
-  const m = String(wibDate.getUTCMonth() + 1).padStart(2, '0');
-  const d = String(wibDate.getUTCDate()).padStart(2, '0');
-  const hours = wibDate.getUTCHours();
-  const minutes = wibDate.getUTCMinutes();
-  const dayOfWeekShort = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'][wibDate.getUTCDay()];
-  return {
-    dateStr: `${y}-${m}-${d}`,
-    dayOfWeekShort,
-    currentMinutes: hours * 60 + minutes,
-  };
-};
+const getWibDateParts = (date = new Date(), rawTimeZone = 'Asia/Jakarta') =>
+  getStoreDateParts(date, rawTimeZone);
 
 const DAY_NAME_SHORT_MAP = {
   senin: 'Sen',
@@ -235,19 +202,20 @@ const isScheduleRunningNow = (scheduleRecord, todayStoreHolidays = []) => {
     return false;
   }
 
-  const { dateStr: todayStr, dayOfWeekShort, currentMinutes } = getWibDateParts(new Date());
+  const rawTz = scheduleRecord.store?.time_zone;
+  const { dateStr: todayStr, dayOfWeekShort, currentMinutes } = getWibDateParts(new Date(), rawTz);
   if (evaluateHolidayForSchedule(scheduleRecord, todayStr, todayStoreHolidays).isHoliday) {
     return false;
   }
 
-  const scheduleDateStr = formatDateString(scheduleRecord.start_date);
+  const scheduleDateStr = formatDateString(scheduleRecord.start_date, rawTz);
   if (scheduleDateStr && scheduleDateStr > todayStr) return false;
 
   const recurrence = normalizeRecurrenceLabel(scheduleRecord.repeat_time);
   const isRecurring = recurrence === 'Setiap Hari' || recurrence === 'Hari Tertentu';
 
   if (scheduleRecord.end_date) {
-    const endDateStr = formatDateString(scheduleRecord.end_date);
+    const endDateStr = formatDateString(scheduleRecord.end_date, rawTz);
     if (endDateStr && (!isRecurring || endDateStr > scheduleDateStr) && endDateStr < todayStr) {
       return false;
     }
@@ -309,7 +277,8 @@ const computeRealtimeStatus = (
   selectedDays,
   hasCompletedReport = false,
   deletedAt = null,
-  isHolidayToday = false
+  isHolidayToday = false,
+  rawTimeZone = 'Asia/Jakarta'
 ) => {
   if (
     deletedAt ||
@@ -326,7 +295,7 @@ const computeRealtimeStatus = (
     return 'Selesai';
   }
 
-  const { dateStr: todayStr, dayOfWeekShort, currentMinutes } = getWibDateParts(new Date());
+  const { dateStr: todayStr, dayOfWeekShort, currentMinutes } = getWibDateParts(new Date(), rawTimeZone);
   const isRecurring = recurrence === 'Setiap Hari' || recurrence === 'Hari Tertentu';
 
   // Jika start_date di masa depan, jadwal belum dimulai
@@ -428,13 +397,15 @@ const formatSchedule = (s, todayStoreHolidays = []) => {
     auditorName = s.admin.name;
   }
 
+  const rawTz = s.store?.time_zone;
+  const storeTz = resolveStoreTimezone(rawTz);
   const finishedStatuses = ['completed', 'submitted', 'terlambat', 'late', 'submitted_late'];
   const hasCompletedReport = Array.isArray(s.checklist_report) && s.checklist_report.some((r) => finishedStatuses.includes(r.status));
-  const { dateStr: todayDateStr } = getWibDateParts(new Date());
+  const { dateStr: todayDateStr } = getWibDateParts(new Date(), rawTz);
 
   const isCompletedToday = Array.isArray(s.checklist_report) && s.checklist_report.some((r) => {
     if (!finishedStatuses.includes(r.status)) return false;
-    const rDateStr = r.completed_at ? formatDateString(r.completed_at) : (r.created_at ? formatDateString(r.created_at) : null);
+    const rDateStr = r.completed_at ? formatDateString(r.completed_at, rawTz) : (r.created_at ? formatDateString(r.created_at, rawTz) : null);
     return rDateStr === todayDateStr;
   });
 
@@ -451,7 +422,8 @@ const formatSchedule = (s, todayStoreHolidays = []) => {
     selectedDays,
     reportDoneForSchedule,
     s.deleted_at,
-    holidayEval.isHoliday
+    holidayEval.isHoliday,
+    rawTz
   );
   const duration = calculateDuration(startTime, endTime);
 
@@ -475,6 +447,8 @@ const formatSchedule = (s, todayStoreHolidays = []) => {
     templateName: s.checklist_template?.template_name || 'Checklist Operasional Harian',
     auditorName,
     timeRange: `${startTime} - ${endTime}`,
+    timezone: storeTz.label,
+    tzAbbr: storeTz.abbr,
     startTime,
     endTime,
     duration,
@@ -822,7 +796,7 @@ exports.createSchedule = async (req, res) => {
       let startTimeStr = item.startTime || '09:00';
       let endTimeStr = item.endTime || '12:00';
       if ((!item.startTime || !item.endTime) && item.timeRange) {
-        const parts = item.timeRange.replace(/WIB/gi, '').split('-');
+        const parts = item.timeRange.replace(/\b(WIB|WITA|WIT)\b/gi, '').split('-');
         if (parts.length >= 2) {
           if (!item.startTime) startTimeStr = parts[0].trim();
           if (!item.endTime) endTimeStr = parts[1].trim();
