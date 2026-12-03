@@ -30,7 +30,7 @@ import { WorkspaceService } from "@/services/workspace.service";
 import { Workspace } from "@/types/workspace";
 import { useRealtimeEvents } from "@/hooks/useRealtime";
 import {
-  exportReportsToCsv,
+  exportReportsToExcel,
   exportSingleReport,
   exportAllFilteredReportsToZip,
 } from "@/utils/reportExporter";
@@ -395,8 +395,8 @@ export default function LaporanPage() {
     }
   };
 
-  const handleExportCsv = () => {
-    exportReportsToCsv(filteredReports, currentWorkspaceName);
+  const handleExportExcel = async () => {
+    await exportReportsToExcel(filteredReports, currentWorkspaceName);
   };
 
   const handleExportSingle = async (item: AuditReportItem) => {
@@ -793,7 +793,7 @@ export default function LaporanPage() {
                         onClick={handleExportAll}
                         disabled={isExportingAll}
                         className="flex items-center gap-1.5 px-4 py-2 bg-[#193f53] hover:bg-[#143343] disabled:opacity-70 text-white rounded-lg text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
-                        title="Unduh arsip ZIP berisi file-file PDF individual per gerai dan rekapitulasi CSV standar korporat"
+                        title="Unduh arsip ZIP berisi file-file PDF individual per gerai dan rekapitulasi Excel"
                       >
                         {isExportingAll ? (
                           <>
@@ -810,11 +810,11 @@ export default function LaporanPage() {
 
                       <button
                         type="button"
-                        onClick={handleExportCsv}
-                        className="px-2.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors shadow-2xs cursor-pointer border border-slate-200"
-                        title="Ekspor rekapitulasi seluruh data laporan ke file CSV standar korporat (Microsoft Excel & Google Sheets)"
+                        onClick={handleExportExcel}
+                        className="px-2.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
+                        title="Ekspor rekapitulasi seluruh data laporan ke file Microsoft Excel (.xlsx) berbentuk tabel rapi"
                       >
-                        CSV Korporat
+                        Excel (.xlsx)
                       </button>
                     </div>
                   )}
