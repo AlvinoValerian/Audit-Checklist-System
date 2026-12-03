@@ -8,6 +8,9 @@ const requirePaymentAccess = [
   requireRole('Super Admin', 'Divisi Teknis', 'Teknis'),
 ];
 
+// Konfigurasi publik environment & URL script snap.js (tanpa secret key)
+router.get('/payment-config', requireAuth, paymentController.getClientConfig);
+
 // Step 1: Buat Payment Link / Sesi Checkout (wajib user terautentikasi)
 router.post('/payment-links', ...requirePaymentAccess, paymentController.createPaymentLink);
 router.post('/checkout', ...requirePaymentAccess, paymentController.createPaymentLink);

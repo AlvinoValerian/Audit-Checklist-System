@@ -170,6 +170,8 @@ export default function TopBar({
               ? "Lite Plan"
               : lower.includes("enterprise") || lower.includes("pro")
               ? "Enterprise"
+              : lower.includes("enterprise") || lower.includes("pro")
+              ? "Enterprise"
               : "Standard Plan";
             setPurchasedPlan(formatted);
           } else {

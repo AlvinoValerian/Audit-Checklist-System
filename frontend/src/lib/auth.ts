@@ -150,6 +150,13 @@ export const AuthService = {
       localStorage.removeItem("audit_pro_avatar");
       localStorage.removeItem(LAST_ACTIVITY_KEY);
       localStorage.removeItem(LAST_REFRESH_KEY);
+      localStorage.removeItem("superadmin_paid");
+      localStorage.removeItem("active_subscription_plan");
+      localStorage.removeItem("pending_superadmin_payment");
+      localStorage.removeItem("show_payment_modal_on_workspace");
+      localStorage.removeItem("selected_checkout_plan");
+      localStorage.removeItem("audit_pro_checkout_item");
+      localStorage.removeItem("checkout_return_url");
 
       // Bersihkan cache template lintas workspace agar tidak bocor antar akun saat ganti login
       try {

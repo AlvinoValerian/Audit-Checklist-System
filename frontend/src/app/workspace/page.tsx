@@ -9,11 +9,11 @@ import WorkspaceTable from "./components/WorkspaceTable";
 import CreateWorkspaceModal from "./components/CreateWorkspaceModal";
 import EditWorkspaceModal from "./components/EditWorkspaceModal";
 import DeleteWorkspaceModal from "./components/DeleteWorkspaceModal";
-import WorkspaceSubscriptionModal from "./components/WorkspaceSubscriptionModal";
 import Modal from "@/components/ui/Modal";
 import { WorkspaceService } from "@/services/workspace.service";
 import { Workspace, WorkspaceStatsData } from "@/types/workspace";
 import { AuthService } from "@/lib/auth";
+import { buildCheckoutUrl } from "@/lib/subscription";
 import {
   Pencil,
   Building2,
@@ -57,18 +57,12 @@ export default function WorkspacePage() {
   const [selectedDetailWorkspace, setSelectedDetailWorkspace] =
     useState<Workspace | null>(null);
 
-  // SparkPay Snap.js Subscription Modal State
-  const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
-  const [subscriptionTargetWorkspace, setSubscriptionTargetWorkspace] =
-    useState<Workspace | null>(null);
-  const [isPaidUser, setIsPaidUser] = useState<boolean>(true);
-
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   // State Banner Panduan Masuk Workspace
   const [showGuideBanner, setShowGuideBanner] = useState(true);
 
-  // Periksa status pembayaran & picu modal otomatis saat masuk dari registrasi/login (Eksklusif Super Admin)
+  // Periksa status pembayaran saat masuk ke workspace (Eksklusif Super Admin)
   useEffect(() => {
     try {
       const currentUser = AuthService.getCurrentUser();
@@ -77,18 +71,33 @@ export default function WorkspacePage() {
         (currentUser as any)?.paymentStatus === "Lunas" ||
         (currentUser as any)?.isPaid === true ||
         localStorage.getItem("superadmin_paid") === "true";
-      const requireModal = localStorage.getItem("show_payment_modal_on_workspace") === "true";
+      const requireCheckout = localStorage.getItem("show_payment_modal_on_workspace") === "true";
       const pendingPayment = localStorage.getItem("pending_superadmin_payment") === "true";
-      setIsPaidUser(isPaid);
 
-      // Jika Super Admin sudah Lunas, pastikan pop up aktivasi TIDAK PERNAH muncul!
       if (isPaid) {
-        setIsSubscriptionModalOpen(false);
         localStorage.setItem("superadmin_paid", "true");
         localStorage.removeItem("show_payment_modal_on_workspace");
         localStorage.removeItem("pending_superadmin_payment");
-      } else if (isSuperAdmin && (requireModal || pendingPayment)) {
-        setIsSubscriptionModalOpen(true);
+      } else if (isSuperAdmin && (requireCheckout || pendingPayment)) {
+        const savedPlan = localStorage.getItem("selected_checkout_plan");
+        const savedCycle = (localStorage.getItem("selected_billing_cycle") || "").toLowerCase();
+        const isYearly = savedCycle.includes("year") || savedCycle.includes("tahun");
+
+        localStorage.removeItem("show_payment_modal_on_workspace");
+        localStorage.removeItem("pending_superadmin_payment");
+        localStorage.setItem("checkout_return_url", "/workspace");
+
+        router.replace(
+          buildCheckoutUrl({
+            plan: savedPlan,
+            isYearly,
+            rawId: currentUser?.rawId,
+            superAdminId: currentUser?.id,
+            email: currentUser?.email,
+            name: currentUser?.fullName,
+          })
+        );
+        return;
       }
 
       const dismissed = localStorage.getItem("dismissed_workspace_guide_v1");
@@ -96,7 +105,7 @@ export default function WorkspacePage() {
         setShowGuideBanner(false);
       }
     } catch {}
-  }, []);
+  }, [router]);
 
   const handleDismissGuide = () => {
     setShowGuideBanner(false);
@@ -124,9 +133,6 @@ export default function WorkspacePage() {
       const list = await WorkspaceService.fetchAll();
       setWorkspaces(list);
       setStats(WorkspaceService.getStats(list));
-      if (!subscriptionTargetWorkspace && list.length > 0) {
-        setSubscriptionTargetWorkspace(list[0]);
-      }
     } catch (err: unknown) {
       const errorMessage =
         err instanceof Error
@@ -166,14 +172,8 @@ export default function WorkspacePage() {
     setIsDeleteModalOpen(true);
   };
 
-  const handleOpenSubscriptionModal = (ws: Workspace) => {
-    setSubscriptionTargetWorkspace(ws);
-    setIsSubscriptionModalOpen(true);
-  };
-
   /**
-   * Saat Super Admin masuk ke Workspace:
-   * Menampilkan dialog aktivasi paket SparkPay Snap.js sesuai dokumen .md
+   * Saat Super Admin masuk ke Workspace
    */
   const handleEnterWorkspace = (ws: Workspace) => {
     if (ws.status === "Nonaktif") {
@@ -582,17 +582,6 @@ export default function WorkspacePage() {
           </Modal>
         );
       })()}
-
-      {/* 5. Modal Aktivasi & Pembayaran Paket Workspace via SparkPay (Snap.js Sesuai .md) */}
-      <WorkspaceSubscriptionModal
-        isOpen={isSubscriptionModalOpen}
-        onClose={() => setIsSubscriptionModalOpen(false)}
-        workspace={subscriptionTargetWorkspace}
-        onSuccess={() => {
-          setIsPaidUser(true);
-          refreshData({ silent: true });
-        }}
-      />
     </DashboardLayout>
   );
 }

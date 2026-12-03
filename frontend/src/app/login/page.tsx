@@ -104,13 +104,29 @@ function LoginContent() {
         } else if (user && (user.role === "Divisi Teknis" || user.role === "Teknis")) {
           window.location.href = "/divisi-teknis";
         } else {
-          // Super Admin: Jika belum lunas, aktifkan modal pembayaran saat mendarat di workspace
+          // Super Admin: Jika sudah lunas masuk ke workspace; jika belum lunas arahkan ke landing page menu Harga untuk memilih paket
           try {
-            if (localStorage.getItem("superadmin_paid") !== "true") {
-              localStorage.setItem("show_payment_modal_on_workspace", "true");
+            const isUserPaid =
+              (user as any)?.isPaid === true ||
+              (user as any)?.paymentStatus === "Lunas";
+            if (isUserPaid) {
+              localStorage.setItem("superadmin_paid", "true");
+              localStorage.removeItem("show_payment_modal_on_workspace");
+              localStorage.removeItem("pending_superadmin_payment");
+              window.location.href = "/workspace";
+            } else {
+              localStorage.removeItem("superadmin_paid");
+              localStorage.removeItem("active_subscription_plan");
+              localStorage.removeItem("show_payment_modal_on_workspace");
+              localStorage.removeItem("pending_superadmin_payment");
+              localStorage.removeItem("selected_checkout_plan");
+              localStorage.removeItem("audit_pro_checkout_item");
+              localStorage.setItem("checkout_return_url", "/workspace");
+              window.location.href = "/#pricing";
             }
-          } catch {}
-          window.location.href = "/workspace";
+          } catch {
+            window.location.href = "/#pricing";
+          }
         }
       }, 3000);
     } catch (err: unknown) {
