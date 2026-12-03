@@ -740,21 +740,34 @@ const SHARED_PRINT_STYLES = `
 `;
 
 /**
- * 1. GENERATOR KONTEN CSV STANDAR KORPORAT RESMI PERUSAHAAN (ENTERPRISE STANDARD)
- * Mengikuti standar audit enterprise:
- * - Blok metadata eksekutif (Judul, Workspace, Timestamp penarikan data, Status Kerahasiaan, Agregat KPI).
- * - Kolom baku penamaan formal UPPERCASE standar database korporat.
- * - Skor kepatuhan dan jumlah metrik berupa data numerik murni tanpa simbol % (agar formula Excel =AVERAGE(), =SUM() berfungsi langsung).
- * - Jika status "Tidak Mengerjakan", staf pelaksana dan jabatan dikosongi (-).
- * - Baris ringkasan agregat / total di baris paling bawah.
- * - Encoding UTF-8 BOM (\uFEFF) agar dibuka sempurna di Microsoft Excel (Windows/Mac) & Google Sheets.
+ * Helper untuk membersihkan karakter kontrol XML ilegal agar file .xlsx selalu valid di Excel
  */
-export function generateCorporateCsvContent(
-  reports: AuditReportItem[],
-  workspaceName = "Workspace"
-): string {
-  if (!reports || reports.length === 0) return "";
+function sanitizeXmlText(val: unknown): string {
+  if (val === null || val === undefined) return "";
+  return String(val)
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
 
+function columnIndexToLetter(colIndex: number): string {
+  let temp = colIndex;
+  let letter = "";
+  while (temp > 0) {
+    const rem = (temp - 1) % 26;
+    letter = String.fromCharCode(65 + rem) + letter;
+    temp = Math.floor((temp - 1) / 26);
+  }
+  return letter;
+}
+
+/**
+ * Membangun dataset terstruktur untuk rekap spreadsheet (dipakai bersama oleh CSV & Excel .xlsx)
+ */
+function buildCorporateReportDataset(reports: AuditReportItem[], workspaceName = "Workspace") {
   const totalReports = reports.length;
   const compliantCount = reports.filter((r) => r.status === "Sesuai").length;
   const issuesCount = reports.filter((r) => r.status === "Masalah").length;
@@ -762,7 +775,6 @@ export function generateCorporateCsvContent(
 
   const totalScore = reports.reduce((acc, curr) => acc + (curr.complianceScore || 0), 0);
   const avgScore = totalReports > 0 ? Number((totalScore / totalReports).toFixed(1)) : 0;
-
   const totalIssues = reports.reduce((acc, curr) => acc + (curr.issueCount || 0), 0);
 
   let avgGrade = "GRADE A";
@@ -773,9 +785,9 @@ export function generateCorporateCsvContent(
   const now = new Date();
   const exportTimestamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")} WIB`;
 
-  // 1. Blok Metadata Header Standar Perusahaan
-  const metaRows: string[][] = [
-    ["LAPORAN REKAPITULASI AUDIT & KEPATUHAN OPERASIONAL GERAI (EXECUTIVE COMPLIANCE REPORT)"],
+  const title = "LAPORAN REKAPITULASI AUDIT & KEPATUHAN OPERASIONAL GERAI (EXECUTIVE COMPLIANCE REPORT)";
+
+  const metaPairs: Array<[string, string]> = [
     ["Unit Bisnis / Workspace", workspaceName],
     ["Tanggal Penarikan Data (Export Timestamp)", exportTimestamp],
     ["Klasifikasi Kerahasiaan Dokumen", "STRICTLY CONFIDENTIAL - INTERNAL USE ONLY"],
@@ -787,10 +799,8 @@ export function generateCorporateCsvContent(
     ["Total Gerai Tidak Patuh (Tidak Mengerjakan)", String(tidakMengerjakanCount)],
     ["Total Temuan Defect Terakumulasi", String(totalIssues)],
     ["Integritas Data", "100% Data Resmi Database Sistem Audit Checklist (Tanpa Data Sintetis)"],
-    [], // Baris pemisah kosong sebelum tabel
   ];
 
-  // 2. Definisi Kolom Baku Standar Korporat
   const headers = [
     "NO",
     "KODE_LAPORAN",
@@ -814,7 +824,6 @@ export function generateCorporateCsvContent(
     "STATUS_VERIFIKASI_DIGITAL",
   ];
 
-  // 3. Transformasi Baris Data
   let sumTotalItems = 0;
   let sumCompliantItems = 0;
 
@@ -828,14 +837,12 @@ export function generateCorporateCsvContent(
     sumTotalItems += totalItems;
     sumCompliantItems += compItems;
 
-    // Mutu
     let grade = "GRADE A";
     if (isNonComp) grade = "GRADE F";
     else if (r.complianceScore < 60) grade = "GRADE D";
     else if (r.complianceScore < 75) grade = "GRADE C";
     else if (r.complianceScore < 90) grade = "GRADE B";
 
-    // Risiko
     let risk = "Risiko Rendah";
     if (isNonComp) risk = "Risiko Kritis";
     else if (issues > 0) {
@@ -859,7 +866,7 @@ export function generateCorporateCsvContent(
       isNonComp ? "-" : (r.auditorRole && r.auditorRole !== "-" ? r.auditorRole : "-"),
       r.status === "Sesuai" ? "Sesuai SOP" : r.status === "Masalah" ? "Ada Masalah" : "Tidak Mengerjakan",
       grade,
-      String(r.complianceScore ?? 0), // Nilai angka murni tanpa % untuk formula Excel
+      String(r.complianceScore ?? 0),
       String(totalItems),
       String(compItems),
       String(issues),
@@ -869,7 +876,6 @@ export function generateCorporateCsvContent(
     ];
   });
 
-  // 4. Baris Agregat / Total di Bagian Bawah
   const summaryRow: string[] = [
     "",
     "",
@@ -893,13 +899,31 @@ export function generateCorporateCsvContent(
     "100% DATA RESMI DATABASE",
   ];
 
-  const metaString = metaRows.map((row) => row.map(escapeCsvCell).join(",")).join("\r\n");
-  const headersString = headers.map(escapeCsvCell).join(",");
-  const dataString = dataRows.map((row) => row.map(escapeCsvCell).join(",")).join("\r\n");
-  const summaryString = summaryRow.map(escapeCsvCell).join(",");
+  return { title, metaPairs, headers, dataRows, summaryRow };
+}
+
+/**
+ * 1. GENERATOR KONTEN CSV STANDAR KORPORAT RESMI PERUSAHAAN (ENTERPRISE STANDARD)
+ * Menggunakan pemisah titik koma (;) + UTF-8 BOM (\uFEFF) agar terbuka rapi menjadi kolom tabel
+ * di Microsoft Excel regional Indonesia/Eropa maupun Google Sheets tanpa menumpuk di Kolom A.
+ */
+export function generateCorporateCsvContent(
+  reports: AuditReportItem[],
+  workspaceName = "Workspace"
+): string {
+  if (!reports || reports.length === 0) return "";
+
+  const { title, metaPairs, headers, dataRows, summaryRow } = buildCorporateReportDataset(reports, workspaceName);
+  const metaRows: string[][] = [[title], ...metaPairs, []];
+
+  const DELIMITER = ";";
+  const metaString = metaRows.map((row) => row.map(escapeCsvCell).join(DELIMITER)).join("\r\n");
+  const headersString = headers.map(escapeCsvCell).join(DELIMITER);
+  const dataString = dataRows.map((row) => row.map(escapeCsvCell).join(DELIMITER)).join("\r\n");
+  const summaryString = summaryRow.map(escapeCsvCell).join(DELIMITER);
 
   return (
-    "\uFEFF" + // UTF-8 BOM untuk Microsoft Excel & Google Sheets
+    "\uFEFF" +
     metaString +
     "\r\n" +
     headersString +
@@ -911,7 +935,267 @@ export function generateCorporateCsvContent(
 }
 
 /**
- * 2. EKSPOR SEMUA LAPORAN KE FILE SPREADSHEET CSV STANDAR KORPORAT (.csv)
+ * 1B. GENERATOR FILE EXCEL ASLI (.xlsx) BERBENTUK TABEL RAPI MENGGUNAKAN OOXML + JSZip
+ * Tidak bergantung pada regional setting Windows (, vs ;) sehingga 100% langsung tampil berbentuk tabel berbingkai di Excel.
+ */
+export async function generateCorporateExcelBlob(
+  reports: AuditReportItem[],
+  workspaceName = "Workspace"
+): Promise<{ blob: Blob; fileName: string }> {
+  const { title, metaPairs, headers, dataRows, summaryRow } = buildCorporateReportDataset(reports, workspaceName);
+  const JSZipConstructor = await getJSZip();
+  const zip = new JSZipConstructor();
+
+  const totalCols = headers.length; // 20 (A..T)
+  const numericColIndices = new Set([0, 13, 14, 15, 16]);
+
+  // Hitung lebar kolom otomatis berdasarkan isi tabel (min 6, max 46)
+  const colWidths = headers.map((h, colIdx) => {
+    let maxLen = h.length;
+    for (const row of dataRows) {
+      const len = String(row[colIdx] ?? "").length;
+      if (len > maxLen) maxLen = len;
+    }
+    const sumLen = String(summaryRow[colIdx] ?? "").length;
+    if (sumLen > maxLen && colIdx !== 11) maxLen = sumLen;
+    return Math.min(46, Math.max(colIdx === 0 ? 6 : 12, maxLen + 4));
+  });
+
+  const makeInlineCell = (col1Based: number, row1Based: number, value: string, styleIdx: number) => {
+    const ref = `${columnIndexToLetter(col1Based)}${row1Based}`;
+    return `<c r="${ref}" t="inlineStr" s="${styleIdx}"><is><t xml:space="preserve">${sanitizeXmlText(value)}</t></is></c>`;
+  };
+
+  const makeNumericCell = (col1Based: number, row1Based: number, value: string, styleIdx: number) => {
+    const ref = `${columnIndexToLetter(col1Based)}${row1Based}`;
+    const num = Number(value);
+    if (!Number.isFinite(num)) {
+      return makeInlineCell(col1Based, row1Based, value, styleIdx);
+    }
+    return `<c r="${ref}" t="n" s="${styleIdx}"><v>${num}</v></c>`;
+  };
+
+  const sheetRowsXml: string[] = [];
+  const mergeRefs: string[] = [];
+
+  // Row 1: Banner Judul (Merge A1:T1)
+  {
+    const cells: string[] = [makeInlineCell(1, 1, title, 1)];
+    for (let c = 2; c <= totalCols; c++) {
+      cells.push(`<c r="${columnIndexToLetter(c)}1" s="1"/>`);
+    }
+    sheetRowsXml.push(`<row r="1" ht="26" customHeight="1">${cells.join("")}</row>`);
+    mergeRefs.push(`A1:${columnIndexToLetter(totalCols)}1`);
+  }
+
+  // Row 2..12: Blok Metadata (Merge A..C untuk Label, D..H untuk Value agar Kolom A tetap ramping)
+  metaPairs.forEach(([label, val], idx) => {
+    const r = idx + 2;
+    const cells: string[] = [
+      makeInlineCell(1, r, label, 2),
+      `<c r="B${r}" s="2"/>`,
+      `<c r="C${r}" s="2"/>`,
+      makeInlineCell(4, r, val, 3),
+      `<c r="E${r}" s="3"/>`,
+      `<c r="F${r}" s="3"/>`,
+      `<c r="G${r}" s="3"/>`,
+      `<c r="H${r}" s="3"/>`,
+    ];
+    sheetRowsXml.push(`<row r="${r}" ht="19" customHeight="1">${cells.join("")}</row>`);
+    mergeRefs.push(`A${r}:C${r}`);
+    mergeRefs.push(`D${r}:H${r}`);
+  });
+
+  // Row 13: Baris pemisah kosong
+  const emptyRowNum = metaPairs.length + 2;
+  sheetRowsXml.push(`<row r="${emptyRowNum}" ht="10" customHeight="1"/>`);
+
+  // Row 14: Header Tabel
+  const headerRowNum = emptyRowNum + 1;
+  {
+    const cells = headers.map((h, idx) => makeInlineCell(idx + 1, headerRowNum, h, 4));
+    sheetRowsXml.push(`<row r="${headerRowNum}" ht="26" customHeight="1">${cells.join("")}</row>`);
+  }
+
+  const calcWrappedRowHeight = (row: string[], minH = 22) => {
+    let maxLines = 1;
+    row.forEach((val, cIdx) => {
+      const colW = Math.max(8, (colWidths[cIdx] || 14) - 2);
+      const paragraphs = String(val ?? "").split(/\r?\n/);
+      let lines = 0;
+      for (const p of paragraphs) {
+        lines += Math.max(1, Math.ceil(p.length / colW));
+      }
+      if (lines > maxLines) maxLines = lines;
+    });
+    return Math.max(minH, maxLines * 14 + 6);
+  };
+
+  // Row 15..N: Data Tabel
+  dataRows.forEach((row, rIdx) => {
+    const excelRow = headerRowNum + 1 + rIdx;
+    const isEven = rIdx % 2 === 1;
+    const textStyle = isEven ? 6 : 5;
+    const numStyle = isEven ? 8 : 7;
+
+    const cells = row.map((val, cIdx) =>
+      numericColIndices.has(cIdx)
+        ? makeNumericCell(cIdx + 1, excelRow, val, numStyle)
+        : makeInlineCell(cIdx + 1, excelRow, val, textStyle)
+    );
+    const rowHt = calcWrappedRowHeight(row, 22);
+    sheetRowsXml.push(`<row r="${excelRow}" ht="${rowHt}" customHeight="1">${cells.join("")}</row>`);
+  });
+
+  // Bottom Row: Ringkasan / Total
+  const summaryRowNum = headerRowNum + 1 + dataRows.length;
+  {
+    const cells = summaryRow.map((val, cIdx) =>
+      numericColIndices.has(cIdx) && val !== ""
+        ? makeNumericCell(cIdx + 1, summaryRowNum, val, 9)
+        : makeInlineCell(cIdx + 1, summaryRowNum, val, 9)
+    );
+    const sumHt = calcWrappedRowHeight(summaryRow, 24);
+    sheetRowsXml.push(`<row r="${summaryRowNum}" ht="${sumHt}" customHeight="1">${cells.join("")}</row>`);
+  }
+
+  const colsXml = colWidths
+    .map((w, idx) => `<col min="${idx + 1}" max="${idx + 1}" width="${w}" customWidth="1"/>`)
+    .join("");
+
+  const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <sheetViews>
+    <sheetView workbookViewId="0" showGridLines="1"/>
+  </sheetViews>
+  <sheetFormatPr defaultRowHeight="18"/>
+  <cols>${colsXml}</cols>
+  <sheetData>${sheetRowsXml.join("")}</sheetData>
+  <mergeCells count="${mergeRefs.length}">${mergeRefs.map((ref) => `<mergeCell ref="${ref}"/>`).join("")}</mergeCells>
+</worksheet>`;
+
+  const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="5">
+    <font><sz val="10"/><color rgb="FF0F172A"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+    <font><b/><sz val="10"/><color rgb="FF0F172A"/><name val="Calibri"/></font>
+    <font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+    <font><sz val="10"/><color rgb="FF0F172A"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="6">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF0F2937"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF1F5F9"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FFCBD5E1"/></left>
+      <right style="thin"><color rgb="FFCBD5E1"/></right>
+      <top style="thin"><color rgb="FFCBD5E1"/></top>
+      <bottom style="thin"><color rgb="FFCBD5E1"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="10">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="4" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="4" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="4" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="4" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="4" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+  </cellXfs>
+</styleSheet>`;
+
+  const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`;
+
+  const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+  const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    <sheet name="Rekap Audit" sheetId="1" r:id="rId1"/>
+  </sheets>
+</workbook>`;
+
+  const workbookRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+
+  zip.file("[Content_Types].xml", contentTypesXml);
+  zip.file("_rels/.rels", rootRelsXml);
+  zip.file("xl/workbook.xml", workbookXml);
+  zip.file("xl/_rels/workbook.xml.rels", workbookRelsXml);
+  zip.file("xl/styles.xml", stylesXml);
+  zip.file("xl/worksheets/sheet1.xml", sheetXml);
+
+  const blob = await zip.generateAsync({
+    type: "blob",
+    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    compression: "DEFLATE",
+    compressionOptions: { level: 6 },
+  });
+
+  const cleanWs = sanitizeFileNamePart(workspaceName || "Audit");
+  const now = new Date();
+  const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const fileName = `Rekap_Laporan_Audit_Corporate_${cleanWs}_${dateStr}.xlsx`;
+
+  return { blob, fileName };
+}
+
+/**
+ * 2. EKSPOR SEMUA LAPORAN KE FILE EXCEL ASLI (.xlsx) BERBENTUK TABEL RAPI
+ */
+export async function exportReportsToExcel(
+  reports: AuditReportItem[],
+  workspaceName = "Workspace"
+): Promise<void> {
+  if (!reports || reports.length === 0) {
+    toast.error("Tidak ada data laporan audit untuk diekspor.");
+    return;
+  }
+
+  try {
+    const { blob, fileName } = await generateCorporateExcelBlob(reports, workspaceName);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", fileName);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success(`Berhasil mengunduh rekapitulasi Excel (${fileName})`);
+  } catch (err) {
+    console.error("Gagal mengekspor laporan Excel:", err);
+    toast.error("Gagal membuat file Excel. Silakan coba lagi.");
+  }
+}
+
+/**
+ * 2B. EKSPOR SEMUA LAPORAN KE FILE SPREADSHEET CSV STANDAR KORPORAT (.csv)
  */
 export function exportReportsToCsv(
   reports: AuditReportItem[],
@@ -939,7 +1223,7 @@ export function exportReportsToCsv(
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 
-  toast.success(`Berhasil mengunduh rekapitulasi standar korporat (${fileName})`);
+  toast.success(`Berhasil mengunduh rekapitulasi CSV (${fileName})`);
 }
 
 /**
@@ -1713,6 +1997,113 @@ async function loadBase64Image(
 }
 
 /**
+ * Membersihkan karakter di luar WinAnsi (seperti ✓/✕) agar jsPDF Helvetica tidak menghasilkan glyph rusak
+ * atau salah menghitung lebar teks.
+ */
+function sanitizePdfText(val: unknown): string {
+  if (val === null || val === undefined) return "-";
+  return String(val)
+    .replace(/[\u2713\u2714]/g, "")
+    .replace(/[\u2715\u2716]/g, "")
+    .replace(/[\u2013\u2014]/g, "-")
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[^\x09\x0A\x0D\x20-\xFF\u2022]/g, " ")
+    .replace(/\s+/g, (m) => (m.includes("\n") ? "\n" : " "))
+    .trim();
+}
+
+/**
+ * Memotong teks menjadi satu baris agar PASTI muat di dalam lebar maksimum (dalam mm)
+ * sesuai font & ukuran yang sedang aktif pada instance jsPDF.
+ */
+function fitSingleLine(doc: any, rawText: unknown, maxWidthMm: number): string {
+  const clean = sanitizePdfText(rawText).replace(/\n+/g, " ").trim() || "-";
+  if (doc.getTextWidth(clean) <= maxWidthMm) return clean;
+  const ellipsis = "...";
+  let low = 0;
+  let high = clean.length;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    const candidate = clean.slice(0, mid).trimEnd() + ellipsis;
+    if (doc.getTextWidth(candidate) <= maxWidthMm) {
+      low = mid;
+    } else {
+      high = mid - 1;
+    }
+  }
+  return low > 0 ? clean.slice(0, low).trimEnd() + ellipsis : ellipsis;
+}
+
+function drawRunningHeader(doc: any, docNumber: string, storeName: string) {
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.5);
+  doc.setTextColor(148, 163, 184);
+  const headerText = fitSingleLine(
+    doc,
+    `AUDIT & COMPLIANCE MANAGEMENT SYSTEM • ${docNumber} • ${storeName || "-"}`,
+    182
+  );
+  doc.text(headerText, 14, 10);
+  doc.setDrawColor(226, 232, 240);
+  doc.setLineWidth(0.3);
+  doc.line(14, 12, 196, 12);
+}
+
+function drawPhotoCard(
+  doc: any,
+  card: {
+    seq: number;
+    refText: string;
+    title: string;
+    sub: string;
+    caption: string;
+    isDefect: boolean;
+    loadedPhoto: { dataUrl: string; format: "JPEG" | "PNG"; width: number; height: number };
+  },
+  cx: number,
+  y: number,
+  cardW: number,
+  cardH: number
+) {
+  doc.setFillColor(255, 255, 255);
+  doc.setDrawColor(203, 213, 225);
+  doc.roundedRect(cx, y, cardW, cardH, 1, 1, "FD");
+
+  try {
+    doc.addImage(card.loadedPhoto.dataUrl, card.loadedPhoto.format, cx + 2, y + 2, cardW - 4, 35);
+  } catch {
+    doc.setFillColor(241, 245, 249);
+    doc.rect(cx + 2, y + 2, cardW - 4, 35, "F");
+  }
+
+  doc.setFillColor(card.isDefect ? 190 : 15, card.isDefect ? 18 : 41, card.isDefect ? 60 : 55);
+  doc.roundedRect(cx + 3, y + 3, 16, 4, 0.5, 0.5, "F");
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(6);
+  doc.text(`FOTO #${card.seq}`, cx + 11, y + 5.8, { align: "center" });
+
+  doc.setFillColor(255, 255, 255);
+  doc.roundedRect(cx + cardW - 32, y + 3, 30, 4, 0.5, 0.5, "F");
+  doc.setTextColor(51, 65, 85);
+  doc.setFontSize(5.5);
+  doc.text(fitSingleLine(doc, card.refText, 28), cx + cardW - 17, y + 5.8, { align: "center" });
+
+  const textMaxW = cardW - 6;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(6.5);
+  doc.setTextColor(15, 23, 42);
+  doc.text(fitSingleLine(doc, card.title, textMaxW), cx + 3, y + 41);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(5.5);
+  doc.setTextColor(100, 116, 139);
+  doc.text(fitSingleLine(doc, card.sub, textMaxW), cx + 3, y + 45.5);
+  doc.text(fitSingleLine(doc, card.caption, textMaxW), cx + 3, y + 49.5);
+}
+
+/**
  * 3. GENERATOR FILE PDF SATUAN KUALITAS INDUSTRI (MENGGUNAKAN VECTOR jsPDF RESMI)
  * Menghasilkan file PDF individual resmi yang bersih, tajam, berstandar industri:
  * - Tidak ada watermark atau URL browser (localhost:3000/laporan ditiadakan).
@@ -1824,13 +2215,7 @@ export async function generateIndividualPdfBlob(
     if (currentY + neededHeight > 275) {
       doc.addPage();
       currentY = 16;
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(7.5);
-      doc.setTextColor(148, 163, 184);
-      doc.text(`AUDIT & COMPLIANCE MANAGEMENT SYSTEM • ${docNumber} • ${report.storeName}`, 14, 10);
-      doc.setDrawColor(226, 232, 240);
-      doc.setLineWidth(0.3);
-      doc.line(14, 12, 196, 12);
+      drawRunningHeader(doc, docNumber, report.storeName);
       return true;
     }
     return false;
@@ -1872,6 +2257,7 @@ export async function generateIndividualPdfBlob(
   doc.roundedRect(14, currentY, 182, 11, 1, 1, "FD");
 
   const ctrlColW = 182 / 4;
+  const ctrlTextMaxW = ctrlColW - 6;
   const ctrlItems = [
     { label: "NOMOR DOKUMEN", val: docNumber },
     { label: "WAKTU SUBMIT", val: `${report.submitDate || "-"} • ${report.submitTime || "-"}` },
@@ -1888,23 +2274,24 @@ export async function generateIndividualPdfBlob(
     doc.setFont("helvetica", "bold");
     doc.setFontSize(6);
     doc.setTextColor(100, 116, 139);
-    doc.text(c.label, cx + 3, currentY + 4);
+    doc.text(fitSingleLine(doc, c.label, ctrlTextMaxW), cx + 3, currentY + 4);
 
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(7.5);
+    doc.setFontSize(7.2);
     if (idx === 3) {
       doc.setTextColor(scoreColor[0], scoreColor[1], scoreColor[2]);
     } else {
       doc.setTextColor(15, 23, 42);
     }
-    doc.text(c.val.length > 25 ? c.val.slice(0, 23) + "..." : c.val, cx + 3, currentY + 8.5);
+    doc.text(fitSingleLine(doc, c.val, ctrlTextMaxW), cx + 3, currentY + 8.5);
   });
 
   currentY += 13.5;
 
   // ==================== 3. EXECUTIVE METRICS KPI CARDS ====================
   const kpiCardW = (182 - 3 * 2.5) / 4; // ~43.6mm
-  const kpiCardH = 21;
+  const kpiCardH = 22.5;
+  const kpiTextMaxW = kpiCardW - 6;
 
   // Card 1: Skor
   let kx = 14;
@@ -1912,14 +2299,14 @@ export async function generateIndividualPdfBlob(
   doc.setDrawColor(203, 213, 225);
   doc.roundedRect(kx, currentY, kpiCardW, kpiCardH, 1.5, 1.5, "FD");
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(6.5);
+  doc.setFontSize(6.2);
   doc.setTextColor(100, 116, 139);
-  doc.text("SKOR KEPATUHAN", kx + 3, currentY + 4.5);
+  doc.text(fitSingleLine(doc, "SKOR KEPATUHAN", kpiCardW - 21), kx + 3, currentY + 4.5);
   // Grade
   doc.setFillColor(scoreColor[0], scoreColor[1], scoreColor[2]);
   doc.roundedRect(kx + kpiCardW - 16, currentY + 2, 13, 4, 0.8, 0.8, "F");
   doc.setTextColor(255, 255, 255);
-  doc.setFontSize(6);
+  doc.setFontSize(5.8);
   doc.text(gradeLabel, kx + kpiCardW - 9.5, currentY + 4.8, { align: "center" });
 
   doc.setTextColor(15, 23, 42);
@@ -1929,51 +2316,59 @@ export async function generateIndividualPdfBlob(
 
   // Progress Bar
   doc.setFillColor(226, 232, 240);
-  doc.roundedRect(kx + 3, currentY + 14, kpiCardW - 6, 2, 0.5, 0.5, "F");
+  doc.roundedRect(kx + 3, currentY + 13.8, kpiTextMaxW, 2, 0.5, 0.5, "F");
   doc.setFillColor(scoreColor[0], scoreColor[1], scoreColor[2]);
-  const barW = Math.max(1, ((kpiCardW - 6) * (report.complianceScore || 0)) / 100);
-  doc.roundedRect(kx + 3, currentY + 14, barW, 2, 0.5, 0.5, "F");
+  const barW = Math.max(1, (kpiTextMaxW * Math.min(100, Math.max(0, report.complianceScore || 0))) / 100);
+  doc.roundedRect(kx + 3, currentY + 13.8, barW, 2, 0.5, 0.5, "F");
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(5.8);
+  doc.setFontSize(5.5);
   doc.setTextColor(100, 116, 139);
-  doc.text(complianceNote.slice(0, 32), kx + 3, currentY + 19);
+  const compNoteLines = doc.splitTextToSize(sanitizePdfText(complianceNote), kpiTextMaxW).slice(0, 2);
+  doc.text(compNoteLines, kx + 3, currentY + 18.2);
 
   // Card 2: Status Audit
   kx += kpiCardW + 2.5;
   doc.setFillColor(255, 255, 255);
   doc.roundedRect(kx, currentY, kpiCardW, kpiCardH, 1.5, 1.5, "FD");
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(6.5);
+  doc.setFontSize(6.2);
   doc.setTextColor(100, 116, 139);
   doc.text("STATUS HASIL AUDIT", kx + 3, currentY + 4.5);
 
   doc.setTextColor(scoreColor[0], scoreColor[1], scoreColor[2]);
-  doc.setFontSize(8.5);
-  doc.text(statusText, kx + 3, currentY + 10.5);
+  doc.setFontSize(8);
+  doc.text(fitSingleLine(doc, statusText, kpiTextMaxW), kx + 3, currentY + 10.5);
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(6);
+  doc.setFontSize(5.8);
   doc.setTextColor(100, 116, 139);
-  doc.text(isNonCompliant ? "Lewat batas toleransi waktu" : `${issueCount} butir evaluasi deviasi`, kx + 3, currentY + 14.5);
+  doc.text(
+    fitSingleLine(
+      doc,
+      isNonCompliant ? "Lewat batas toleransi waktu" : `${issueCount} butir evaluasi deviasi`,
+      kpiTextMaxW
+    ),
+    kx + 3,
+    currentY + 14.8
+  );
 
   doc.setFont("helvetica", "bold");
+  doc.setFontSize(6);
   doc.setTextColor(scoreColor[0], scoreColor[1], scoreColor[2]);
-  doc.text(`[ ${statusTag} ]`, kx + 3, currentY + 19);
+  doc.text(fitSingleLine(doc, `[ ${statusTag} ]`, kpiTextMaxW), kx + 3, currentY + 19.5);
 
   // Card 3: Statistik Butir
   kx += kpiCardW + 2.5;
   doc.setFillColor(255, 255, 255);
   doc.roundedRect(kx, currentY, kpiCardW, kpiCardH, 1.5, 1.5, "FD");
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(6.5);
+  doc.setFontSize(6.2);
   doc.setTextColor(100, 116, 139);
   doc.text("STATISTIK EVALUASI", kx + 3, currentY + 4.5);
 
-  // 3 Mini stats boxes
   const miniW = (kpiCardW - 7) / 3;
-  const sY = currentY + 6.5;
-  // Box Diperiksa
+  const sY = currentY + 6.8;
   doc.setFillColor(248, 250, 252);
   doc.rect(kx + 2, sY, miniW, 8.5, "F");
   doc.setFont("helvetica", "bold");
@@ -1984,7 +2379,6 @@ export async function generateIndividualPdfBlob(
   doc.setTextColor(100, 116, 139);
   doc.text("Diuji", kx + 2 + miniW / 2, sY + 7.5, { align: "center" });
 
-  // Box Sesuai
   doc.setFillColor(240, 253, 244);
   doc.rect(kx + 3.5 + miniW, sY, miniW, 8.5, "F");
   doc.setFont("helvetica", "bold");
@@ -1994,7 +2388,6 @@ export async function generateIndividualPdfBlob(
   doc.setFontSize(5);
   doc.text("Sesuai", kx + 3.5 + miniW * 1.5, sY + 7.5, { align: "center" });
 
-  // Box Temuan
   doc.setFillColor(255, 241, 242);
   doc.rect(kx + 5 + miniW * 2, sY, miniW, 8.5, "F");
   doc.setFont("helvetica", "bold");
@@ -2005,126 +2398,165 @@ export async function generateIndividualPdfBlob(
   doc.text("Temuan", kx + 5 + miniW * 2.5, sY + 7.5, { align: "center" });
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(5.8);
+  doc.setFontSize(5.6);
   doc.setTextColor(100, 116, 139);
-  doc.text(`${issueRate}% Deviasi Ketidaksesuaian`, kx + 3, currentY + 19);
+  doc.text(fitSingleLine(doc, `${issueRate}% Deviasi Ketidaksesuaian`, kpiTextMaxW), kx + 3, currentY + 19.5);
 
   // Card 4: Profil Risiko
   kx += kpiCardW + 2.5;
   doc.setFillColor(255, 255, 255);
   doc.roundedRect(kx, currentY, kpiCardW, kpiCardH, 1.5, 1.5, "FD");
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(6.5);
+  doc.setFontSize(6.2);
   doc.setTextColor(100, 116, 139);
   doc.text("PROFIL RISIKO", kx + 3, currentY + 4.5);
 
   doc.setTextColor(riskColor[0], riskColor[1], riskColor[2]);
-  doc.setFontSize(8.5);
-  doc.text(riskTitle, kx + 3, currentY + 10.5);
+  doc.setFontSize(8);
+  doc.text(fitSingleLine(doc, riskTitle, kpiTextMaxW), kx + 3, currentY + 10.5);
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(6);
-  doc.setTextColor(100, 116, 139);
-  doc.text(isNonCompliant ? "Kategori pelanggaran jadwal" : `${issueCount} butir perlu perbaikan`, kx + 3, currentY + 14.5);
-
   doc.setFontSize(5.8);
-  doc.text("Berdasarkan evaluasi SOP", kx + 3, currentY + 19);
+  doc.setTextColor(100, 116, 139);
+  doc.text(
+    fitSingleLine(
+      doc,
+      isNonCompliant ? "Kategori pelanggaran jadwal" : `${issueCount} butir perlu perbaikan`,
+      kpiTextMaxW
+    ),
+    kx + 3,
+    currentY + 14.8
+  );
+
+  doc.setFontSize(5.6);
+  doc.text("Berdasarkan evaluasi SOP", kx + 3, currentY + 19.5);
 
   currentY += kpiCardH + 3.5;
 
   // ==================== 4. INFORMASI OBJEK GERAI & VERIFIKASI ====================
-  checkPageBreak(25);
+  const infoRowsSpec: Array<{
+    leftLabel: string;
+    leftVal: string;
+    leftBold?: boolean;
+    rightLabel: string;
+    rightVal: string;
+    rightBold?: boolean;
+    rightColor?: [number, number, number];
+  }> = [
+    {
+      leftLabel: "Nama Gerai / Toko",
+      leftVal: report.storeName || "-",
+      leftBold: true,
+      rightLabel: "Auditor Pelaksana",
+      rightVal: displayAuditorName,
+      rightBold: true,
+    },
+    {
+      leftLabel: "Lokasi & Wilayah",
+      leftVal: report.storeLocation || "-",
+      rightLabel: "Peran / Jabatan",
+      rightVal: displayAuditorRole,
+    },
+    {
+      leftLabel: "Jadwal Penugasan",
+      leftVal: report.scheduleName || "-",
+      rightLabel: "Waktu Penyelesaian",
+      rightVal: `${report.submitDate || "-"} pukul ${report.submitTime || "-"}`,
+    },
+    {
+      leftLabel: "Periode Laporan",
+      leftVal: report.month || "-",
+      rightLabel: "Validasi Kehadiran",
+      rightVal: isNonCompliant
+        ? "Tidak Hadir / Lewat Batas Toleransi"
+        : "Terotentikasi GPS & Waktu Nyata",
+      rightBold: true,
+      rightColor: isNonCompliant ? [190, 18, 60] : [21, 128, 61],
+    },
+  ];
+
+  // Hitung tinggi tiap baris secara dinamis agar teks panjang terbungkus rapi di dalam kolom
+  const iCol1 = 14;
+  const iCol2 = 46;
+  const iCol3 = 105;
+  const iCol4 = 140;
+  const leftValMaxW = 105 - iCol2 - 2.5; // 56.5mm
+  const rightValMaxW = 196 - iCol4 - 2.5; // 53.5mm
+
+  doc.setFontSize(6.5);
+  const measuredInfoRows = infoRowsSpec.map((r) => {
+    doc.setFont("helvetica", r.leftBold ? "bold" : "normal");
+    const leftLines: string[] = doc.splitTextToSize(sanitizePdfText(r.leftVal || "-"), leftValMaxW);
+    doc.setFont("helvetica", r.rightBold ? "bold" : "normal");
+    const rightLines: string[] = doc.splitTextToSize(sanitizePdfText(r.rightVal || "-"), rightValMaxW);
+    const maxLines = Math.max(leftLines.length, rightLines.length, 1);
+    const rowH = Math.max(5.2, maxLines * 3.1 + 2.2);
+    return { ...r, leftLines, rightLines, rowH };
+  });
+
+  const infoH = measuredInfoRows.reduce((acc, r) => acc + r.rowH, 0);
+  checkPageBreak(infoH + 8);
+
   doc.setFillColor(241, 245, 249);
   doc.rect(14, currentY, 182, 5.5, "F");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(7);
   doc.setTextColor(15, 23, 42);
   doc.text("1. INFORMASI OBJEK GERAI & VERIFIKASI PELAKSANA LAPANGAN", 17, currentY + 3.8);
-
   currentY += 5.5;
 
-  // Table Grid 4 baris
-  const infoH = 17;
   doc.setDrawColor(203, 213, 225);
+  doc.setLineWidth(0.3);
   doc.rect(14, currentY, 182, infoH, "D");
-
-  const iCol1 = 14;
-  const iCol2 = 48;
-  const iCol3 = 105;
-  const iCol4 = 142;
-
-  // Horizontal divider lines
-  const rowStep = infoH / 4;
-  for (let r = 1; r < 4; r++) {
-    doc.line(14, currentY + r * rowStep, 196, currentY + r * rowStep);
-  }
   doc.line(105, currentY, 105, currentY + infoH);
 
+  let infoRowY = currentY;
   doc.setFontSize(6.5);
-  // Row 1
-  doc.setFont("helvetica", "bold");
-  doc.setTextColor(100, 116, 139);
-  doc.text("Nama Gerai / Toko", iCol1 + 2, currentY + rowStep * 0 + 3);
-  doc.setTextColor(15, 23, 42);
-  doc.text(report.storeName || "-", iCol2, currentY + rowStep * 0 + 3);
+  measuredInfoRows.forEach((r, idx) => {
+    if (idx > 0) {
+      doc.setDrawColor(226, 232, 240);
+      doc.line(14, infoRowY, 196, infoRowY);
+    }
 
-  doc.setTextColor(100, 116, 139);
-  doc.text("Auditor Pelaksana", iCol3 + 2, currentY + rowStep * 0 + 3);
-  doc.setTextColor(15, 23, 42);
-  doc.text(displayAuditorName, iCol4, currentY + rowStep * 0 + 3);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(100, 116, 139);
+    doc.text(r.leftLabel, iCol1 + 2, infoRowY + 3.4);
 
-  // Row 2
-  doc.setTextColor(100, 116, 139);
-  doc.text("Lokasi & Wilayah", iCol1 + 2, currentY + rowStep * 1 + 3);
-  doc.setFont("helvetica", "normal");
-  doc.setTextColor(51, 65, 85);
-  doc.text(report.storeLocation || "-", iCol2, currentY + rowStep * 1 + 3);
+    doc.setFont("helvetica", r.leftBold ? "bold" : "normal");
+    doc.setTextColor(r.leftBold ? 15 : 51, r.leftBold ? 23 : 65, r.leftBold ? 42 : 85);
+    doc.text(r.leftLines, iCol2, infoRowY + 3.4);
 
-  doc.setFont("helvetica", "bold");
-  doc.setTextColor(100, 116, 139);
-  doc.text("Peran / Jabatan", iCol3 + 2, currentY + rowStep * 1 + 3);
-  doc.setFont("helvetica", "normal");
-  doc.setTextColor(51, 65, 85);
-  doc.text(displayAuditorRole, iCol4, currentY + rowStep * 1 + 3);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(100, 116, 139);
+    doc.text(r.rightLabel, iCol3 + 2, infoRowY + 3.4);
 
-  // Row 3
-  doc.setFont("helvetica", "bold");
-  doc.setTextColor(100, 116, 139);
-  doc.text("Jadwal Penugasan", iCol1 + 2, currentY + rowStep * 2 + 3);
-  doc.setFont("helvetica", "normal");
-  doc.setTextColor(51, 65, 85);
-  doc.text(report.scheduleName || "-", iCol2, currentY + rowStep * 2 + 3);
+    doc.setFont("helvetica", r.rightBold ? "bold" : "normal");
+    if (r.rightColor) {
+      doc.setTextColor(r.rightColor[0], r.rightColor[1], r.rightColor[2]);
+    } else {
+      doc.setTextColor(r.rightBold ? 15 : 51, r.rightBold ? 23 : 65, r.rightBold ? 42 : 85);
+    }
+    doc.text(r.rightLines, iCol4, infoRowY + 3.4);
 
-  doc.setFont("helvetica", "bold");
-  doc.setTextColor(100, 116, 139);
-  doc.text("Waktu Penyelesaian", iCol3 + 2, currentY + rowStep * 2 + 3);
-  doc.setFont("helvetica", "normal");
-  doc.setTextColor(51, 65, 85);
-  doc.text(`${report.submitDate || "-"} pukul ${report.submitTime || "-"}`, iCol4, currentY + rowStep * 2 + 3);
-
-  // Row 4
-  doc.setFont("helvetica", "bold");
-  doc.setTextColor(100, 116, 139);
-  doc.text("Periode Laporan", iCol1 + 2, currentY + rowStep * 3 + 3);
-  doc.setFont("helvetica", "normal");
-  doc.setTextColor(51, 65, 85);
-  doc.text(report.month || "-", iCol2, currentY + rowStep * 3 + 3);
-
-  doc.setFont("helvetica", "bold");
-  doc.setTextColor(100, 116, 139);
-  doc.text("Validasi Kehadiran", iCol3 + 2, currentY + rowStep * 3 + 3);
-  if (isNonCompliant) {
-    doc.setTextColor(190, 18, 60);
-    doc.text("✕ Tidak Hadir / Lewat Batas Toleransi", iCol4, currentY + rowStep * 3 + 3);
-  } else {
-    doc.setTextColor(21, 128, 61);
-    doc.text("✓ Terotentikasi GPS & Waktu Nyata", iCol4, currentY + rowStep * 3 + 3);
-  }
+    infoRowY += r.rowH;
+  });
 
   currentY += infoH + 3.5;
 
   // ==================== 5. RINGKASAN EVALUASI & CATATAN AUDIT ====================
-  checkPageBreak(20);
+  const defaultNote = isNonCompliant
+    ? "Pemeriksaan lapangan tidak terlaksana karena staf tidak melakukan submit checklist dalam rentang toleransi keterlambatan yang ditentukan. Jadwal ditutup otomatis dengan status Tidak Mengerjakan."
+    : issueCount > 0
+    ? `Terdapat ${issueCount} butir checklist yang memerlukan perhatian dan perbaikan operasional di gerai.`
+    : "Seluruh aspek evaluasi operasional gerai telah diperiksa dan terverifikasi memenuhi Standar Operasional Prosedur (SOP) prima.";
+
+  const noteContent = sanitizePdfText(report.summaryNote || defaultNote);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7);
+  const noteLines = doc.splitTextToSize(noteContent, 174);
+  const noteBoxH = Math.max(9, noteLines.length * 3.5 + 4.5);
+
+  checkPageBreak(noteBoxH + 8);
   doc.setFillColor(241, 245, 249);
   doc.rect(14, currentY, 182, 5.5, "F");
   doc.setFont("helvetica", "bold");
@@ -2133,22 +2565,12 @@ export async function generateIndividualPdfBlob(
   doc.text("2. RINGKASAN EVALUASI & CATATAN AUDIT", 17, currentY + 3.8);
   currentY += 5.5;
 
-  const defaultNote = isNonCompliant
-    ? "Pemeriksaan lapangan tidak terlaksana karena staf tidak melakukan submit checklist dalam rentang toleransi keterlambatan yang ditentukan. Jadwal ditutup otomatis dengan status Tidak Mengerjakan."
-    : issueCount > 0
-    ? `Terdapat ${issueCount} butir checklist yang memerlukan perhatian dan perbaikan operasional di gerai.`
-    : "Seluruh aspek evaluasi operasional gerai telah diperiksa dan terverifikasi memenuhi Standar Operasional Prosedur (SOP) prima.";
-
-  const noteContent = report.summaryNote || defaultNote;
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(7);
-  const noteLines = doc.splitTextToSize(noteContent, 174);
-  const noteBoxH = Math.max(9, noteLines.length * 3.5 + 4);
-
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(203, 213, 225);
   doc.roundedRect(14, currentY, 182, noteBoxH, 1, 1, "FD");
 
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7);
   doc.setTextColor(51, 65, 85);
   doc.text(noteLines, 17, currentY + 4);
 
@@ -2164,71 +2586,89 @@ export async function generateIndividualPdfBlob(
   doc.text("3. MATRIKS EVALUASI BUTIR CHECKLIST LAPANGAN", 17, currentY + 3.8);
   currentY += 5.5;
 
+  // Pembagian kolom tabel eksak (total 182mm: 14..196)
+  // NO: 14..22 (8), PARAMETER: 22..78 (56), KATEGORI: 78..105 (27), PRIORITAS: 105..123 (18), STATUS: 123..143 (20), CATATAN: 143..196 (53)
+  const colDividers = [22, 78, 105, 123, 143];
+
   const drawTableHeader = () => {
     doc.setFillColor(241, 245, 249);
     doc.setDrawColor(203, 213, 225);
-    doc.rect(14, currentY, 182, 6, "FD");
+    doc.setLineWidth(0.3);
+    doc.rect(14, currentY, 182, 6.5, "FD");
+    colDividers.forEach((dx) => {
+      doc.line(dx, currentY, dx, currentY + 6.5);
+    });
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(6.5);
+    doc.setFontSize(6.2);
     doc.setTextColor(71, 85, 105);
-    doc.text("NO", 18, currentY + 4, { align: "center" });
-    doc.text("PARAMETER BUTIR EVALUASI SOP", 24, currentY + 4);
-    doc.text("KATEGORI", 88, currentY + 4);
-    doc.text("PRIORITAS", 121, currentY + 4, { align: "center" });
-    doc.text("STATUS", 140, currentY + 4, { align: "center" });
-    doc.text("CATATAN LAPANGAN & TINDAKAN", 152, currentY + 4);
-    currentY += 6;
+    doc.text("NO", 18, currentY + 4.2, { align: "center" });
+    doc.text("PARAMETER BUTIR EVALUASI SOP", 24, currentY + 4.2);
+    doc.text("KATEGORI", 80, currentY + 4.2);
+    doc.text("PRIORITAS", 114, currentY + 4.2, { align: "center" });
+    doc.text("STATUS", 133, currentY + 4.2, { align: "center" });
+    doc.text("CATATAN LAPANGAN & TINDAKAN", 145, currentY + 4.2);
+    currentY += 6.5;
   };
 
   drawTableHeader();
 
   if (isNonCompliant || loadedFindings.length === 0) {
-    checkPageBreak(12);
+    const emptyMsg = isNonCompliant
+      ? "Checklist tidak dikerjakan oleh staf karena melewati batas toleransi penugasan (Status: Tidak Mengerjakan)."
+      : "Tidak ada butir checklist yang tercatat pada laporan ini.";
+    doc.setFont("helvetica", "italic");
+    doc.setFontSize(7);
+    const emptyLines = doc.splitTextToSize(emptyMsg, 174);
+    const emptyH = Math.max(10, emptyLines.length * 3.6 + 5);
+    checkPageBreak(emptyH + 2);
     doc.setFillColor(255, 241, 242);
-    doc.rect(14, currentY, 182, 10, "F");
     doc.setDrawColor(254, 205, 211);
-    doc.line(14, currentY + 10, 196, currentY + 10);
+    doc.rect(14, currentY, 182, emptyH, "FD");
     doc.setFont("helvetica", "italic");
     doc.setFontSize(7);
     doc.setTextColor(159, 18, 57);
-    doc.text(
-      isNonCompliant
-        ? "Checklist tidak dikerjakan oleh staf karena melewati batas toleransi penugasan (Status: Tidak Mengerjakan)."
-        : "Tidak ada butir checklist yang tercatat pada laporan ini.",
-      105,
-      currentY + 6,
-      { align: "center" }
-    );
-    currentY += 10;
+    doc.text(emptyLines, 105, currentY + 5, { align: "center" });
+    currentY += emptyH;
   } else {
     loadedFindings.forEach((item, idx) => {
       const isHigh = item.priority === "High" || item.isPhotoRequired || item.severity === "Tinggi";
-      const titleLines = doc.splitTextToSize(item.itemTitle || `Pemeriksaan Butir ${idx + 1}`, 60);
 
-      const noteText = item.hasIssue
+      // Pastikan font & ukuran sudah sama persis SEBELUM splitTextToSize agar perhitungan baris akurat
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7);
+
+      const titleLines: string[] = doc.splitTextToSize(
+        sanitizePdfText(item.itemTitle || `Pemeriksaan Butir ${idx + 1}`),
+        52
+      );
+      const catLines: string[] = doc.splitTextToSize(
+        sanitizePdfText(item.category || "Operasional"),
+        23
+      );
+
+      const rawNoteText = item.hasIssue
         ? `Temuan: ${item.issueNote || item.auditorNote || "Ketidaksesuaian butir."}${item.recommendation ? `\nRekomendasi: ${item.recommendation}` : ""}`
         : item.auditorNote || "Sesuai standar operasional prima.";
-      const noteLines = doc.splitTextToSize(noteText, 42);
+      const noteLines: string[] = doc.splitTextToSize(sanitizePdfText(rawNoteText), 49);
 
-      const rowH = Math.max(7.5, Math.max(titleLines.length, noteLines.length) * 3.4 + 3.5);
+      const maxLines = Math.max(titleLines.length, catLines.length, noteLines.length, 1);
+      const rowH = Math.max(7.5, maxLines * 3.4 + 3.5);
 
       if (currentY + rowH > 275) {
         doc.addPage();
         currentY = 16;
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(7.5);
-        doc.setTextColor(148, 163, 184);
-        doc.text(`AUDIT & COMPLIANCE MANAGEMENT SYSTEM • ${docNumber} • ${report.storeName}`, 14, 10);
-        doc.setDrawColor(226, 232, 240);
-        doc.line(14, 12, 196, 12);
+        drawRunningHeader(doc, docNumber, report.storeName);
         drawTableHeader();
       }
 
-      // Zebra striping
+      // Zebra striping + border kotak penuh per sel
       doc.setFillColor(idx % 2 === 0 ? 255 : 248, idx % 2 === 0 ? 255 : 250, idx % 2 === 0 ? 255 : 252);
-      doc.rect(14, currentY, 182, rowH, "F");
       doc.setDrawColor(226, 232, 240);
-      doc.line(14, currentY + rowH, 196, currentY + rowH);
+      doc.setLineWidth(0.25);
+      doc.rect(14, currentY, 182, rowH, "FD");
+      colDividers.forEach((dx) => {
+        doc.line(dx, currentY, dx, currentY + rowH);
+      });
 
       // No
       doc.setFont("helvetica", "bold");
@@ -2239,38 +2679,38 @@ export async function generateIndividualPdfBlob(
       // Title
       doc.setTextColor(15, 23, 42);
       doc.setFont("helvetica", "normal");
+      doc.setFontSize(7);
       doc.text(titleLines, 24, currentY + 3.8);
 
       // Category
       doc.setTextColor(71, 85, 105);
-      doc.text((item.category || "Operasional").slice(0, 18), 88, currentY + 3.8);
+      doc.text(catLines, 80, currentY + 3.8);
 
-      // Prioritas: Tipografi murni tanpa bubble
+      // Prioritas
       if (isHigh) {
         doc.setFont("helvetica", "bold");
         doc.setTextColor(190, 18, 60);
-        doc.text("Tinggi", 121, currentY + 3.8, { align: "center" });
+        doc.text("Tinggi", 114, currentY + 3.8, { align: "center" });
       } else {
         doc.setFont("helvetica", "normal");
         doc.setTextColor(71, 85, 105);
-        doc.text("Normal", 121, currentY + 3.8, { align: "center" });
+        doc.text("Normal", 114, currentY + 3.8, { align: "center" });
       }
 
-      // Status: Tipografi murni tanpa bubble
+      // Status (tanpa simbol Unicode non-WinAnsi)
+      doc.setFont("helvetica", "bold");
       if (item.hasIssue) {
-        doc.setFont("helvetica", "bold");
         doc.setTextColor(190, 18, 60);
-        doc.text("✕ Temuan", 140, currentY + 3.8, { align: "center" });
+        doc.text("Temuan", 133, currentY + 3.8, { align: "center" });
       } else {
-        doc.setFont("helvetica", "bold");
         doc.setTextColor(21, 128, 61);
-        doc.text("✓ Sesuai", 140, currentY + 3.8, { align: "center" });
+        doc.text("Sesuai", 133, currentY + 3.8, { align: "center" });
       }
 
       // Catatan
       doc.setFont("helvetica", "normal");
       doc.setTextColor(51, 65, 85);
-      doc.text(noteLines, 152, currentY + 3.8);
+      doc.text(noteLines, 145, currentY + 3.8);
 
       currentY += rowH;
     });
@@ -2326,7 +2766,7 @@ export async function generateIndividualPdfBlob(
         allPhotoCards.push({
           seq: photoSeq++,
           refText: `REFERENSI BUTIR #${p.itemNumber}`,
-          title: `Foto Butir #${p.itemNumber}: ${(p.itemTitle || "").slice(0, 32)}`,
+          title: `Foto Butir #${p.itemNumber}: ${p.itemTitle || ""}`,
           sub: `Kategori: ${p.category || "-"} • ${p.hasIssue ? "Temuan Masalah" : "Sesuai SOP"}`,
           caption: p.photoCaption || `Dokumentasi bukti inspeksi butir #${p.itemNumber}`,
           isDefect: Boolean(p.hasIssue),
@@ -2337,108 +2777,35 @@ export async function generateIndividualPdfBlob(
 
     for (let i = 0; i < allPhotoCards.length; i += 2) {
       checkPageBreak(photoCardH + 4);
-
-      // Card 1
-      const p1 = allPhotoCards[i];
-      const cx1 = 14;
-      doc.setFillColor(255, 255, 255);
-      doc.setDrawColor(203, 213, 225);
-      doc.roundedRect(cx1, currentY, photoCardW, photoCardH, 1, 1, "FD");
-
-      // Gambar 1
-      try {
-        doc.addImage(p1.loadedPhoto.dataUrl, p1.loadedPhoto.format, cx1 + 2, currentY + 2, photoCardW - 4, 35);
-      } catch (e) {
-        doc.setFillColor(241, 245, 249);
-        doc.rect(cx1 + 2, currentY + 2, photoCardW - 4, 35, "F");
-      }
-
-      // Tag Nomor Urut Foto
-      doc.setFillColor(p1.isDefect ? 190 : 15, p1.isDefect ? 18 : 41, p1.isDefect ? 60 : 55);
-      doc.roundedRect(cx1 + 3, currentY + 3, 16, 4, 0.5, 0.5, "F");
-      doc.setTextColor(255, 255, 255);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(6);
-      doc.text(`FOTO #${p1.seq}`, cx1 + 11, currentY + 5.8, { align: "center" });
-
-      // Badge Referensi
-      doc.setFillColor(255, 255, 255);
-      doc.roundedRect(cx1 + photoCardW - 32, currentY + 3, 30, 4, 0.5, 0.5, "F");
-      doc.setTextColor(51, 65, 85);
-      doc.setFontSize(5.5);
-      doc.text(p1.refText, cx1 + photoCardW - 17, currentY + 5.8, { align: "center" });
-
-      // Meta text di bawah foto
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(6.5);
-      doc.setTextColor(15, 23, 42);
-      doc.text(p1.title, cx1 + 3, currentY + 41);
-
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(5.5);
-      doc.setTextColor(100, 116, 139);
-      doc.text(p1.sub, cx1 + 3, currentY + 45.5);
-      doc.text(p1.caption.slice(0, 52), cx1 + 3, currentY + 49.5);
-
-      // Card 2 (jika ada pasangan)
+      drawPhotoCard(doc, allPhotoCards[i], 14, currentY, photoCardW, photoCardH);
       if (i + 1 < allPhotoCards.length) {
-        const p2 = allPhotoCards[i + 1];
-        const cx2 = 108;
-        doc.setFillColor(255, 255, 255);
-        doc.setDrawColor(203, 213, 225);
-        doc.roundedRect(cx2, currentY, photoCardW, photoCardH, 1, 1, "FD");
-
-        try {
-          doc.addImage(p2.loadedPhoto.dataUrl, p2.loadedPhoto.format, cx2 + 2, currentY + 2, photoCardW - 4, 35);
-        } catch (e) {
-          doc.setFillColor(241, 245, 249);
-          doc.rect(cx2 + 2, currentY + 2, photoCardW - 4, 35, "F");
-        }
-
-        doc.setFillColor(p2.isDefect ? 190 : 15, p2.isDefect ? 18 : 41, p2.isDefect ? 60 : 55);
-        doc.roundedRect(cx2 + 3, currentY + 3, 16, 4, 0.5, 0.5, "F");
-        doc.setTextColor(255, 255, 255);
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(6);
-        doc.text(`FOTO #${p2.seq}`, cx2 + 11, currentY + 5.8, { align: "center" });
-
-        doc.setFillColor(255, 255, 255);
-        doc.roundedRect(cx2 + photoCardW - 32, currentY + 3, 30, 4, 0.5, 0.5, "F");
-        doc.setTextColor(51, 65, 85);
-        doc.setFontSize(5.5);
-        doc.text(p2.refText, cx2 + photoCardW - 17, currentY + 5.8, { align: "center" });
-
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(6.5);
-        doc.setTextColor(15, 23, 42);
-        doc.text(p2.title, cx2 + 3, currentY + 41);
-
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(5.5);
-        doc.setTextColor(100, 116, 139);
-        doc.text(p2.sub, cx2 + 3, currentY + 45.5);
-        doc.text(p2.caption.slice(0, 52), cx2 + 3, currentY + 49.5);
+        drawPhotoCard(doc, allPhotoCards[i + 1], 108, currentY, photoCardW, photoCardH);
       }
-
       currentY += photoCardH + 3.5;
     }
   }
 
   // ==================== 8. LEMBAR PENGESAHAN PETUGAS AUDIT LAPANGAN ====================
-  checkPageBreak(40);
-  doc.setFillColor(241, 245, 249);
-  doc.rect(14, currentY, 182, 5.5, "F");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(7);
-  doc.setTextColor(15, 23, 42);
-  doc.text("5. LEMBAR PENGESAHAN PETUGAS AUDIT LAPANGAN", 17, currentY + 3.8);
-  currentY += 6.5;
-
   if (isNonCompliant) {
-    // Alert Merah: Jadwal ditutup otomatis tanpa penugasan staf tunggal
+    const alertMsg =
+      "Jadwal audit ini ditutup secara otomatis oleh sistem karena melewati batas toleransi pengerjaan. Tidak ada penugasan staf tunggal, dokumentasi foto kehadiran, maupun tanda tangan digital yang tercatat di database resmi.";
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(6.5);
+    const alertLines = doc.splitTextToSize(alertMsg, 172);
+    const alertH = Math.max(16, alertLines.length * 3.3 + 9.5);
+
+    checkPageBreak(alertH + 10);
+    doc.setFillColor(241, 245, 249);
+    doc.rect(14, currentY, 182, 5.5, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7);
+    doc.setTextColor(15, 23, 42);
+    doc.text("5. LEMBAR PENGESAHAN PETUGAS AUDIT LAPANGAN", 17, currentY + 3.8);
+    currentY += 6.5;
+
     doc.setFillColor(255, 241, 242);
     doc.setDrawColor(254, 205, 211);
-    doc.roundedRect(14, currentY, 182, 16, 1, 1, "FD");
+    doc.roundedRect(14, currentY, 182, alertH, 1, 1, "FD");
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(7.5);
@@ -2448,45 +2815,47 @@ export async function generateIndividualPdfBlob(
     doc.setFont("helvetica", "normal");
     doc.setFontSize(6.5);
     doc.setTextColor(190, 18, 60);
-    doc.text(
-      "Jadwal audit ini ditutup secara otomatis oleh sistem karena melewati batas toleransi pengerjaan. Tidak ada penugasan staf tunggal,",
-      105,
-      currentY + 10,
-      { align: "center" }
-    );
-    doc.text(
-      "dokumentasi foto kehadiran, maupun tanda tangan digital yang tercatat di database resmi.",
-      105,
-      currentY + 13.5,
-      { align: "center" }
-    );
-    currentY += 19;
+    doc.text(alertLines, 105, currentY + 10, { align: "center" });
+    currentY += alertH + 3;
   } else {
-    // 100% Real Database Signature & Selfie
-    const signBoxH = 34;
+    const declText = sanitizePdfText(
+      `"Saya menyatakan bahwa seluruh butir evaluasi, respon pemeriksaan, dan bukti foto pada laporan ini diambil langsung di lokasi gerai ${report.storeName} sesuai dengan fakta operasional lapangan."`
+    );
+    doc.setFont("helvetica", "italic");
+    doc.setFontSize(5.8);
+    const declLines = doc.splitTextToSize(declText, 174);
+    const signBoxH = Math.max(34, 27 + declLines.length * 2.8 + 2.5);
+
+    checkPageBreak(signBoxH + 10);
+    doc.setFillColor(241, 245, 249);
+    doc.rect(14, currentY, 182, 5.5, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7);
+    doc.setTextColor(15, 23, 42);
+    doc.text("5. LEMBAR PENGESAHAN PETUGAS AUDIT LAPANGAN", 17, currentY + 3.8);
+    currentY += 6.5;
+
     doc.setFillColor(255, 255, 255);
     doc.setDrawColor(203, 213, 225);
     doc.roundedRect(14, currentY, 182, signBoxH, 1, 1, "FD");
 
-    // Jika ada selfie auditor
     let contentStartX = 18;
     if (loadedAuditorPhoto) {
       doc.setFillColor(248, 250, 252);
       doc.setDrawColor(226, 232, 240);
-      doc.rect(18, currentY + 3, 22, 28, "FD");
+      doc.rect(18, currentY + 3, 22, 22, "FD");
       try {
-        doc.addImage(loadedAuditorPhoto.dataUrl, loadedAuditorPhoto.format, 19, currentY + 4, 20, 26);
-      } catch (e) {
+        doc.addImage(loadedAuditorPhoto.dataUrl, loadedAuditorPhoto.format, 19, currentY + 3.5, 20, 21);
+      } catch {
         // fallback
       }
       contentStartX = 44;
     }
 
-    // Kotak Tanda Tangan
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(6.5);
+    doc.setFontSize(6.2);
     doc.setTextColor(100, 116, 139);
-    doc.text("TANDA TANGAN DIGITAL AUDITOR LAPANGAN (DATABASE):", contentStartX, currentY + 5.5);
+    doc.text("TANDA TANGAN DIGITAL AUDITOR LAPANGAN:", contentStartX, currentY + 5.5);
 
     doc.setDrawColor(226, 232, 240);
     doc.setFillColor(248, 250, 252);
@@ -2495,7 +2864,7 @@ export async function generateIndividualPdfBlob(
     if (loadedSignature) {
       try {
         doc.addImage(loadedSignature.dataUrl, loadedSignature.format, contentStartX + 2, currentY + 8, 46, 13);
-      } catch (e) {
+      } catch {
         doc.setFont("helvetica", "italic");
         doc.setFontSize(6);
         doc.setTextColor(148, 163, 184);
@@ -2508,54 +2877,53 @@ export async function generateIndividualPdfBlob(
       doc.text("Tanda Tangan Belum Tersedia", contentStartX + 25, currentY + 15, { align: "center" });
     }
 
-    // Nama & Jabatan Auditor
     const textStartX = contentStartX + 54;
+    const textMaxW = 192 - textStartX;
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8.5);
     doc.setTextColor(15, 23, 42);
-    doc.text(displayAuditorName, textStartX, currentY + 9);
+    doc.text(fitSingleLine(doc, displayAuditorName, textMaxW), textStartX, currentY + 9);
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(6.5);
     doc.setTextColor(100, 116, 139);
-    doc.text(`${displayAuditorRole} • Gerai ${report.storeName}`, textStartX, currentY + 13.5);
-    doc.text(`Tanggal Submit: ${report.submitDate || "-"} pukul ${report.submitTime || "-"}`, textStartX, currentY + 17.5);
+    doc.text(fitSingleLine(doc, `${displayAuditorRole} • Gerai ${report.storeName}`, textMaxW), textStartX, currentY + 13.5);
+    doc.text(
+      fitSingleLine(doc, `Tanggal Submit: ${report.submitDate || "-"} pukul ${report.submitTime || "-"}`, textMaxW),
+      textStartX,
+      currentY + 17.5
+    );
 
     if (loadedSignature) {
       doc.setFont("helvetica", "bold");
       doc.setFontSize(6.5);
       doc.setTextColor(21, 128, 61);
-      doc.text("✓ Tervalidasi Digital dari Database", textStartX, currentY + 21.5);
+      doc.text(fitSingleLine(doc, "Tervalidasi Digital dari Database", textMaxW), textStartX, currentY + 21.5);
     }
 
-    // Pernyataan Integritas Auditor
     doc.setFont("helvetica", "italic");
     doc.setFontSize(5.8);
     doc.setTextColor(100, 116, 139);
-    const declText = `"Saya menyatakan bahwa seluruh butir evaluasi, respon pemeriksaan, dan bukti foto pada laporan ini diambil langsung di lokasi gerai ${report.storeName} sesuai dengan fakta operasional lapangan."`;
-    doc.text(doc.splitTextToSize(declText, 174), 18, currentY + 28);
+    doc.text(declLines, 18, currentY + 27.5);
 
     currentY += signBoxH + 3.5;
   }
 
   // Legal Notice
-  checkPageBreak(12);
+  const legalText =
+    "Catatan Integritas Data: Seluruh data pada dokumen ini bersumber langsung dari database sistem audit tanpa data buatan. Waktu submit, catatan, bukti foto, serta tanda tangan digital tervalidasi secara elektronik melalui Audit Checklist System.";
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(5.5);
+  const legalLines = doc.splitTextToSize(legalText, 176);
+  const legalH = Math.max(8, legalLines.length * 2.9 + 3);
+  checkPageBreak(legalH + 4);
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(14, currentY, 182, 8, 1, 1, "FD");
+  doc.roundedRect(14, currentY, 182, legalH, 1, 1, "FD");
   doc.setFont("helvetica", "normal");
   doc.setFontSize(5.5);
   doc.setTextColor(100, 116, 139);
-  doc.text(
-    "Catatan Integritas Data: Seluruh data pada dokumen ini bersumber langsung dari database sistem audit tanpa data buatan. Waktu submit, catatan,",
-    17,
-    currentY + 3.2
-  );
-  doc.text(
-    "bukti foto, serta tanda tangan digital tervalidasi secara elektronik melalui Audit Checklist System.",
-    17,
-    currentY + 6.2
-  );
+  doc.text(legalLines, 17, currentY + 3.5);
 
   // ==================== 9. NOMOR HALAMAN RESMI (TANPA URL BROWSER) ====================
   const totalPages = doc.getNumberOfPages();
@@ -2660,7 +3028,9 @@ export async function exportAllFilteredReportsToZip(
       })
     );
 
-    // 2. Tambahkan Rekapitulasi Standar Korporat Format CSV ke dalam ZIP
+    // 2. Tambahkan Rekapitulasi Standar Korporat Format Excel (.xlsx) & CSV (.csv) ke dalam ZIP
+    const { blob: excelBlob, fileName: excelFileName } = await generateCorporateExcelBlob(reports, workspaceName);
+    zip.file(excelFileName, excelBlob);
     const csvContent = generateCorporateCsvContent(reports, workspaceName);
     zip.file(`Rekap_Kompilasi_Audit_${cleanWs}_${dateStr}.csv`, csvContent);
 
@@ -2681,7 +3051,7 @@ export async function exportAllFilteredReportsToZip(
     URL.revokeObjectURL(url);
 
     toast.dismiss(toastId);
-    toast.success(`Berhasil mengunduh arsip ZIP berisi ${reports.length} file PDF laporan & 1 rekap CSV!`);
+    toast.success(`Berhasil mengunduh arsip ZIP berisi ${reports.length} file PDF laporan & rekap Excel/CSV!`);
   } catch (err) {
     console.error("Gagal mengompresi laporan ke ZIP:", err);
     toast.dismiss(toastId);
