@@ -11,6 +11,10 @@ const {
   extractUser,
 } = require('../middlewares/auth.middleware');
 const { sendSafeError, isStaffRole, isSuperAdminRole } = require('../utils/tenantScope');
+const {
+  resolveSuperAdminSubscription,
+  syncExpiredSuperAdmins,
+} = require('../utils/subscriptionStatus');
 
 const DASHBOARD_JWT_EXPIRES_IN = '4h';
 const DASHBOARD_COOKIE_MAX_AGE_MS = 4 * 60 * 60 * 1000;
@@ -58,16 +62,7 @@ const getStaffExtra = async (staffId) => {
  * Helper untuk format response Super Admin
  */
 const formatAuthSuperAdmin = (sa, token) => {
-  let billingCycle = 'Bulanan';
-  if (sa.paid_at && sa.expiry_date) {
-    const diffMs = new Date(sa.expiry_date).getTime() - new Date(sa.paid_at).getTime();
-    const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
-    if (diffDays > 60) {
-      billingCycle = 'Tahunan';
-    } else {
-      billingCycle = 'Bulanan';
-    }
-  }
+  const sub = resolveSuperAdminSubscription(sa);
 
   return {
     token,
@@ -81,12 +76,15 @@ const formatAuthSuperAdmin = (sa, token) => {
       role: 'Super Admin',
       status: 'Aktif',
       profilePicture: sa.profile_picture || null,
-      paymentStatus: sa.payment_status || 'Menunggu Bayar',
-      paymentPackage: sa.payment_package || 'Starter',
-      billingCycle: billingCycle,
+      requiresPayment: !sub.noPaymentRequired,
+      paymentStatus: sub.paymentStatus,
+      paymentPackage: sub.noPaymentRequired ? 'Internal Teknis' : sa.payment_package || 'Starter',
+      billingCycle: sub.billingCycle,
       paidAt: sa.paid_at || null,
       expiryDate: sa.expiry_date || null,
-      isPaid: sa.payment_status === 'Lunas',
+      isPaid: sub.isPaid,
+      isFreeTier: sub.isFreeTier,
+      canClaimFreeTier: sub.canClaimFreeTier,
     },
   };
 };
@@ -374,6 +372,7 @@ exports.login = async (req, res) => {
         { expiresIn: DASHBOARD_JWT_EXPIRES_IN }
       );
 
+      await syncExpiredSuperAdmins([superAdmin]);
       setAuthCookie(req, res, token, DASHBOARD_COOKIE_MAX_AGE_MS);
 
       return res.status(200).json({
@@ -656,6 +655,7 @@ exports.getMe = async (req, res) => {
       if (!sa) {
         return res.status(404).json({ status: 'error', message: 'User tidak ditemukan' });
       }
+      await syncExpiredSuperAdmins([sa]);
       return res.status(200).json({
         status: 'success',
         data: formatAuthSuperAdmin(sa, token),

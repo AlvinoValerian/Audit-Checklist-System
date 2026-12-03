@@ -444,9 +444,11 @@ function CheckoutContent() {
 
       const user = AuthService.getCurrentUser();
       if (user) {
+        const nowIso = new Date().toISOString();
         user.paymentStatus = "Lunas";
         user.paymentPackage = normalizedPlan;
         user.billingCycle = isYearlyPlan ? "Tahunan" : "Bulanan";
+        user.paidAt = nowIso;
         user.expiryDate = new Date(Date.now() + (isYearlyPlan ? 365 : 30) * 24 * 60 * 60 * 1000).toISOString();
         user.isPaid = true;
         AuthService.setCurrentUser(user);
