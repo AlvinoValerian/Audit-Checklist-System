@@ -13,6 +13,7 @@ import {
 } from "@/lib/auth";
 import { apiFetch, isForcedLogoutInProgress } from "@/lib/api-client";
 import { canRoleAccessPath, getHomeRouteForRole, normalizeRole } from "@/lib/routes-acl";
+import { isSuperAdminUnpaid } from "@/lib/subscription";
 
 const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 menit
 const IDLE_WARNING_MS = 28 * 60 * 1000; // Peringatan mulai menit ke-28 (hitung mundur 2 menit)
@@ -57,12 +58,14 @@ export default function SessionManager({ children }: { children: React.ReactNode
   const isHydrated = authSnapshot !== SSR_SENTINEL;
   const currentUser = isHydrated ? AuthService.getCurrentUser() : null;
   const normalizedRole = normalizeRole(currentUser?.role);
+  const unpaidSuperAdmin = isHydrated && isSuperAdminUnpaid(currentUser);
 
   const isAuthorized =
     isHydrated &&
     Boolean(currentUser) &&
     normalizedRole !== null &&
     normalizedRole !== "staff" &&
+    !unpaidSuperAdmin &&
     canRoleAccessPath(currentUser?.role, pathname);
 
   const [isRecoveringSession, setIsRecoveringSession] = useState(false);
@@ -206,11 +209,16 @@ export default function SessionManager({ children }: { children: React.ReactNode
       return;
     }
 
+    if (unpaidSuperAdmin) {
+      window.location.replace("/#pricing");
+      return;
+    }
+
     if (!canRoleAccessPath(currentUser.role, pathname)) {
       const fallbackHome = getHomeRouteForRole(currentUser.role);
       window.location.replace(`${fallbackHome}?denied=1`);
     }
-  }, [isHydrated, currentUser, normalizedRole, pathname]);
+  }, [isHydrated, currentUser, normalizedRole, unpaidSuperAdmin, pathname]);
 
   const performTokenRefresh = useCallback(async (isManual: boolean) => {
     if (isRefreshingRef.current || isLoggingOutRef.current) return;

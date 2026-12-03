@@ -20,6 +20,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ApiAuthService } from "@/services/auth.service";
 import { PasswordStrength } from "@/components/ui/password-strength";
 import Modal from "@/components/ui/Modal";
+import { buildCheckoutUrl, resolveSubscriptionPlan } from "@/lib/subscription";
 
 export default function RegisterPage() {
   const [fullName, setFullName] = useState("");
@@ -78,7 +79,8 @@ export default function RegisterPage() {
   }, []);
   const [isLoading, setIsLoading] = useState(false);
   const [legalModal, setLegalModal] = useState<"terms" | "privacy" | null>(null);
-  const [selectedPlan, setSelectedPlan] = useState<string>("standard");
+  const [selectedPlan, setSelectedPlan] = useState<string>("");
+  const [hasExplicitPlan, setHasExplicitPlan] = useState<boolean>(false);
   const [isYearlyBilling, setIsYearlyBilling] = useState<boolean>(false);
 
   // Deteksi paket langganan dan siklus penagihan (Bulanan vs Tahunan) dari URL
@@ -94,24 +96,20 @@ export default function RegisterPage() {
             billingParam === "yearly" ||
             billingParam === "annual" ||
             billingParam === "tahunan";
-        } else {
-          const savedBilling = (localStorage.getItem("selected_billing_cycle") || "").toLowerCase();
-          isYear = savedBilling === "yearly" || savedBilling === "tahunan" || savedBilling === "annual";
         }
 
         setIsYearlyBilling(isYear);
-        localStorage.setItem("selected_billing_cycle", isYear ? "yearly" : "monthly");
-        localStorage.setItem("subscription_duration_days", isYear ? "365" : "30");
 
         if (planParam && ["lite", "standard", "pro", "enterprise"].includes(planParam.toLowerCase())) {
           const planNorm = planParam.toLowerCase() === "pro" ? "enterprise" : planParam.toLowerCase();
           setSelectedPlan(planNorm);
+          setHasExplicitPlan(true);
           localStorage.setItem("selected_checkout_plan", planNorm);
-          localStorage.setItem("show_payment_modal_on_workspace", "true");
-          localStorage.setItem("pending_superadmin_payment", "true");
+          localStorage.setItem("selected_billing_cycle", isYear ? "yearly" : "monthly");
+          localStorage.setItem("subscription_duration_days", isYear ? "365" : "30");
         } else {
-          const saved = localStorage.getItem("selected_checkout_plan");
-          if (saved) setSelectedPlan(saved.toLowerCase() === "pro" ? "enterprise" : saved);
+          setSelectedPlan("");
+          setHasExplicitPlan(false);
         }
       }
     } catch {}
@@ -246,30 +244,56 @@ export default function RegisterPage() {
         phoneNumber,
         companyName: cleanCompany,
         password,
-        plan: selectedPlan,
+        plan: selectedPlan || "standard",
       });
 
       toast.success(
         result.message || "Pendaftaran berhasil! Akun Super Admin Anda siap digunakan."
       );
 
-      // Simpan preferensi paket langganan dan picu modal pembayaran di workspace (label paket BELUM aktif sebelum lunas)
+      const createdUser = result.data?.user;
+
       try {
-        localStorage.setItem("selected_checkout_plan", selectedPlan);
-        localStorage.setItem("selected_billing_cycle", isYearlyBilling ? "yearly" : "monthly");
-        localStorage.setItem("subscription_duration_days", isYearlyBilling ? "365" : "30");
-        localStorage.setItem("show_payment_modal_on_workspace", "true");
-        localStorage.setItem("pending_superadmin_payment", "true");
+        localStorage.removeItem("show_payment_modal_on_workspace");
+        localStorage.removeItem("pending_superadmin_payment");
         localStorage.removeItem("superadmin_paid");
         localStorage.removeItem("active_subscription_plan");
+        localStorage.removeItem("audit_pro_checkout_item");
+        localStorage.setItem("checkout_return_url", "/workspace");
         if (cleanEmail) {
           localStorage.removeItem(`superadmin_paid_${cleanEmail}`);
         }
       } catch {}
 
-      setTimeout(() => {
-        window.location.href = "/workspace";
-      }, 1000);
+      if (hasExplicitPlan && selectedPlan) {
+        const pkg = resolveSubscriptionPlan(selectedPlan);
+        try {
+          localStorage.setItem("selected_checkout_plan", pkg.name);
+          localStorage.setItem("selected_billing_cycle", isYearlyBilling ? "yearly" : "monthly");
+          localStorage.setItem("subscription_duration_days", isYearlyBilling ? "365" : "30");
+        } catch {}
+
+        const checkoutUrl = buildCheckoutUrl({
+          plan: pkg.name,
+          isYearly: isYearlyBilling,
+          rawId: createdUser?.rawId,
+          superAdminId: createdUser?.id,
+          email: cleanEmail,
+          name: cleanName,
+        });
+
+        setTimeout(() => {
+          window.location.href = checkoutUrl;
+        }, 1000);
+      } else {
+        // Belum memilih paket saat registrasi -> arahkan ke landing page menu Harga (#pricing)
+        try {
+          localStorage.removeItem("selected_checkout_plan");
+        } catch {}
+        setTimeout(() => {
+          window.location.href = "/#pricing";
+        }, 1000);
+      }
     } catch (err: unknown) {
       const errorMsg =
         err instanceof Error
