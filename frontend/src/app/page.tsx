@@ -25,9 +25,11 @@ import {
   Camera,
   Calendar,
 } from "lucide-react";
+import { Toaster, toast } from "sonner";
 import { AuthService, AuthUser } from "@/lib/auth";
 import { getHomeRouteForRole } from "@/lib/routes-acl";
 import { CryptoService } from "@/lib/crypto";
+import { isSuperAdminUnpaid } from "@/lib/subscription";
 
 function getInitials(name?: string): string {
   if (!name || name === "Admin Utama" || name === "Admin") return "SA";
@@ -46,6 +48,7 @@ export default function LandingPage() {
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [userAvatar, setUserAvatar] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
+  const [isProfileShaking, setIsProfileShaking] = useState(false);
 
   const [titleNumber, setTitleNumber] = useState(0);
   const titles = useMemo(
@@ -89,6 +92,27 @@ export default function LandingPage() {
             setUserAvatar(rawAvatar);
           }
         }
+
+        // Sinkronisasi diam-diam status pembayaran terbaru dari backend jika Super Admin masih menunggu bayar
+        const token = AuthService.getToken();
+        const headers: Record<string, string> = {};
+        if (token) headers["Authorization"] = `Bearer ${token}`;
+        fetch("/api/auth/me", { method: "GET", credentials: "include", headers, cache: "no-store" })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((body) => {
+            const meUser = body?.data?.user;
+            if (meUser) {
+              const mergedUser: AuthUser = { ...user, ...meUser };
+              AuthService.setCurrentUser(mergedUser);
+              setCurrentUser(mergedUser);
+              if (mergedUser.isPaid === true || mergedUser.paymentStatus === "Lunas" || mergedUser.payment_status === "Lunas") {
+                localStorage.setItem("superadmin_paid", "true");
+              } else {
+                localStorage.removeItem("superadmin_paid");
+              }
+            }
+          })
+          .catch(() => null);
       }
     });
 
@@ -190,11 +214,6 @@ export default function LandingPage() {
     if (isMounted && currentUser) {
       const nominal = isYearly ? yearlyPrice : monthlyPrice;
       const cycle = isYearly ? "Tahunan" : "Bulanan";
-      try {
-        localStorage.setItem("selected_checkout_plan", canonicalName);
-        localStorage.setItem("selected_billing_cycle", isYearly ? "yearly" : "monthly");
-        localStorage.setItem("subscription_duration_days", isYearly ? "365" : "30");
-      } catch {}
       const saId =
         currentUser.rawId ||
         (currentUser.id ? String(currentUser.id).replace(/^sa-/, "") : "") ||
@@ -212,10 +231,57 @@ export default function LandingPage() {
 
     const planSlug = planName.toLowerCase().includes("lite")
       ? "lite"
-      : planName.toLowerCase().includes("pro")
-        ? "pro"
+      : planName.toLowerCase().includes("enterprise") || planName.toLowerCase().includes("pro")
+        ? "enterprise"
         : "standard";
     return `/register?plan=${planSlug}&billing=${isYearly ? "yearly" : "monthly"}`;
+  };
+
+  const handlePackageSelect = (
+    planName: "Lite Plan" | "Standard Plan" | "Enterprise" | "Enterprise Plan" | "Pro Plan"
+  ) => {
+    const canonicalName =
+      planName.toLowerCase().includes("enterprise") || planName.toLowerCase().includes("pro")
+        ? "Enterprise"
+        : planName;
+    try {
+      localStorage.setItem("selected_checkout_plan", canonicalName);
+      localStorage.setItem("selected_billing_cycle", isYearly ? "yearly" : "monthly");
+      localStorage.setItem("subscription_duration_days", isYearly ? "365" : "30");
+      localStorage.removeItem("audit_pro_checkout_item");
+      if (isMounted && currentUser && (isSuperAdminUnpaid(currentUser) || !localStorage.getItem("checkout_return_url"))) {
+        localStorage.setItem("checkout_return_url", "/workspace");
+      }
+    } catch {}
+  };
+
+  const scrollToPricing = () => {
+    const pricingEl = document.querySelector("#pricing");
+    if (pricingEl) {
+      const rect = pricingEl.getBoundingClientRect();
+      const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+      window.scrollTo({
+        top: rect.top + scrollTop,
+        behavior: "smooth",
+      });
+      if (typeof window !== "undefined") {
+        window.history.replaceState(null, "", "/#pricing");
+      }
+    }
+  };
+
+  const handleBlockedDashboardClick = (e: React.MouseEvent) => {
+    if (!isSuperAdminUnpaid(currentUser)) return;
+    e.preventDefault();
+    setIsProfileShaking(false);
+    requestAnimationFrame(() => {
+      setIsProfileShaking(true);
+    });
+    setTimeout(() => setIsProfileShaking(false), 550);
+    toast.warning("Silakan pilih paket dan selesaikan pembayaran terlebih dahulu sebelum masuk ke dashboard.", {
+      id: "unpaid-superadmin-block",
+    });
+    scrollToPricing();
   };
 
   const toggleFaq = (index: number) => {
@@ -367,6 +433,7 @@ export default function LandingPage() {
       id="home"
       className="min-h-screen bg-[#dce7f0] text-slate-900 font-sans selection:bg-[#26455E] selection:text-white scroll-mt-0 relative"
     >
+      <Toaster position="top-center" offset={78} richColors />
       {/* =========================================================================
           1. FLOATING PILL LIQUID GLASS NAVBAR (Dynamic Translucent Glass Capsule)
          ========================================================================= */}
@@ -485,14 +552,30 @@ export default function LandingPage() {
 
           {/* Right Action: Masuk + Registrasi Button / Profil Super Admin */}
           {isMounted && currentUser ? (
-            <div className="flex items-center gap-2">
+            <motion.div
+              className="flex items-center gap-2"
+              animate={
+                isProfileShaking
+                  ? { x: [0, -8, 8, -7, 7, -4, 4, 0] }
+                  : { x: 0 }
+              }
+              transition={{ duration: 0.45, ease: "easeInOut" }}
+            >
               <Link
-                href={getHomeRouteForRole(currentUser.role)}
-                className={`group flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-full transition-all border shadow-xs ${isOverDark
-                  ? "bg-white/15 hover:bg-white/25 border-white/25 text-white shadow-[0_4px_16px_rgba(0,0,0,0.2)]"
-                  : "bg-white/85 hover:bg-white border-slate-200/90 text-slate-800 shadow-xs hover:shadow-md"
-                  }`}
-                title="Buka Dashboard / Workspace"
+                href={isSuperAdminUnpaid(currentUser) ? "/#pricing" : getHomeRouteForRole(currentUser.role)}
+                onClick={handleBlockedDashboardClick}
+                className={`group flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-full transition-all border shadow-xs ${
+                  isProfileShaking
+                    ? "border-rose-400 ring-2 ring-rose-400/50 bg-rose-50/90 text-rose-900"
+                    : isOverDark
+                      ? "bg-white/15 hover:bg-white/25 border-white/25 text-white shadow-[0_4px_16px_rgba(0,0,0,0.2)]"
+                      : "bg-white/85 hover:bg-white border-slate-200/90 text-slate-800 shadow-xs hover:shadow-md"
+                }`}
+                title={
+                  isSuperAdminUnpaid(currentUser)
+                    ? "Selesaikan pembayaran paket terlebih dahulu sebelum masuk ke dashboard"
+                    : "Buka Dashboard / Workspace"
+                }
               >
                 {/* Avatar */}
                 <div className="w-7 h-7 rounded-full bg-[#26455E] text-white text-[11px] font-bold flex items-center justify-center overflow-hidden shrink-0 shadow-xs ring-1 ring-white/30">
@@ -526,7 +609,7 @@ export default function LandingPage() {
                     }`}
                 />
               </Link>
-            </div>
+            </motion.div>
           ) : (
             <div className="flex items-center gap-3">
               <Link
@@ -596,14 +679,16 @@ export default function LandingPage() {
               {isMounted && currentUser ? (
                 <>
                   <Link
-                    href={getHomeRouteForRole(currentUser.role)}
+                    href={isSuperAdminUnpaid(currentUser) ? "/#pricing" : getHomeRouteForRole(currentUser.role)}
+                    onClick={handleBlockedDashboardClick}
                     className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-[#26455E] hover:bg-[#1b3245] text-white font-bold text-sm shadow-[0_4px_20px_rgba(38,69,94,0.3)] hover:shadow-[0_6px_25px_rgba(38,69,94,0.45)] hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center gap-2.5 group"
                   >
                     <span>Masuk ke Workspace</span>
                     <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                   </Link>
                   <Link
-                    href="/langganan"
+                    href={isSuperAdminUnpaid(currentUser) ? "/#pricing" : "/langganan"}
+                    onClick={handleBlockedDashboardClick}
                     className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm border border-slate-200/90 shadow-xs hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center gap-2"
                   >
                     <Sparkles className="w-4 h-4 text-amber-500" />
@@ -929,12 +1014,6 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           {/* Section Header with Modern Floating Pill */}
           <div className="text-center max-w-3xl mx-auto mb-16 sm:mb-20">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/90 border border-sky-200/90 shadow-[0_2px_14px_rgba(56,189,248,0.15)] mb-4 backdrop-blur-md">
-              <Sparkles className="w-3.5 h-3.5 text-sky-600" />
-              <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#26455E]">
-                Fitur Platform Terdepan
-              </span>
-            </div>
             <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-black text-slate-900 tracking-tight leading-tight">
               Segala Kebutuhan Audit Toko dalam <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#26455E] via-sky-600 to-[#26455E]">Satu Platform</span>
             </h2>
@@ -1228,6 +1307,7 @@ export default function LandingPage() {
                 <div className="relative z-10">
                   {/* Price Header */}
                   <div className="mb-6">
+                    <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 group-hover:text-[#26455E] transition-colors duration-300">Lite Plan</h3>
                     <div className="flex items-baseline gap-1.5">
                       <NumberFlow
                         value={isYearly ? 758400 : 79000}
@@ -1237,17 +1317,17 @@ export default function LandingPage() {
                           currency: "IDR",
                           maximumFractionDigits: 0,
                         }}
-                        className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight tabular-nums"
+                        className="text-lg sm:text-xl lg:text-2xl font-extrabold text-slate-900 group-hover:text-[#26455E] tracking-tight transition-colors duration-300 tabular-nums"
                       />
                       <span className="text-sm font-semibold text-slate-500 whitespace-nowrap">
                         {isYearly ? "/tahun" : "/bulan"}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500 font-medium mt-1 tracking-wide">
-                      {isYearly
-                        ? "Lite Plan • Setara Rp 63.200/bln (Hemat Rp 189.600)"
-                        : "Lite Plan • Fleksibel bayar per bulan"}
-                    </p>
+                    {isYearly && (
+                      <p className="text-sm text-slate-500 font-medium mt-2">
+                        Setara Rp 63.200/bln (Hemat Rp 189.600)
+                      </p>
+                    )}
                   </div>
 
                   <div className="h-px bg-slate-100 my-6" />
@@ -1258,31 +1338,13 @@ export default function LandingPage() {
                       <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
                         <CheckCircle2 className="w-3.5 h-3.5 text-slate-700" />
                       </div>
-                      <span>Hingga 2 cabang toko aktif</span>
+                      <span className="font-medium text-slate-800">1 workspace</span>
                     </li>
                     <li className="flex items-center gap-3">
                       <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
                         <CheckCircle2 className="w-3.5 h-3.5 text-slate-700" />
                       </div>
-                      <span>Checklist audit digital dasar</span>
-                    </li>
-                    <li className="flex items-center gap-3">
-                      <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-slate-700" />
-                      </div>
-                      <span>Riwayat audit &amp; skor standar</span>
-                    </li>
-                    <li className="flex items-center gap-3">
-                      <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-slate-700" />
-                      </div>
-                      <span>Dukungan email komunitas</span>
-                    </li>
-                    <li className="flex items-center gap-3">
-                      <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-slate-700" />
-                      </div>
-                      <span>Fitur keamanan dasar</span>
+                      <span>3 toko</span>
                     </li>
                   </ul>
                 </div>
@@ -1291,6 +1353,7 @@ export default function LandingPage() {
                 <div className="relative z-10 mt-8 pt-4">
                   <Link
                     href={getPackageActionUrl("Lite Plan", 79000, 758400)}
+                    onClick={() => handlePackageSelect("Lite Plan")}
                     className="group/btn w-full py-3 px-4 rounded-full border-2 border-[#26455E] bg-blue-50/80 group-hover:bg-[#26455E] text-[#26455E] group-hover:text-white text-xs font-bold tracking-wide transition-all duration-300 text-center flex items-center justify-center gap-1.5 shadow-xs group-hover:shadow-[0_4px_18px_rgba(38,69,94,0.35)]"
                   >
                     <span>Pilih Paket Lite</span>
@@ -1316,6 +1379,7 @@ export default function LandingPage() {
 
                   {/* Price Header */}
                   <div className="mb-6">
+                    <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 group-hover:text-[#26455E] transition-colors duration-300">Standard Plan</h3>
                     <div className="flex items-baseline gap-1.5">
                       <NumberFlow
                         value={isYearly ? 1910400 : 199000}
@@ -1325,17 +1389,17 @@ export default function LandingPage() {
                           currency: "IDR",
                           maximumFractionDigits: 0,
                         }}
-                        className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 group-hover:text-[#26455E] tracking-tight transition-colors duration-300 tabular-nums"
+                        className="text-lg sm:text-xl lg:text-2xl font-extrabold text-slate-900 group-hover:text-[#26455E] tracking-tight transition-colors duration-300 tabular-nums"
                       />
                       <span className="text-sm font-semibold text-slate-500 whitespace-nowrap">
                         {isYearly ? "/tahun" : "/bulan"}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500 font-medium mt-1 tracking-wide">
-                      {isYearly
-                        ? "Standard Plan • Setara Rp 159.200/bln (Hemat Rp 477.600)"
-                        : "Standard Plan • Fleksibel bayar per bulan"}
-                    </p>
+                    {isYearly && (
+                      <p className="text-sm text-slate-500 font-medium mt-2">
+                        Setara Rp 159.200/bln (Hemat Rp 477.600)
+                      </p>
+                    )}
                   </div>
 
                   <div className="h-px bg-slate-100 my-6" />
@@ -1346,37 +1410,19 @@ export default function LandingPage() {
                       <div className="w-5 h-5 rounded-full bg-slate-100 group-hover:bg-sky-50 flex items-center justify-center shrink-0 transition-colors duration-300">
                         <CheckCircle2 className="w-3.5 h-3.5 text-slate-700 group-hover:text-sky-600 transition-colors duration-300" />
                       </div>
-                      <span className="font-medium text-slate-800">Hingga 15 cabang toko aktif</span>
+                      <span className="font-medium text-slate-800">2 workspace</span>
                     </li>
                     <li className="flex items-center gap-3">
                       <div className="w-5 h-5 rounded-full bg-slate-100 group-hover:bg-sky-50 flex items-center justify-center shrink-0 transition-colors duration-300">
                         <CheckCircle2 className="w-3.5 h-3.5 text-slate-700 group-hover:text-sky-600 transition-colors duration-300" />
                       </div>
-                      <span>Checklist dinamis &amp; custom template</span>
+                      <span>10 toko</span>
                     </li>
                     <li className="flex items-center gap-3">
                       <div className="w-5 h-5 rounded-full bg-slate-100 group-hover:bg-sky-50 flex items-center justify-center shrink-0 transition-colors duration-300">
                         <CheckCircle2 className="w-3.5 h-3.5 text-slate-700 group-hover:text-sky-600 transition-colors duration-300" />
                       </div>
-                      <span>Validasi Geotagging &amp; foto bukti</span>
-                    </li>
-                    <li className="flex items-center gap-3">
-                      <div className="w-5 h-5 rounded-full bg-slate-100 group-hover:bg-sky-50 flex items-center justify-center shrink-0 transition-colors duration-300">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-slate-700 group-hover:text-sky-600 transition-colors duration-300" />
-                      </div>
-                      <span>Ekspor riwayat ke PDF &amp; Excel</span>
-                    </li>
-                    <li className="flex items-center gap-3">
-                      <div className="w-5 h-5 rounded-full bg-slate-100 group-hover:bg-sky-50 flex items-center justify-center shrink-0 transition-colors duration-300">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-slate-700 group-hover:text-sky-600 transition-colors duration-300" />
-                      </div>
-                      <span>Priority email support &amp; SLA</span>
-                    </li>
-                    <li className="flex items-center gap-3">
-                      <div className="w-5 h-5 rounded-full bg-slate-100 group-hover:bg-sky-50 flex items-center justify-center shrink-0 transition-colors duration-300">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-slate-700 group-hover:text-sky-600 transition-colors duration-300" />
-                      </div>
-                      <span>Advanced security features</span>
+                      <span>AI 50 pertanyaan per workspace</span>
                     </li>
                   </ul>
                 </div>
@@ -1385,6 +1431,7 @@ export default function LandingPage() {
                 <div className="relative z-10 mt-8 pt-4">
                   <Link
                     href={getPackageActionUrl("Standard Plan", 199000, 1910400)}
+                    onClick={() => handlePackageSelect("Standard Plan")}
                     className="group/btn w-full py-3 px-4 rounded-full border-2 border-[#26455E] bg-blue-50/80 group-hover:bg-[#26455E] text-[#26455E] group-hover:text-white text-xs font-bold tracking-wide transition-all duration-300 text-center flex items-center justify-center gap-1.5 shadow-xs group-hover:shadow-[0_4px_18px_rgba(38,69,94,0.35)]"
                   >
                     <span>Pilih Paket Standard</span>
@@ -1408,6 +1455,7 @@ export default function LandingPage() {
                 <div className="relative z-10">
                   {/* Price Header */}
                   <div className="mb-6">
+                    <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 group-hover:text-[#26455E] transition-colors duration-300">Enterprise</h3>
                     <div className="flex items-baseline gap-1.5">
                       <NumberFlow
                         value={isYearly ? 3830400 : 399000}
@@ -1417,17 +1465,17 @@ export default function LandingPage() {
                           currency: "IDR",
                           maximumFractionDigits: 0,
                         }}
-                        className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight tabular-nums"
+                        className="text-lg sm:text-xl lg:text-2xl font-extrabold text-slate-900 group-hover:text-[#26455E] tracking-tight transition-colors duration-300 tabular-nums"
                       />
                       <span className="text-sm font-semibold text-slate-500 whitespace-nowrap">
                         {isYearly ? "/tahun" : "/bulan"}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-500 font-medium mt-1 tracking-wide">
-                      {isYearly
-                        ? "Enterprise • Setara Rp 319.200/bln (Hemat Rp 957.600)"
-                        : "Enterprise • Fleksibel bayar per bulan"}
-                    </p>
+                    {isYearly && (
+                      <p className="text-sm text-slate-500 font-medium mt-2">
+                        Setara Rp 319.200/bln (Hemat Rp 957.600)
+                      </p>
+                    )}
                   </div>
 
                   <div className="h-px bg-slate-100 my-6" />
@@ -1438,37 +1486,19 @@ export default function LandingPage() {
                       <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
                         <CheckCircle2 className="w-3.5 h-3.5 text-slate-700" />
                       </div>
-                      <span>Cabang toko &amp; auditor tanpa batas</span>
+                      <span className="font-medium text-slate-800">3 workspace</span>
                     </li>
                     <li className="flex items-center gap-3">
                       <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
                         <CheckCircle2 className="w-3.5 h-3.5 text-slate-700" />
                       </div>
-                      <span>Comprehensive transaction analytics</span>
+                      <span>20 toko</span>
                     </li>
                     <li className="flex items-center gap-3">
                       <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
                         <CheckCircle2 className="w-3.5 h-3.5 text-slate-700" />
                       </div>
-                      <span>Sistem Tiket CAPA &amp; SLA Manager</span>
-                    </li>
-                    <li className="flex items-center gap-3">
-                      <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-slate-700" />
-                      </div>
-                      <span>24/7 dedicated priority support</span>
-                    </li>
-                    <li className="flex items-center gap-3">
-                      <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-slate-700" />
-                      </div>
-                      <span>Akses API &amp; Webhook integrasi</span>
-                    </li>
-                    <li className="flex items-center gap-3">
-                      <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-slate-700" />
-                      </div>
-                      <span>Enhanced enterprise security</span>
+                      <span>AI 100 pertanyaan per workspace</span>
                     </li>
                   </ul>
                 </div>
@@ -1477,6 +1507,7 @@ export default function LandingPage() {
                 <div className="relative z-10 mt-8 pt-4">
                   <Link
                     href={getPackageActionUrl("Enterprise", 399000, 3830400)}
+                    onClick={() => handlePackageSelect("Enterprise")}
                     className="group/btn w-full py-3 px-4 rounded-full border-2 border-[#26455E] bg-blue-50/80 group-hover:bg-[#26455E] text-[#26455E] group-hover:text-white text-xs font-bold tracking-wide transition-all duration-300 text-center flex items-center justify-center gap-1.5 shadow-xs group-hover:shadow-[0_4px_18px_rgba(38,69,94,0.35)]"
                   >
                     <span>Pilih Paket Enterprise</span>

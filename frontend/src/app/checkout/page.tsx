@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
+import Script from "next/script";
 import {
   ArrowLeft,
   Tag,
@@ -11,15 +11,123 @@ import {
   ShieldCheck,
   CheckCircle2,
   Loader2,
-  Sparkles,
   Clock,
 } from "lucide-react";
-import { toast } from "sonner";
+import { Toaster, toast } from "sonner";
 import { AuthService } from "@/lib/auth";
 import { apiFetch } from "@/lib/api-client";
-import SparkPayCheckoutModal, {
-  SparkPayCheckoutData,
-} from "@/app/pengaturan/components/SparkPayCheckoutModal";
+
+const DEFAULT_SNAP_SCRIPT_URL = "https://snap.sandbox.sparkpay.id/snap/snap.js";
+
+interface SparkPaySnapResult {
+  type?: string;
+  slug?: string;
+  external_reference?: string;
+  amount?: number;
+  paymentMethod?: string;
+  payment_method?: string;
+  method?: string;
+  message?: string;
+}
+
+declare global {
+  interface Window {
+    Snap?: {
+      pay: (
+        options: { token: string },
+        callbacks?: {
+          onSuccess?: (result: SparkPaySnapResult) => void;
+          onPending?: (result: SparkPaySnapResult) => void;
+          onError?: (error: SparkPaySnapResult) => void;
+          onClose?: () => void;
+        }
+      ) => void;
+      redirect?: (token: string) => void;
+    };
+  }
+}
+
+function generateInvoiceNumber(saId?: string): string {
+  const cleanSa = (saId || "SA").replace(/[^a-zA-Z0-9]/g, "") || "SA";
+  const rand = Math.floor(100 + Math.random() * 900);
+  return `INV-${cleanSa}-${Date.now()}-${rand}`;
+}
+
+function ensureSnapJsLoaded(scriptUrl: string): Promise<NonNullable<Window["Snap"]>> {
+  return new Promise((resolve, reject) => {
+    if (typeof window === "undefined") {
+      reject(new Error("Browser window tidak tersedia."));
+      return;
+    }
+
+    if (window.Snap && typeof window.Snap.pay === "function") {
+      resolve(window.Snap);
+      return;
+    }
+
+    let settled = false;
+    let pollId: ReturnType<typeof setInterval> | null = null;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+
+    const cleanup = () => {
+      if (pollId) clearInterval(pollId);
+      if (timeoutId) clearTimeout(timeoutId);
+    };
+
+    const finish = (snap?: NonNullable<Window["Snap"]>, err?: Error) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      if (snap) resolve(snap);
+      else reject(err || new Error("Gagal memuat SparkPay Snap.js."));
+    };
+
+    pollId = setInterval(() => {
+      if (window.Snap && typeof window.Snap.pay === "function") {
+        finish(window.Snap);
+      }
+    }, 100);
+
+    timeoutId = setTimeout(() => {
+      finish(undefined, new Error("Timeout memuat script SparkPay Snap.js. Periksa koneksi internet Anda."));
+    }, 10000);
+
+    const existingScript = document.querySelector<HTMLScriptElement>(
+      `script[src="${scriptUrl}"]`
+    );
+
+    if (existingScript) {
+      existingScript.addEventListener(
+        "load",
+        () => {
+          if (window.Snap && typeof window.Snap.pay === "function") {
+            finish(window.Snap);
+          }
+        },
+        { once: true }
+      );
+      existingScript.addEventListener(
+        "error",
+        () => finish(undefined, new Error("Gagal memuat script SparkPay Snap.js.")),
+        { once: true }
+      );
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = scriptUrl;
+    script.async = true;
+    script.onload = () => {
+      if (window.Snap && typeof window.Snap.pay === "function") {
+        finish(window.Snap);
+      } else {
+        finish(undefined, new Error("Script SparkPay Snap.js tidak menginisialisasi Snap.pay."));
+      }
+    };
+    script.onerror = () => finish(undefined, new Error("Gagal mengunduh script SparkPay Snap.js."));
+    document.body.appendChild(script);
+  });
+}
 
 function CheckoutContent() {
   const router = useRouter();
@@ -44,15 +152,29 @@ function CheckoutContent() {
   const [customerName, setCustomerName] = useState<string>("Anton Kurniawan");
   const [customerEmail, setCustomerEmail] = useState<string>("admin@auditcorp.com");
   const [customerPhone, setCustomerPhone] = useState<string>("081234567890");
-  const [invoiceNumber, setInvoiceNumber] = useState<string>(
-    `INV-2026-11-${Math.floor(1000 + Math.random() * 9000)}`
+  const [invoiceNumber, setInvoiceNumber] = useState<string>(() =>
+    generateInvoiceNumber()
   );
   const [superAdminId, setSuperAdminId] = useState<string>("1");
 
-  // State Modal Checkout Snap.js
+  // State SparkPay Snap.js (Step 2 .md)
   const [isProcessing, setIsProcessing] = useState(false);
-  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
-  const [checkoutData, setCheckoutData] = useState<SparkPayCheckoutData | null>(null);
+  const [snapScriptUrl, setSnapScriptUrl] = useState<string>(DEFAULT_SNAP_SCRIPT_URL);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch("/api/payment-config")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && json?.data?.scriptUrl) {
+          setSnapScriptUrl(json.data.scriptUrl);
+        }
+      })
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     // 1. Coba ambil dari localStorage jika dikirim dari tabel rekap pembayaran
@@ -68,8 +190,11 @@ function CheckoutContent() {
       paramName || currentUser?.fullName || storedItem?.name || "Anton Kurniawan";
     const finalEmail =
       paramEmail || currentUser?.email || storedItem?.email || "admin@auditcorp.com";
+    const rawPhone = currentUser?.phone || storedItem?.phone || "";
     const finalPhone =
-      currentUser?.phone || storedItem?.phone || "081234567890";
+      rawPhone && rawPhone !== "-" && rawPhone.trim().length >= 8
+        ? rawPhone.trim()
+        : "081234567890";
     const finalPackage =
       paramPackage || storedItem?.packageName || "Standard Plan";
     const rawNominal =
@@ -81,16 +206,16 @@ function CheckoutContent() {
       paramCycle ||
       storedItem?.billingCycle ||
       (isSavedYearly ? "Tahunan" : "Bulanan");
-    const finalInvoice =
-      paramInvoice ||
-      storedItem?.invoiceNumber ||
-      `INV-2026-11-${Math.floor(1000 + Math.random() * 9000)}`;
     const finalSaId =
       paramSuperAdminId ||
       currentUser?.rawId ||
       (currentUser?.id ? String(currentUser.id).replace(/^sa-/, "") : "") ||
       storedItem?.superAdminId ||
       "1";
+    const finalInvoice =
+      paramInvoice ||
+      storedItem?.invoiceNumber ||
+      generateInvoiceNumber(finalSaId);
 
     setCustomerName(finalName);
     setCustomerEmail(finalEmail);
@@ -138,12 +263,18 @@ function CheckoutContent() {
     "Update fitur gratis selama berlangganan",
   ];
 
-  // Trigger Pembuatan Token Checkout Snap.js (Step 1 -> Step 2)
+  // Trigger Pembuatan Token Checkout di Backend (Step 1) -> Buka Resmi Snap.pay(token) (Step 2 .md)
   const handlePayNow = async () => {
     setIsProcessing(true);
 
+    // Selalu gunakan external_reference unik per klik Bayar Sekarang agar SparkPay tidak menolak sebagai duplikat ("already exists")
+    const activeInvoice = generateInvoiceNumber(superAdminId);
+    setInvoiceNumber(activeInvoice);
+
     const payload = {
-      external_reference: invoiceNumber,
+      external_reference: activeInvoice,
+      packageName,
+      billingCycle: billingDuration,
       customer: {
         name: customerName,
         email: customerEmail,
@@ -162,7 +293,7 @@ function CheckoutContent() {
     };
 
     try {
-      // Panggil backend Express /api/payment-links lewat apiFetch agar JWT & cookie ikut terkirim
+      // Step 1 (.md): Panggil backend Express /api/payment-links lewat apiFetch agar nominal terkunci di server
       const res = await apiFetch("/api/payment-links", {
         method: "POST",
         headers: {
@@ -173,41 +304,102 @@ function CheckoutContent() {
 
       const json = await res.json().catch(() => ({}));
 
-      let slugToken = json.data?.slug || "mTP10-MEMXapUpZDhEW2Xwz5DPIDOPYu";
+      if (!res.ok) {
+        toast.error(json?.message || `Gagal membuat sesi pembayaran SparkPay (HTTP ${res.status}).`);
+        setIsProcessing(false);
+        return;
+      }
 
-      setCheckoutData({
-        slug: slugToken,
-        external_reference: invoiceNumber,
-        title: `Pembayaran ${packageName} (${billingDuration})`,
-        amount: totalNominal,
-        currency: "IDR",
-        customer: {
-          name: customerName,
-          email: customerEmail,
-          phone: customerPhone,
-        },
-        items: [
+      const slugToken: string | undefined = json?.data?.slug || json?.token;
+      if (!slugToken) {
+        toast.error("Token pembayaran (slug) tidak diterima dari server SparkPay.");
+        setIsProcessing(false);
+        return;
+      }
+
+      const targetScriptUrl = json?.scriptUrl || snapScriptUrl;
+      if (targetScriptUrl && targetScriptUrl !== snapScriptUrl) {
+        setSnapScriptUrl(targetScriptUrl);
+      }
+
+      const activeEnv = String(
+        json?.environment || (targetScriptUrl.includes("sandbox") ? "sandbox" : "production")
+      ).toLowerCase();
+
+      // Step 2 (.md): Muat snap.js resmi SparkPay dan panggil Snap.pay({ token }, callbacks)
+      const snap = await ensureSnapJsLoaded(targetScriptUrl);
+
+      let paymentHandled = false;
+      let sandboxAutoTimer: ReturnType<typeof setTimeout> | null = null;
+
+      const triggerSuccessOnce = (result?: SparkPaySnapResult) => {
+        if (paymentHandled) return;
+        paymentHandled = true;
+        if (sandboxAutoTimer) {
+          clearTimeout(sandboxAutoTimer);
+          sandboxAutoTimer = null;
+        }
+        setIsProcessing(false);
+        handlePaymentSuccess(
           {
-            name: `Paket Langganan ${packageName} (${billingDuration})`,
-            quantity: 1,
-            price: totalNominal,
+            ...(result || {}),
+            slug: result?.slug || slugToken,
           },
-        ],
-      });
+          activeInvoice
+        );
+      };
 
-      setIsCheckoutOpen(true);
+      snap.pay(
+        { token: slugToken },
+        {
+          onSuccess: (result) => {
+            triggerSuccessOnce(result);
+          },
+          onPending: () => {
+            setIsProcessing(false);
+            toast.info("Transaksi sedang menunggu pembayaran di gateway SparkPay.");
+          },
+          onError: (err) => {
+            if (sandboxAutoTimer) {
+              clearTimeout(sandboxAutoTimer);
+              sandboxAutoTimer = null;
+            }
+            setIsProcessing(false);
+            toast.error(`Terjadi kendala checkout: ${err?.message || "Pembayaran gagal diproses."}`);
+          },
+          onClose: () => {
+            if (sandboxAutoTimer) {
+              clearTimeout(sandboxAutoTimer);
+              sandboxAutoTimer = null;
+            }
+            setIsProcessing(false);
+          },
+        }
+      );
+
+      // Sementara pada mode Sandbox: setelah memasuki popup metode pembayaran SparkPay, langsung aktifkan & masuk dashboard
+      if (activeEnv === "sandbox") {
+        sandboxAutoTimer = setTimeout(() => {
+          triggerSuccessOnce({
+            slug: slugToken,
+            external_reference: activeInvoice,
+            paymentMethod: "SparkPay Sandbox",
+          });
+        }, 2000);
+      }
     } catch (err: unknown) {
-      console.error("Gagal generate link pembayaran:", err);
-      toast.error("Gagal terhubung ke gateway SparkPay.");
-    } finally {
+      console.error("Gagal memproses checkout SparkPay Snap.js:", err);
+      toast.error(
+        err instanceof Error ? err.message : "Gagal terhubung ke gateway SparkPay."
+      );
       setIsProcessing(false);
     }
   };
 
   // Handle Sukses Pembayaran SparkPay (Simpan Lunas ke Database PostgreSQL & Langsung ke Workspace)
-  const handlePaymentSuccess = async (result: any) => {
-    setIsCheckoutOpen(false);
-    const chosenMethod = result.paymentMethod || "QRIS SparkPay";
+  const handlePaymentSuccess = async (result: SparkPaySnapResult, activeInvoice?: string) => {
+    const chosenMethod =
+      result?.paymentMethod || result?.payment_method || result?.method || "SparkPay";
     const isYearlyPlan =
       billingDuration.toLowerCase().includes("tahun") ||
       billingDuration.toLowerCase().includes("year") ||
@@ -217,7 +409,7 @@ function CheckoutContent() {
       const confirmPayload = {
         superAdminId: superAdminId,
         email: customerEmail,
-        invoiceNumber: invoiceNumber,
+        invoiceNumber: activeInvoice || result?.external_reference || invoiceNumber,
         slug: result?.slug,
         packageName: packageName,
         nominal: totalNominal,
@@ -263,10 +455,10 @@ function CheckoutContent() {
 
     toast.success("Pembayaran berhasil! Akun telah aktif sepenuhnya.");
 
-    // Langsung arahkan kembali ke langganan/workspace dengan reload penuh agar data fresh
+    // Langsung arahkan ke dashboard/workspace dengan reload penuh agar data fresh
     const targetRedirect =
       (typeof window !== "undefined" && localStorage.getItem("checkout_return_url")) ||
-      "/langganan";
+      "/workspace";
     if (typeof window !== "undefined") {
       localStorage.removeItem("checkout_return_url");
       window.location.href = targetRedirect;
@@ -276,7 +468,11 @@ function CheckoutContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#fafbfc] text-slate-800 font-sans pb-16">
+    <>
+      <Toaster position="top-right" richColors />
+      {/* Muat Script Resmi SparkPay Snap.js (.md Step 2) */}
+      <Script id="sparkpay-snap-js" src={snapScriptUrl} strategy="afterInteractive" />
+      <div className="min-h-screen bg-[#fafbfc] text-slate-800 font-sans pb-16">
       {/* Header Container */}
       <div className="max-w-5xl mx-auto pt-8 sm:pt-12 px-4 sm:px-6">
         {/* Tombol Kembali ke Harga */}
@@ -284,11 +480,17 @@ function CheckoutContent() {
           <button
             type="button"
             onClick={() => {
-              if (typeof window !== "undefined" && window.history.length > 1) {
-                router.back();
-              } else {
-                router.push("/langganan");
+              if (typeof window !== "undefined") {
+                if (document.referrer.includes("/register")) {
+                  router.push("/#pricing");
+                  return;
+                }
+                if (window.history.length > 1) {
+                  router.back();
+                  return;
+                }
               }
+              router.push("/langganan");
             }}
             className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors group cursor-pointer"
           >
@@ -459,25 +661,8 @@ function CheckoutContent() {
             </div>
           </div>
       </div>
-
-      {/* Popup Checkout Snap.js SparkPay */}
-      {isCheckoutOpen && checkoutData && (
-        <SparkPayCheckoutModal
-          isOpen={isCheckoutOpen}
-          onClose={() => setIsCheckoutOpen(false)}
-          data={checkoutData}
-          environment="sandbox"
-          onSuccess={handlePaymentSuccess}
-          onPending={() => {
-            toast.info("Transaksi sedang menunggu pembayaran di gateway SparkPay.");
-            setIsCheckoutOpen(false);
-          }}
-          onError={(err) => {
-            toast.error(`Terjadi kendala checkout: ${err.message}`);
-          }}
-        />
-      )}
-    </div>
+      </div>
+    </>
   );
 }
 
