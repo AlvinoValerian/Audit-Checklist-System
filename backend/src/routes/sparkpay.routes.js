@@ -26,6 +26,7 @@ router.get('/config', ...requireTeknisAccess, sparkpayController.getConfig);
 // Data Rekap Pembayaran User (khusus Divisi Teknis) & Konfirmasi Pembayaran (terisolasi per role/akun)
 router.get('/user-subscriptions', ...requireTeknisAccess, sparkpayController.getUserSubscriptions);
 router.post('/confirm-payment', ...requirePaymentAccess, sparkpayController.confirmPayment);
+router.post('/activate-free-tier', ...requirePaymentAccess, sparkpayController.activateFreeTier);
 
 module.exports = router;
 
