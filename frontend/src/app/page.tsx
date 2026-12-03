@@ -29,6 +29,7 @@ import { Toaster, toast } from "sonner";
 import { AuthService, AuthUser } from "@/lib/auth";
 import { getHomeRouteForRole } from "@/lib/routes-acl";
 import { CryptoService } from "@/lib/crypto";
+
 import { isSuperAdminSubscriptionExpired, isSuperAdminUnpaid } from "@/lib/subscription";
 import ExpiredSubscriptionModal from "@/components/subscription/ExpiredSubscriptionModal";
 
@@ -50,8 +51,10 @@ export default function LandingPage() {
   const [userAvatar, setUserAvatar] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
   const [isProfileShaking, setIsProfileShaking] = useState(false);
+
   const [showExpiredModal, setShowExpiredModal] = useState(false);
   const expiredModalDismissedRef = useRef(false);
+
 
   const [titleNumber, setTitleNumber] = useState(0);
   const titles = useMemo(
@@ -303,6 +306,7 @@ export default function LandingPage() {
       setIsProfileShaking(true);
     });
     setTimeout(() => setIsProfileShaking(false), 550);
+
     if (isSuperAdminSubscriptionExpired(currentUser)) {
       toast.warning("Masa aktif paket Anda telah berakhir. Silakan perpanjang paket terlebih dahulu.", {
         id: "unpaid-superadmin-block",
@@ -1519,17 +1523,20 @@ export default function LandingPage() {
                         <CheckCircle2 className="w-3.5 h-3.5 text-slate-700" />
                       </div>
                       <span className="font-medium text-slate-800">3 workspace</span>
+
                     </li>
                     <li className="flex items-center gap-3">
                       <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
                         <CheckCircle2 className="w-3.5 h-3.5 text-slate-700" />
                       </div>
                       <span>20 toko</span>
+
                     </li>
                     <li className="flex items-center gap-3">
                       <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
                         <CheckCircle2 className="w-3.5 h-3.5 text-slate-700" />
                       </div>
+
                       <span>AI 100 pertanyaan per workspace</span>
                     </li>
                   </ul>

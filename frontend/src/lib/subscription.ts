@@ -6,6 +6,7 @@ export interface ResolvedPlan {
   yearly: number;
 }
 
+
 function isSuperAdminRole(role?: string | null): boolean {
   const normalized = (role || "").trim().toLowerCase();
   return (
@@ -107,6 +108,7 @@ export function formatSubscriptionDisplayName(rawPlan?: string | null): string {
   }
   return "Standard Plan";
 }
+
 
 /**
  * Resolves a raw plan slug or name into canonical Audit Pro plan metadata.

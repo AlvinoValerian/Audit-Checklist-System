@@ -13,7 +13,9 @@ import {
 } from "@/lib/auth";
 import { apiFetch, isForcedLogoutInProgress } from "@/lib/api-client";
 import { canRoleAccessPath, getHomeRouteForRole, normalizeRole } from "@/lib/routes-acl";
+
 import { isSuperAdminSubscriptionExpired, isSuperAdminUnpaid } from "@/lib/subscription";
+
 
 const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 menit
 const IDLE_WARNING_MS = 28 * 60 * 1000; // Peringatan mulai menit ke-28 (hitung mundur 2 menit)
@@ -211,6 +213,7 @@ export default function SessionManager({ children }: { children: React.ReactNode
     }
 
     if (unpaidSuperAdmin) {
+
       try {
         localStorage.removeItem("superadmin_paid");
       } catch {}
