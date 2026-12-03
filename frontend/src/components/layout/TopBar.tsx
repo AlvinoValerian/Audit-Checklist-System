@@ -10,6 +10,7 @@ import { ApiAuthService } from "@/services/auth.service";
 import { CryptoService } from "@/lib/crypto";
 import { WorkspaceService } from "@/services/workspace.service";
 import DecryptedImage from "@/components/DecryptedImage";
+import { formatSubscriptionDisplayName, isSuperAdminUnpaid } from "@/lib/subscription";
 
 interface TopBarProps {
   workspaceName?: string;
@@ -148,10 +149,12 @@ export default function TopBar({
         setPurchasedPlan(null);
       } else {
         const isPaid =
-          (currentUser as any)?.isPaid === true ||
-          (currentUser as any)?.paymentStatus === "Lunas" ||
-          (currentUser as any)?.payment_status === "Lunas" ||
-          localStorage.getItem("superadmin_paid") === "true";
+          !isSuperAdminUnpaid(currentUser) &&
+          (currentUser?.isPaid === true ||
+            currentUser?.paymentStatus === "Lunas" ||
+            currentUser?.payment_status === "Lunas" ||
+            currentUser?.paymentStatus === "Tidak Perlu Bayar" ||
+            localStorage.getItem("superadmin_paid") === "true");
 
         if (!isPaid) {
           // JANGAN BUAT/TAMPILKAN LABEL SEBELUM MELAKUKAN PEMBAYARAN
@@ -159,24 +162,12 @@ export default function TopBar({
           localStorage.removeItem("active_subscription_plan");
         } else {
           const plan =
+            currentUser?.paymentPackage ||
+            currentUser?.payment_package ||
             localStorage.getItem("active_subscription_plan") ||
-            (currentUser as any)?.paymentPackage ||
-            (currentUser as any)?.payment_package ||
             localStorage.getItem("selected_checkout_plan");
 
-          if (plan) {
-            const lower = String(plan).toLowerCase();
-            const formatted = lower.includes("lite")
-              ? "Lite Plan"
-              : lower.includes("enterprise") || lower.includes("pro")
-              ? "Enterprise"
-              : lower.includes("enterprise") || lower.includes("pro")
-              ? "Enterprise"
-              : "Standard Plan";
-            setPurchasedPlan(formatted);
-          } else {
-            setPurchasedPlan("Standard Plan");
-          }
+          setPurchasedPlan(plan ? formatSubscriptionDisplayName(String(plan)) : "Standard Plan");
         }
 
         // Verifikasi langsung dengan data database PostgreSQL (/api/auth/me) dengan cooldown 60 detik
@@ -188,9 +179,11 @@ export default function TopBar({
             .then((freshUser) => {
               if (freshUser) {
                 const isFreshPaid =
-                  freshUser.isPaid === true ||
-                  freshUser.paymentStatus === "Lunas" ||
-                  freshUser.payment_status === "Lunas";
+                  !isSuperAdminUnpaid(freshUser) &&
+                  (freshUser.isPaid === true ||
+                    freshUser.paymentStatus === "Lunas" ||
+                    freshUser.payment_status === "Lunas" ||
+                    freshUser.paymentStatus === "Tidak Perlu Bayar");
 
                 if (!isFreshPaid) {
                   setPurchasedPlan(null);
@@ -202,12 +195,7 @@ export default function TopBar({
                     freshUser.payment_package ||
                     localStorage.getItem("active_subscription_plan") ||
                     "Standard Plan";
-                  const lower = String(freshPlan).toLowerCase();
-                  const formatted = lower.includes("lite")
-                    ? "Lite Plan"
-                    : lower.includes("enterprise") || lower.includes("pro")
-                    ? "Enterprise"
-                    : "Standard Plan";
+                  const formatted = formatSubscriptionDisplayName(String(freshPlan));
                   setPurchasedPlan(formatted);
                   localStorage.setItem("superadmin_paid", "true");
                   localStorage.setItem("active_subscription_plan", formatted);

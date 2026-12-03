@@ -13,7 +13,7 @@ import {
 } from "@/lib/auth";
 import { apiFetch, isForcedLogoutInProgress } from "@/lib/api-client";
 import { canRoleAccessPath, getHomeRouteForRole, normalizeRole } from "@/lib/routes-acl";
-import { isSuperAdminUnpaid } from "@/lib/subscription";
+import { isSuperAdminSubscriptionExpired, isSuperAdminUnpaid } from "@/lib/subscription";
 
 const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 menit
 const IDLE_WARNING_MS = 28 * 60 * 1000; // Peringatan mulai menit ke-28 (hitung mundur 2 menit)
@@ -79,6 +79,7 @@ export default function SessionManager({ children }: { children: React.ReactNode
   const isLoggingOutRef = useRef(false);
   const lastActivityWriteRef = useRef(0);
   const meAttemptedRef = useRef(false);
+  const superAdminSyncedRef = useRef(false);
   const deniedToastShownRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -210,8 +211,56 @@ export default function SessionManager({ children }: { children: React.ReactNode
     }
 
     if (unpaidSuperAdmin) {
-      window.location.replace("/#pricing");
+      try {
+        localStorage.removeItem("superadmin_paid");
+      } catch {}
+      window.location.replace(
+        isSuperAdminSubscriptionExpired(currentUser) ? "/?expired=1#pricing" : "/#pricing"
+      );
       return;
+    }
+
+    if (normalizedRole === "super_admin" && !superAdminSyncedRef.current) {
+      superAdminSyncedRef.current = true;
+      let cancelled = false;
+      (async () => {
+        try {
+          const token = AuthService.getToken();
+          const headers: Record<string, string> = {};
+          if (token) headers["Authorization"] = `Bearer ${token}`;
+          const res = await fetch("/api/auth/me", {
+            method: "GET",
+            credentials: "include",
+            headers,
+            cache: "no-store",
+          });
+          if (!res.ok || cancelled) return;
+          const json = await res.json().catch(() => null);
+          const meUser = json?.data?.user;
+          if (!meUser || cancelled) return;
+
+          const merged = { ...currentUser, ...meUser };
+          if (isSuperAdminUnpaid(merged)) {
+            localStorage.removeItem("superadmin_paid");
+          } else if (merged.isPaid === true || merged.paymentStatus === "Lunas") {
+            localStorage.setItem("superadmin_paid", "true");
+          }
+
+          const hasChanged =
+            merged.paymentStatus !== currentUser.paymentStatus ||
+            merged.isPaid !== currentUser.isPaid ||
+            merged.expiryDate !== currentUser.expiryDate ||
+            merged.paymentPackage !== currentUser.paymentPackage ||
+            merged.isFreeTier !== currentUser.isFreeTier ||
+            merged.canClaimFreeTier !== currentUser.canClaimFreeTier;
+          if (hasChanged) {
+            AuthService.setCurrentUser(merged);
+          }
+        } catch {}
+      })();
+      return () => {
+        cancelled = true;
+      };
     }
 
     if (!canRoleAccessPath(currentUser.role, pathname)) {

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 import NumberFlow from "@number-flow/react";
@@ -29,7 +29,8 @@ import { Toaster, toast } from "sonner";
 import { AuthService, AuthUser } from "@/lib/auth";
 import { getHomeRouteForRole } from "@/lib/routes-acl";
 import { CryptoService } from "@/lib/crypto";
-import { isSuperAdminUnpaid } from "@/lib/subscription";
+import { isSuperAdminSubscriptionExpired, isSuperAdminUnpaid } from "@/lib/subscription";
+import ExpiredSubscriptionModal from "@/components/subscription/ExpiredSubscriptionModal";
 
 function getInitials(name?: string): string {
   if (!name || name === "Admin Utama" || name === "Admin") return "SA";
@@ -49,6 +50,8 @@ export default function LandingPage() {
   const [userAvatar, setUserAvatar] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
   const [isProfileShaking, setIsProfileShaking] = useState(false);
+  const [showExpiredModal, setShowExpiredModal] = useState(false);
+  const expiredModalDismissedRef = useRef(false);
 
   const [titleNumber, setTitleNumber] = useState(0);
   const titles = useMemo(
@@ -79,6 +82,18 @@ export default function LandingPage() {
       const user = AuthService.getCurrentUser();
       setCurrentUser(user);
 
+      const urlParams =
+        typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+      const hasExpiredParam = urlParams?.get("expired") === "1";
+
+      if (user && (isSuperAdminSubscriptionExpired(user) || (hasExpiredParam && isSuperAdminUnpaid(user)))) {
+        setShowExpiredModal(true);
+      }
+
+      if (hasExpiredParam && typeof window !== "undefined") {
+        window.history.replaceState(null, "", `/#pricing`);
+      }
+
       if (user) {
         const rawAvatar =
           (typeof window !== "undefined" && localStorage.getItem("audit_pro_avatar")) ||
@@ -105,10 +120,20 @@ export default function LandingPage() {
               const mergedUser: AuthUser = { ...user, ...meUser };
               AuthService.setCurrentUser(mergedUser);
               setCurrentUser(mergedUser);
-              if (mergedUser.isPaid === true || mergedUser.paymentStatus === "Lunas" || mergedUser.payment_status === "Lunas") {
+              if (
+                !isSuperAdminUnpaid(mergedUser) &&
+                (mergedUser.isPaid === true ||
+                  mergedUser.paymentStatus === "Lunas" ||
+                  mergedUser.payment_status === "Lunas" ||
+                  mergedUser.paymentStatus === "Tidak Perlu Bayar")
+              ) {
                 localStorage.setItem("superadmin_paid", "true");
+                setShowExpiredModal(false);
               } else {
                 localStorage.removeItem("superadmin_paid");
+                if (isSuperAdminSubscriptionExpired(mergedUser) && !expiredModalDismissedRef.current) {
+                  setShowExpiredModal(true);
+                }
               }
             }
           })
@@ -278,6 +303,13 @@ export default function LandingPage() {
       setIsProfileShaking(true);
     });
     setTimeout(() => setIsProfileShaking(false), 550);
+    if (isSuperAdminSubscriptionExpired(currentUser)) {
+      toast.warning("Masa aktif paket Anda telah berakhir. Silakan perpanjang paket terlebih dahulu.", {
+        id: "unpaid-superadmin-block",
+      });
+      setShowExpiredModal(true);
+      return;
+    }
     toast.warning("Silakan pilih paket dan selesaikan pembayaran terlebih dahulu sebelum masuk ke dashboard.", {
       id: "unpaid-superadmin-block",
     });
@@ -1691,6 +1723,19 @@ export default function LandingPage() {
           </div>
         </div>
       </footer>
+
+      {/* Modal Pemberitahuan Paket Langganan Telah Berakhir */}
+      <ExpiredSubscriptionModal
+        isOpen={showExpiredModal}
+        user={currentUser}
+        onClose={() => {
+          expiredModalDismissedRef.current = true;
+          setShowExpiredModal(false);
+        }}
+        onChooseOtherPlan={() => {
+          scrollToPricing();
+        }}
+      />
 
       {/* Floating Back to Top Button */}
       {showBackToTop && (

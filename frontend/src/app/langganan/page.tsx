@@ -6,6 +6,12 @@ import { CheckCircle2, CreditCard, Sparkles, ArrowRight, Clock } from "lucide-re
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import { AuthService, AuthUser } from "@/lib/auth";
 import { apiFetch } from "@/lib/api-client";
+import {
+  formatSubscriptionDisplayName,
+  isSuperAdminFreeTier,
+  isSuperAdminSubscriptionExpired,
+  isSuperAdminUnpaid,
+} from "@/lib/subscription";
 
 // Format tanggal bersih tanpa jam: contoh "9 November 2026"
 function formatDateClean(dateStr?: string | null, fallback = "-"): string {
@@ -58,9 +64,11 @@ export default function LanggananPage() {
             setCurrentUser(freshUser);
 
             const isFreshPaid =
-              freshUser.isPaid === true ||
-              freshUser.paymentStatus === "Lunas" ||
-              freshUser.payment_status === "Lunas";
+              !isSuperAdminUnpaid(freshUser) &&
+              (freshUser.isPaid === true ||
+                freshUser.paymentStatus === "Lunas" ||
+                freshUser.payment_status === "Lunas" ||
+                freshUser.paymentStatus === "Tidak Perlu Bayar");
 
             if (isFreshPaid) {
               localStorage.setItem("superadmin_paid", "true");
@@ -83,26 +91,24 @@ export default function LanggananPage() {
 
   // Resolusi nama paket yang aktif
   const storedPlan =
-    (typeof window !== "undefined" && localStorage.getItem("active_subscription_plan")) ||
     currentUser?.paymentPackage ||
+    (typeof window !== "undefined" && localStorage.getItem("active_subscription_plan")) ||
     (typeof window !== "undefined" && localStorage.getItem("selected_checkout_plan")) ||
     "Standard Plan";
 
   const lowerPlan = storedPlan.toLowerCase();
-  const displayPackageName = lowerPlan.includes("enterprise") || lowerPlan.includes("pro")
-    ? "Enterprise"
-    : lowerPlan.includes("business")
-    ? "Enterprise"
-    : lowerPlan.includes("lite")
-    ? "Lite Plan"
-    : lowerPlan.includes("standard")
-    ? "Standard Plan"
-    : storedPlan || "Enterprise";
+  const isFreeTier =
+    isSuperAdminFreeTier(currentUser) ||
+    lowerPlan.includes("free tier") ||
+    lowerPlan === "free";
+  const displayPackageName = isFreeTier
+    ? "Free Tier"
+    : formatSubscriptionDisplayName(storedPlan);
 
   // Resolusi periode
   const storedCycle =
-    (typeof window !== "undefined" && localStorage.getItem("selected_billing_cycle")) ||
     currentUser?.billingCycle ||
+    (typeof window !== "undefined" && localStorage.getItem("selected_billing_cycle")) ||
     "";
 
   const paidAtTime = currentUser?.paidAt ? new Date(currentUser.paidAt).getTime() : 0;
@@ -115,12 +121,14 @@ export default function LanggananPage() {
     typeof window !== "undefined" ? localStorage.getItem("subscription_duration_days") : null;
 
   const isExplicitMonthly =
-    cycleLower.includes("bulan") ||
-    cycleLower.includes("month") ||
-    durationDaysStored === "30" ||
-    (diffDays > 0 && diffDays <= 60);
+    !isFreeTier &&
+    (cycleLower.includes("bulan") ||
+      cycleLower.includes("month") ||
+      durationDaysStored === "30" ||
+      (diffDays > 14 && diffDays <= 60));
 
   const isYearly =
+    !isFreeTier &&
     !isExplicitMonthly &&
     (cycleLower.includes("tahun") ||
       cycleLower.includes("year") ||
@@ -129,11 +137,13 @@ export default function LanggananPage() {
       diffDays > 60 ||
       durationDaysStored === "365");
 
-  const periodLabel = isYearly ? "12 Bulan" : "1 Bulan";
+  const periodLabel = isFreeTier ? "7 Hari (Masa Tenggang)" : isYearly ? "12 Bulan" : "1 Bulan";
 
   // Kode paket resmi Audit Pro: [PAKET]-SUB-[DURASI]
   const cleanPackage = displayPackageName.toLowerCase().replace(/\s+plan$/i, "").trim();
-  const prefix = cleanPackage.includes("enterprise") || cleanPackage.includes("pro")
+  const prefix = isFreeTier
+    ? "FREE"
+    : cleanPackage.includes("enterprise") || cleanPackage.includes("pro")
     ? "ENT"
     : cleanPackage.includes("lite")
     ? "LITE"
@@ -141,7 +151,7 @@ export default function LanggananPage() {
     ? "STD"
     : cleanPackage.toUpperCase();
 
-  const planCode = `${prefix}-SUB-${isYearly ? "12" : "01"}`;
+  const planCode = isFreeTier ? "FREE-TRIAL-07" : `${prefix}-SUB-${isYearly ? "12" : "01"}`;
 
   // Tanggal Mulai & Berakhir
   const startDate =
@@ -149,17 +159,19 @@ export default function LanggananPage() {
     (typeof window !== "undefined" && localStorage.getItem("subscription_start_date")) ||
     "2026-11-09T00:00:00.000Z";
 
-  const fallbackEndDate = isYearly
+  const fallbackEndDate = isFreeTier
+    ? new Date(new Date(startDate).getTime() + 7 * 24 * 60 * 60 * 1000).toISOString()
+    : isYearly
     ? new Date(new Date(startDate).getTime() + 365 * 24 * 60 * 60 * 1000).toISOString()
     : new Date(new Date(startDate).getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
 
   const endDate = currentUser?.expiryDate || fallbackEndDate;
   const remainingDays = calculateRemainingDays(endDate);
+  const isExpired = isSuperAdminSubscriptionExpired(currentUser);
 
-  const isPaid =
-    currentUser?.isPaid === true ||
-    currentUser?.paymentStatus === "Lunas" ||
-    (typeof window !== "undefined" && localStorage.getItem("superadmin_paid") === "true");
+  const isPaid = currentUser
+    ? !isSuperAdminUnpaid(currentUser) && !isExpired
+    : typeof window !== "undefined" && localStorage.getItem("superadmin_paid") === "true";
 
   return (
     <DashboardLayout>

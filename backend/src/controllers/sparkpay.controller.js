@@ -3,6 +3,10 @@ const https = require('https');
 const prisma = require('../config/prisma');
 const { isSuperAdminRole, isTeknisRole, sendSafeError } = require('../utils/tenantScope');
 const { verifyWebhookSignature, markSuperAdminAsPaid } = require('../utils/sparkpayBilling');
+const {
+  resolveSuperAdminSubscription,
+  syncExpiredSuperAdmins,
+} = require('../utils/subscriptionStatus');
 
 // In-memory store untuk mencatat event webhook terbaru (maksimal 50 event)
 const recentWebhookEvents = [];
@@ -430,12 +434,15 @@ exports.getUserSubscriptions = async (req, res) => {
       });
     }
 
+    await syncExpiredSuperAdmins(superAdmins);
+
     const subscriptions = [];
 
     // Loop setiap Super Admin yang terdaftar di database
     superAdmins.forEach((sa) => {
-      const isPaid = sa.payment_status === 'Lunas';
-      const status = isPaid ? 'Lunas' : (sa.payment_status || 'Menunggu Bayar');
+      const sub = resolveSuperAdminSubscription(sa);
+      const isPaid = sub.isPaid;
+      const status = sub.paymentStatus;
 
       let expiryDateStr = '20 Nov 2026';
       if (sa.expiry_date) {
@@ -470,7 +477,10 @@ exports.getUserSubscriptions = async (req, res) => {
 
           let packageName = sa.payment_package || 'Starter';
           let nominal = 99000;
-          if (packageName === 'Enterprise' || storeCount >= 3) {
+          if (sub.isFreeTier) {
+            packageName = 'Free Tier';
+            nominal = 0;
+          } else if (packageName === 'Enterprise' || storeCount >= 3) {
             packageName = 'Enterprise';
             nominal = 799000;
           } else if (packageName === 'Pro' || storeCount >= 1 || adminCount >= 1) {
@@ -489,7 +499,7 @@ exports.getUserSubscriptions = async (req, res) => {
             workspaceName: w.company_name,
             packageName: packageName,
             nominal: nominal,
-            billingCycle: 'Bulanan',
+            billingCycle: sub.billingCycle,
             status: status,
             paymentMethod: paymentMethod,
             expiryDate: expiryDateStr,
@@ -500,7 +510,13 @@ exports.getUserSubscriptions = async (req, res) => {
         });
       } else {
         // Super Admin baru yang belum memiliki workspace tambahan
-        const nominal = sa.payment_package === 'Enterprise' ? 799000 : sa.payment_package === 'Pro' ? 299000 : 99000;
+        const nominal = sub.isFreeTier
+          ? 0
+          : sa.payment_package === 'Enterprise'
+            ? 799000
+            : sa.payment_package === 'Pro'
+              ? 299000
+              : 99000;
         subscriptions.push({
           id: `SUB-${sa.super_admin_id}-default`,
           superAdminId: sa.super_admin_id.toString(),
@@ -512,7 +528,7 @@ exports.getUserSubscriptions = async (req, res) => {
           workspaceName: sa.company_name || `${sa.name}'s Workspace`,
           packageName: sa.payment_package || 'Starter',
           nominal: nominal,
-          billingCycle: 'Bulanan',
+          billingCycle: sub.billingCycle,
           status: status,
           paymentMethod: paymentMethod,
           expiryDate: expiryDateStr,
@@ -554,6 +570,101 @@ exports.getUserSubscriptions = async (req, res) => {
       status: 'error',
       message: 'Gagal mengambil data user subscriptions: ' + err.message
     });
+  }
+};
+
+/**
+ * POST /api/sparkpay/activate-free-tier
+ * Mengaktifkan masa tenggang Free Tier (7 hari) untuk Super Admin yang paket berbayarnya telah kadaluarsa.
+ * Tersedia 1x per siklus paket berbayar (Bulanan atau Tahunan).
+ */
+exports.activateFreeTier = async (req, res) => {
+  try {
+    const authUser = req.user;
+    if (!authUser || !isSuperAdminRole(authUser) || !authUser.rawId) {
+      return res.status(403).json({
+        status: 'error',
+        message: 'Hanya Super Admin yang dapat mengaktifkan masa tenggang Free Tier.',
+      });
+    }
+
+    const sa = await prisma.super_admin.findUnique({
+      where: { super_admin_id: BigInt(authUser.rawId) },
+    });
+
+    if (!sa) {
+      return res.status(404).json({
+        status: 'error',
+        message: 'Akun Super Admin tidak ditemukan.',
+      });
+    }
+
+    await syncExpiredSuperAdmins([sa]);
+    const sub = resolveSuperAdminSubscription(sa);
+
+    if (!sub.canClaimFreeTier) {
+      let reasonMessage = 'Akun ini belum memenuhi syarat aktivasi Free Tier 7 hari.';
+      if (sub.isFreeTier && sub.isExpired) {
+        reasonMessage =
+          'Jatah Free Tier 7 hari untuk siklus ini sudah digunakan. Silakan perpanjang paket berbayar (Bulanan atau Tahunan) untuk kembali mengakses dan membuka jatah Free Tier siklus berikutnya.';
+      } else if (!sub.hasPaidBefore) {
+        reasonMessage =
+          'Free Tier 7 hari hanya tersedia sebagai perpanjangan masa tenggang setelah paket berbayar berakhir.';
+      } else if (!sub.isExpired) {
+        reasonMessage = 'Paket langganan Anda saat ini masih aktif.';
+      }
+
+      return res.status(400).json({
+        status: 'error',
+        message: reasonMessage,
+      });
+    }
+
+    const paidAt = new Date();
+    const expiryDate = new Date(paidAt.getTime() + 7 * 24 * 60 * 60 * 1000);
+
+    const updated = await prisma.super_admin.update({
+      where: { super_admin_id: sa.super_admin_id },
+      data: {
+        payment_status: 'Lunas',
+        payment_package: 'Free Tier',
+        payment_method: 'Free Tier (7 Hari)',
+        paid_at: paidAt,
+        expiry_date: expiryDate,
+        updated_at: paidAt,
+      },
+    });
+
+    const updatedSub = resolveSuperAdminSubscription(updated);
+
+    return res.status(200).json({
+      status: 'success',
+      message: 'Free Tier 7 hari berhasil diaktifkan! Akses dashboard kembali terbuka selama 7 hari.',
+      data: {
+        user: {
+          id: `sa-${updated.super_admin_id.toString()}`,
+          rawId: updated.super_admin_id.toString(),
+          fullName: updated.name,
+          email: updated.email,
+          phone: updated.phone_number || '-',
+          companyName: updated.company_name || 'Audit Pro System',
+          role: 'Super Admin',
+          status: 'Aktif',
+          profilePicture: updated.profile_picture || null,
+          requiresPayment: !updatedSub.noPaymentRequired,
+          paymentStatus: updatedSub.paymentStatus,
+          paymentPackage: updated.payment_package,
+          billingCycle: updatedSub.billingCycle,
+          paidAt: updated.paid_at,
+          expiryDate: updated.expiry_date,
+          isPaid: updatedSub.isPaid,
+          isFreeTier: updatedSub.isFreeTier,
+          canClaimFreeTier: updatedSub.canClaimFreeTier,
+        },
+      },
+    });
+  } catch (err) {
+    return sendSafeError(res, err, 'Gagal mengaktifkan Free Tier 7 hari.');
   }
 };
 

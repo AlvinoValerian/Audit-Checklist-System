@@ -17,7 +17,8 @@ export interface AuthUser {
   status?: string;
   profilePicture?: string | null;
   token?: string;
-  paymentStatus?: "Lunas" | "Menunggu Bayar" | "Kadaluarsa" | string;
+  requiresPayment?: boolean;
+  paymentStatus?: "Lunas" | "Menunggu Bayar" | "Kadaluarsa" | "Tidak Perlu Bayar" | string;
   paymentPackage?: string;
   payment_status?: string;
   payment_package?: string;
@@ -25,6 +26,8 @@ export interface AuthUser {
   paidAt?: string | null;
   expiryDate?: string | null;
   billingCycle?: string;
+  isFreeTier?: boolean;
+  canClaimFreeTier?: boolean;
 }
 
 export interface ActiveWorkspace {
