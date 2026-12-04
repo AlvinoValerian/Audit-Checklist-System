@@ -231,3 +231,43 @@ export const AuthService = {
     return this.getCurrentUser() !== null;
   },
 };
+
+export const DEFAULT_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+
+/**
+ * Memeriksa apakah JWT di localStorage sudah melewati waktu kedaluwarsa (`exp`).
+ * Mengembalikan `false` jika token tidak ada di localStorage (misal sesi berbasis HttpOnly cookie saja).
+ */
+export function isJwtTokenExpired(token?: string | null): boolean {
+  if (!token || typeof token !== "string") return false;
+  const parts = token.split(".");
+  if (parts.length !== 3) return true;
+  try {
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+    const payload = JSON.parse(atob(padded));
+    if (typeof payload?.exp === "number") {
+      return payload.exp * 1000 <= Date.now();
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Memeriksa apakah aktivitas terakhir pengguna sudah melewati batas idle timeout (default 30 menit).
+ * Hanya mengembalikan `true` jika timestamp aktivitas tercatat di localStorage.
+ */
+export function isSessionIdleExpired(timeoutMs = DEFAULT_IDLE_TIMEOUT_MS): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const raw = localStorage.getItem(LAST_ACTIVITY_KEY);
+    if (!raw) return false;
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed) || parsed <= 0) return false;
+    return Date.now() - parsed >= timeoutMs;
+  } catch {
+    return false;
+  }
+}

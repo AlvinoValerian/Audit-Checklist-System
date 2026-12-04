@@ -77,7 +77,17 @@ const syncExpiredSchedulesToDb = async ({ storeId, workspaceId, staffId, force =
 
       const schedules = await prisma.schedule.findMany({
         where: scheduleWhere,
-        include: {
+        select: {
+          schedule_id: true,
+          store_id: true,
+          start_date: true,
+          end_date: true,
+          start_time: true,
+          end_time: true,
+          repeat_time: true,
+          selected_days: true,
+          status: true,
+          notes: true,
           store: {
             select: {
               store_id: true,
@@ -87,20 +97,27 @@ const syncExpiredSchedulesToDb = async ({ storeId, workspaceId, staffId, force =
             },
           },
           checklist_template: {
-            include: {
+            select: {
               template_category: {
-                include: {
-                  template_task: {
-                    select: { task_id: true },
+                select: {
+                  _count: {
+                    select: { template_task: true },
                   },
                 },
               },
             },
           },
           schedule_staff: {
-            include: { staff: true },
+            select: { staff_id: true },
+            take: 1,
           },
-          schedule_exception: true,
+          schedule_exception: {
+            select: {
+              start_date: true,
+              end_date: true,
+              is_skip: true,
+            },
+          },
           checklist_report: {
             select: {
               report_id: true,
@@ -356,8 +373,10 @@ const syncExpiredSchedulesToDb = async ({ storeId, workspaceId, staffId, force =
         }
 
         // 5. Hitung butir pertanyaan template
-        const tasks = s.checklist_template?.template_category?.flatMap(cat => cat.template_task || []) || [];
-        const taskCount = tasks.length || 0;
+        const taskCount = (s.checklist_template?.template_category || []).reduce(
+          (sum, cat) => sum + (cat._count?.template_task || 0),
+          0
+        );
 
         // 6. Buat timestamp selesai sesuai tanggal kejadian penugasan di zona waktu toko -> UTC
         const [targetY, targetM, targetD] = occ.dateStr.split('-').map(Number);

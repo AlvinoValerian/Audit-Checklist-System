@@ -27,6 +27,28 @@ export interface SmartAuditPaginationProps {
   currentMonthLabel?: string;
 }
 
+const SCRUBBER_MONTHS_ID = [
+  "januari",
+  "februari",
+  "maret",
+  "april",
+  "mei",
+  "juni",
+  "juli",
+  "agustus",
+  "september",
+  "oktober",
+  "november",
+  "desember",
+];
+
+function extractYearFromMonthLabel(label: string): string | null {
+  const match = label.trim().match(/^([a-zA-Z]+)\s+(\d{4})$/);
+  if (!match) return null;
+  if (!SCRUBBER_MONTHS_ID.includes(match[1].toLowerCase())) return null;
+  return match[2];
+}
+
 type PageItem = number | "ellipsis-left" | "ellipsis-right";
 
 export default function SmartAuditPagination({
@@ -47,6 +69,28 @@ export default function SmartAuditPagination({
   const [activePopover, setActivePopover] = useState<"left" | "right" | null>(null);
   const [jumpPageInput, setJumpPageInput] = useState<string>("");
   const popoverRef = useRef<HTMLDivElement | null>(null);
+
+  // State untuk filter tahun pada Month Scrubber (ketika data lintas tahun)
+  const availableYears = useMemo(() => {
+    const years = new Set<string>();
+    (months || []).forEach((m) => {
+      const y = extractYearFromMonthLabel(m);
+      if (y) years.add(y);
+    });
+    return Array.from(years).sort((a, b) => Number(b) - Number(a));
+  }, [months]);
+
+  const [scrubberYear, setScrubberYear] = useState<string>("all");
+
+  const visibleScrubberMonths = useMemo(() => {
+    if (!months) return [];
+    if (availableYears.length <= 1 || scrubberYear === "all") return months;
+    return months.filter((m) => {
+      const y = extractYearFromMonthLabel(m);
+      if (!y) return true; // Preset cepat ("Bulan Ini", "Bulan Lalu", "3 Bulan Terakhir", "Semua Bulan")
+      return y === scrubberYear;
+    });
+  }, [months, availableYears, scrubberYear]);
 
   // Close popover when clicking outside
   useEffect(() => {
@@ -141,11 +185,28 @@ export default function SmartAuditPagination({
               <Calendar className="w-3.5 h-3.5 text-[#193f53]" />
               Periode Audit:
             </span>
-            {months.map((m) => {
+            {availableYears.length > 1 && (
+              <select
+                value={scrubberYear}
+                onChange={(e) => setScrubberYear(e.target.value)}
+                aria-label="Filter Tahun Periode"
+                className="px-2 py-1 rounded-full text-[11px] font-bold bg-slate-100 border border-slate-200 text-slate-700 hover:bg-slate-200/70 focus:outline-none cursor-pointer shrink-0 mr-0.5"
+              >
+                <option value="all">Semua Tahun</option>
+                {availableYears.map((yr) => (
+                  <option key={yr} value={yr}>
+                    Tahun {yr}
+                  </option>
+                ))}
+              </select>
+            )}
+            {visibleScrubberMonths.map((m) => {
               const isSelected = selectedMonth?.toLowerCase() === m.toLowerCase();
               const label =
                 m === "Bulan Ini" && currentMonthLabel
                   ? `Bulan Ini (${currentMonthLabel})`
+                  : m === "Semua Bulan"
+                  ? "Semua Periode"
                   : m;
               return (
                 <button
