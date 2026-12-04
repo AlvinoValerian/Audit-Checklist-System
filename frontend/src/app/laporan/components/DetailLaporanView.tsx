@@ -20,7 +20,6 @@ import {
 import { AuditReportItem } from "@/types/report";
 import { toast } from "sonner";
 import DecryptedImage from "@/components/DecryptedImage";
-import { exportSingleReport } from "@/utils/reportExporter";
 import { ReportService } from "@/services/report.service";
 
 interface DetailLaporanViewProps {
@@ -66,6 +65,7 @@ export default function DetailLaporanView({ report: initialReport, onBack }: Det
     if (isDownloading) return;
     try {
       setIsDownloading(true);
+      const { exportSingleReport } = await import("@/utils/reportExporter");
       await exportSingleReport(report);
     } finally {
       setIsDownloading(false);
