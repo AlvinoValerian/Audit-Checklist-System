@@ -58,6 +58,34 @@ const getCurrentMonthLabel = (): string => {
   return `${INDONESIAN_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 };
 
+const getPreviousMonthLabel = (): string => {
+  const d = new Date();
+  const prev = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+  return `${INDONESIAN_MONTHS[prev.getMonth()]} ${prev.getFullYear()}`;
+};
+
+const parseMonthYear = (label?: string): { monthIndex: number; year: number; key: number } | null => {
+  if (!label) return null;
+  const parts = label.trim().split(/\s+/);
+  if (parts.length !== 2) return null;
+  const mIdx = INDONESIAN_MONTHS.findIndex((m) => m.toLowerCase() === parts[0].toLowerCase());
+  const yr = parseInt(parts[1], 10);
+  if (mIdx === -1 || isNaN(yr)) return null;
+  return { monthIndex: mIdx, year: yr, key: yr * 12 + mIdx };
+};
+
+const getLastNMonthsKeys = (n = 3): Set<number> => {
+  const d = new Date();
+  const keys = new Set<number>();
+  for (let i = 0; i < n; i++) {
+    const dt = new Date(d.getFullYear(), d.getMonth() - i, 1);
+    keys.add(dt.getFullYear() * 12 + dt.getMonth());
+  }
+  return keys;
+};
+
+const PRESET_MONTH_OPTIONS = ["Bulan Ini", "Bulan Lalu", "3 Bulan Terakhir", "Semua Bulan"] as const;
+
 const AUDIT_STATUS_OPTIONS = [
   {
     id: "Tidak Mengerjakan",
@@ -98,6 +126,7 @@ export default function LaporanPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedStore, setSelectedStore] = useState<string>("Semua Toko");
   const [selectedSchedule, setSelectedSchedule] = useState<string>("Semua Jadwal");
+  const [selectedYear, setSelectedYear] = useState<string>(() => String(new Date().getFullYear()));
   const [selectedMonth, setSelectedMonth] = useState<string>("Bulan Ini");
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([
     "Tidak Mengerjakan",
@@ -109,7 +138,7 @@ export default function LaporanPage() {
   // Dynamic filter dropdown options
   const [storeOptions, setStoreOptions] = useState<string[]>(["Semua Toko"]);
   const [scheduleOptions, setScheduleOptions] = useState<string[]>(["Semua Jadwal"]);
-  const [monthOptions, setMonthOptions] = useState<string[]>(["Bulan Ini", "Semua Bulan"]);
+  const [monthOptions, setMonthOptions] = useState<string[]>([...PRESET_MONTH_OPTIONS]);
 
   // Stores cache for resolving store picture in Toko column
   const [stores, setStores] = useState<StoreItem[]>([]);
@@ -166,8 +195,15 @@ export default function LaporanPage() {
         const dynamicSchedules = Array.from(new Set(["Semua Jadwal", ...(meta.schedules || []), ...liveReports.map((r) => r.scheduleName)]));
 
         const rawMonths = Array.from(new Set([...(meta.months || []), ...liveReports.map((r) => r.month)].filter(Boolean)));
-        const cleanedMonths = rawMonths.filter((m) => m !== "Semua Bulan" && m !== "Bulan Ini");
-        setMonthOptions(["Bulan Ini", "Semua Bulan", ...cleanedMonths]);
+        const presetSet = new Set<string>(PRESET_MONTH_OPTIONS);
+        const cleanedMonths = rawMonths
+          .filter((m) => !presetSet.has(m))
+          .sort((a, b) => {
+            const pa = parseMonthYear(a);
+            const pb = parseMonthYear(b);
+            return (pb?.key ?? 0) - (pa?.key ?? 0);
+          });
+        setMonthOptions([...PRESET_MONTH_OPTIONS, ...cleanedMonths]);
 
         setStoreOptions(dynamicStores);
         setScheduleOptions(dynamicSchedules);
@@ -243,6 +279,7 @@ export default function LaporanPage() {
         setCurrentWorkspaceName(activeWs.name);
         setSelectedStore("Semua Toko");
         setSelectedSchedule("Semua Jadwal");
+        setSelectedYear(String(new Date().getFullYear()));
         setSelectedMonth("Bulan Ini");
         setSelectedStatuses(["Tidak Mengerjakan", "Masalah"]);
         setSearchTerm("");
@@ -277,6 +314,7 @@ export default function LaporanPage() {
     setSelectedWorkspaceId(newWsId);
     setSelectedStore("Semua Toko");
     setSelectedSchedule("Semua Jadwal");
+    setSelectedYear(String(new Date().getFullYear()));
     setSelectedMonth("Bulan Ini");
     setSelectedStatuses(["Tidak Mengerjakan", "Masalah"]);
     setSearchTerm("");
@@ -300,9 +338,74 @@ export default function LaporanPage() {
     },
   });
 
+  // Daftar tahun unik dari data laporan + tahun berjalan (terurut terbaru -> terlama)
+  const yearOptions = useMemo(() => {
+    const years = new Set<number>([new Date().getFullYear()]);
+    monthOptions.forEach((m) => {
+      const parsed = parseMonthYear(m);
+      if (parsed) years.add(parsed.year);
+    });
+    return ["Semua Tahun", ...Array.from(years).sort((a, b) => b - a).map(String)];
+  }, [monthOptions]);
+
+  // Daftar bulan hanya untuk tahun yang dipilih (maks 12 item per tahun agar tidak panjang meski sudah 4+ tahun)
+  const monthsForSelectedYear = useMemo(() => {
+    const specificMonths = monthOptions.filter((m) => parseMonthYear(m) !== null);
+    if (selectedYear === "Semua Tahun") {
+      return specificMonths;
+    }
+    const targetYear = Number(selectedYear);
+    return specificMonths.filter((m) => parseMonthYear(m)?.year === targetYear);
+  }, [monthOptions, selectedYear]);
+
+  const scrubberMonthOptions = useMemo(() => {
+    return [...PRESET_MONTH_OPTIONS, ...monthsForSelectedYear];
+  }, [monthsForSelectedYear]);
+
+  const handleYearChange = (newYear: string) => {
+    setSelectedYear(newYear);
+    setCurrentPage(1);
+    if (newYear !== "Semua Tahun") {
+      const targetYear = Number(newYear);
+      const parsedSelected = parseMonthYear(selectedMonth);
+      if (
+        selectedMonth === "Bulan Ini" ||
+        selectedMonth === "Bulan Lalu" ||
+        selectedMonth === "3 Bulan Terakhir" ||
+        (parsedSelected && parsedSelected.year !== targetYear)
+      ) {
+        setSelectedMonth("Semua Bulan");
+      }
+    }
+  };
+
+  const handleMonthChange = (newMonth: string) => {
+    setSelectedMonth(newMonth);
+    setCurrentPage(1);
+    if (newMonth === "Bulan Ini") {
+      setSelectedYear(String(new Date().getFullYear()));
+    } else if (newMonth === "Bulan Lalu") {
+      const prevParsed = parseMonthYear(getPreviousMonthLabel());
+      if (prevParsed) setSelectedYear(String(prevParsed.year));
+    } else if (newMonth === "3 Bulan Terakhir") {
+      const keys = getLastNMonthsKeys(3);
+      const yearsSpan = new Set(Array.from(keys).map((k) => Math.floor(k / 12)));
+      if (yearsSpan.size > 1) {
+        setSelectedYear("Semua Tahun");
+      }
+    } else {
+      const parsed = parseMonthYear(newMonth);
+      if (parsed) {
+        setSelectedYear(String(parsed.year));
+      }
+    }
+  };
+
   // Filtered Reports
   const filteredReports = useMemo(() => {
     const currentMonthLabel = getCurrentMonthLabel().toLowerCase();
+    const prevMonthLabel = getPreviousMonthLabel().toLowerCase();
+    const last3Keys = getLastNMonthsKeys(3);
 
     return reports.filter((item) => {
       // 1. Search Query
@@ -326,12 +429,28 @@ export default function LaporanPage() {
         return false;
       }
 
-      // 4. Month Filter (Default: "Bulan Ini")
+      // 4. Year & Month Filter
       if (selectedMonth === "Bulan Ini") {
         if (item.month.toLowerCase() !== currentMonthLabel) {
           return false;
         }
-      } else if (selectedMonth !== "Semua Bulan" && item.month.toLowerCase() !== selectedMonth.toLowerCase()) {
+      } else if (selectedMonth === "Bulan Lalu") {
+        if (item.month.toLowerCase() !== prevMonthLabel) {
+          return false;
+        }
+      } else if (selectedMonth === "3 Bulan Terakhir") {
+        const parsed = parseMonthYear(item.month);
+        if (!parsed || !last3Keys.has(parsed.key)) {
+          return false;
+        }
+      } else if (selectedMonth === "Semua Bulan") {
+        if (selectedYear !== "Semua Tahun") {
+          const parsed = parseMonthYear(item.month);
+          if (!parsed || parsed.year !== Number(selectedYear)) {
+            return false;
+          }
+        }
+      } else if (item.month.toLowerCase() !== selectedMonth.toLowerCase()) {
         return false;
       }
 
@@ -346,7 +465,7 @@ export default function LaporanPage() {
 
       return true;
     });
-  }, [reports, searchTerm, selectedStore, selectedSchedule, selectedMonth, selectedStatuses]);
+  }, [reports, searchTerm, selectedStore, selectedSchedule, selectedYear, selectedMonth, selectedStatuses]);
 
   // Pagination calculation
   const totalPages = Math.ceil(filteredReports.length / itemsPerPage) || 1;
@@ -364,6 +483,7 @@ export default function LaporanPage() {
     setSearchTerm("");
     setSelectedStore("Semua Toko");
     setSelectedSchedule("Semua Jadwal");
+    setSelectedYear(String(new Date().getFullYear()));
     setSelectedMonth("Bulan Ini");
     setSelectedStatuses(["Tidak Mengerjakan", "Masalah"]);
     setCurrentPage(1);
@@ -411,6 +531,7 @@ export default function LaporanPage() {
 
   // Active filter pills determination
   const hasActiveFilters =
+    selectedYear !== "Semua Tahun" ||
     selectedMonth !== "Semua Bulan" ||
     (selectedStatuses.length > 0 && selectedStatuses.length < AUDIT_STATUS_OPTIONS.length) ||
     selectedStatuses.length === 0 ||
@@ -467,9 +588,9 @@ export default function LaporanPage() {
             {/* Filter Toolbar Card */}
             <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-2xs space-y-4">
               {/* Top Controls Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
                 {/* 1. Pencarian */}
-                <div className="lg:col-span-1 sm:col-span-2 lg:col-span-1">
+                <div className="sm:col-span-2 lg:col-span-1">
                   <label className="text-[11px] font-bold text-slate-600 block mb-1.5">
                     Pencarian
                   </label>
@@ -536,7 +657,28 @@ export default function LaporanPage() {
                   </div>
                 </div>
 
-                {/* 4. Rentang Bulan (Default: Bulan Ini) */}
+                {/* 4. Filter Tahun Terpisah */}
+                <div>
+                  <label className="text-[11px] font-bold text-slate-600 block mb-1.5">
+                    Tahun
+                  </label>
+                  <div className="relative">
+                    <select
+                      value={selectedYear}
+                      onChange={(e) => handleYearChange(e.target.value)}
+                      className="w-full pl-3 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#193f53]/20 focus:border-[#193f53] appearance-none cursor-pointer"
+                    >
+                      {yearOptions.map((yr) => (
+                        <option key={yr} value={yr}>
+                          {yr}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  </div>
+                </div>
+
+                {/* 5. Rentang Bulan (Terfilter sesuai Tahun agar selalu ringkas) */}
                 <div>
                   <label className="text-[11px] font-bold text-slate-600 block mb-1.5">
                     Rentang Bulan
@@ -544,17 +686,24 @@ export default function LaporanPage() {
                   <div className="relative">
                     <select
                       value={selectedMonth}
-                      onChange={(e) => {
-                        setSelectedMonth(e.target.value);
-                        setCurrentPage(1);
-                      }}
+                      onChange={(e) => handleMonthChange(e.target.value)}
                       className="w-full pl-3 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#193f53]/20 focus:border-[#193f53] appearance-none cursor-pointer"
                     >
-                      {monthOptions.map((m) => (
-                        <option key={m} value={m}>
-                          {m === "Bulan Ini" ? `Bulan Ini (${getCurrentMonthLabel()})` : m}
-                        </option>
-                      ))}
+                      <optgroup label="Rentang Cepat">
+                        <option value="Bulan Ini">Bulan Ini ({getCurrentMonthLabel()})</option>
+                        <option value="Bulan Lalu">Bulan Lalu ({getPreviousMonthLabel()})</option>
+                        <option value="3 Bulan Terakhir">3 Bulan Terakhir</option>
+                        <option value="Semua Bulan">Semua Bulan</option>
+                      </optgroup>
+                      {monthsForSelectedYear.length > 0 && (
+                        <optgroup label={selectedYear === "Semua Tahun" ? "Daftar Bulan" : `Bulan di ${selectedYear}`}>
+                          {monthsForSelectedYear.map((m) => (
+                            <option key={m} value={m}>
+                              {m}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
                     </select>
                     <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   </div>
@@ -726,13 +875,33 @@ export default function LaporanPage() {
                     </span>
                   )}
 
+                  {/* Year Pill */}
+                  {selectedYear !== "Semua Tahun" && (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-slate-100 border border-slate-200 text-slate-700">
+                      Tahun: {selectedYear}
+                      <button
+                        type="button"
+                        onClick={() => handleYearChange("Semua Tahun")}
+                        className="hover:text-slate-900 ml-0.5 cursor-pointer"
+                        title="Tampilkan Semua Tahun"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  )}
+
                   {/* Month Pill */}
                   {selectedMonth !== "Semua Bulan" && (
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-slate-100 border border-slate-200 text-slate-700">
-                      Rentang: {selectedMonth === "Bulan Ini" ? `Bulan Ini (${getCurrentMonthLabel()})` : selectedMonth}
+                      Rentang:{" "}
+                      {selectedMonth === "Bulan Ini"
+                        ? `Bulan Ini (${getCurrentMonthLabel()})`
+                        : selectedMonth === "Bulan Lalu"
+                        ? `Bulan Lalu (${getPreviousMonthLabel()})`
+                        : selectedMonth}
                       <button
                         type="button"
-                        onClick={() => setSelectedMonth("Semua Bulan")}
+                        onClick={() => handleMonthChange("Semua Bulan")}
                         className="hover:text-slate-900 ml-0.5 cursor-pointer"
                         title="Tampilkan Semua Bulan"
                       >
@@ -997,12 +1166,9 @@ export default function LaporanPage() {
                   onItemsPerPageChange={setItemsPerPage}
                   pageSizeOptions={[10, 25, 50, 100]}
                   itemName="laporan audit"
-                  months={monthOptions}
+                  months={scrubberMonthOptions}
                   selectedMonth={selectedMonth}
-                  onMonthChange={(m) => {
-                    setSelectedMonth(m);
-                    setCurrentPage(1);
-                  }}
+                  onMonthChange={handleMonthChange}
                   currentMonthLabel={getCurrentMonthLabel()}
                 />
               )}

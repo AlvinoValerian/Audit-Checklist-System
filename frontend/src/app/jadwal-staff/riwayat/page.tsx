@@ -69,8 +69,10 @@ function RiwayatContent() {
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
 
-  // Filter tabs: Semua, Bulan Ini, Terlambat, Issue, Tidak Mengerjakan
-  const [activeFilter, setActiveFilter] = useState<"semua" | "bulan-ini" | "terlambat" | "issue" | "tidak-mengerjakan">("semua");
+  // Periode riwayat: default Minggu Ini, opsi lainnya Bulan Ini (tidak menarik semua data sepanjang masa)
+  const [dateRange, setDateRange] = useState<"minggu-ini" | "bulan-ini">("minggu-ini");
+  const [statusFilter, setStatusFilter] = useState<"all" | "terlambat" | "issue" | "tidak-mengerjakan">("all");
+  const dateRangeRef = React.useRef<"minggu-ini" | "bulan-ini">("minggu-ini");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [showSearchInput, setShowSearchInput] = useState<boolean>(false);
 
@@ -120,39 +122,15 @@ function RiwayatContent() {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [historyGroups, setHistoryGroups] = useState<HistoryGroup[]>([]);
 
-  // Mengambil data riwayat checklist secara real-time dari database PostgreSQL
-  const fetchHistoryData = async (silent = false) => {
+  // Mengambil data riwayat checklist secara real-time dari database PostgreSQL sesuai periode aktif (Minggu Ini / Bulan Ini)
+  const fetchHistoryData = async (
+    silent = false,
+    targetRange: "minggu-ini" | "bulan-ini" = dateRangeRef.current
+  ) => {
     try {
       if (!silent) setIsRefreshing(true);
-      let user = AuthService.getCurrentUser();
+      const user = AuthService.getCurrentUser();
       const activeWs = AuthService.getActiveWorkspace();
-
-      // Sinkronkan terlebih dahulu data user terbaru dari database (/api/auth/me)
-      try {
-        const meRes = await apiFetch("/api/auth/me", {
-          cache: "no-store",
-        });
-        if (meRes.status === 401) {
-          return;
-        }
-        if (meRes.status === 403) {
-          const errJson = await meRes.json().catch(() => null);
-          if (errJson?.code === "ACCOUNT_INACTIVE") {
-            return;
-          }
-          toast.error(errJson?.message || "Akses ditolak.");
-          return;
-        }
-        if (meRes.ok) {
-          const meJson = await meRes.json();
-          if (meJson.status === "success" && meJson.data?.user) {
-            const freshUser: AuthUser = meJson.data.user;
-            user = freshUser;
-            setCurrentUser(freshUser);
-            AuthService.setCurrentUser(freshUser);
-          }
-        }
-      } catch {}
 
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
@@ -160,12 +138,35 @@ function RiwayatContent() {
       if (activeWs?.id) headers["x-workspace-id"] = activeWs.id;
       if (user?.storeId) headers["x-store-id"] = user.storeId.toString();
 
-      const storeParam = user?.storeId ? `?storeId=${encodeURIComponent(user.storeId)}` : "";
+      const params = new URLSearchParams();
+      if (user?.storeId) params.set("storeId", user.storeId.toString());
+      params.set("range", targetRange === "bulan-ini" ? "month" : "week");
+      const queryStr = `?${params.toString()}`;
 
-      const res = await apiFetch(`/api/staff/history${storeParam}`, {
+      // Jalankan /api/auth/me dan /api/staff/history secara PARALEL (bukan berurutan) agar jauh lebih cepat
+      const mePromise = apiFetch("/api/auth/me", { cache: "no-store" })
+        .then(async (meRes) => {
+          if (!meRes || meRes.status === 401 || meRes.status === 403) return null;
+          if (meRes.ok) {
+            const meJson = await meRes.json().catch(() => null);
+            if (meJson?.status === "success" && meJson.data?.user) {
+              const freshUser: AuthUser = meJson.data.user;
+              setCurrentUser(freshUser);
+              AuthService.setCurrentUser(freshUser);
+              return freshUser;
+            }
+          }
+          return null;
+        })
+        .catch(() => null);
+
+      const historyPromise = apiFetch(`/api/staff/history${queryStr}`, {
         headers,
         cache: "no-store",
       });
+
+      const [freshUser, res] = await Promise.all([mePromise, historyPromise]);
+      const resolvedUser = freshUser || user;
 
       if (res.status === 401) {
         return;
@@ -186,17 +187,17 @@ function RiwayatContent() {
           setHistoryGroups(json.data);
           if (json.store) {
             setSelectedStore({
-              name: json.store.name ?? user?.storeName ?? "",
-              location: json.store.location ?? user?.storeLocation ?? "",
-              code: json.store.code ?? user?.storeCode ?? "",
-              address: json.store.address ?? user?.storeAddress ?? "",
+              name: json.store.name ?? resolvedUser?.storeName ?? "",
+              location: json.store.location ?? resolvedUser?.storeLocation ?? "",
+              code: json.store.code ?? resolvedUser?.storeCode ?? "",
+              address: json.store.address ?? resolvedUser?.storeAddress ?? "",
             });
-          } else if (user?.storeName) {
+          } else if (resolvedUser?.storeName) {
             setSelectedStore({
-              name: user.storeName,
-              location: user.storeLocation || "",
-              code: user.storeCode || "",
-              address: user.storeAddress || "",
+              name: resolvedUser.storeName,
+              location: resolvedUser.storeLocation || "",
+              code: resolvedUser.storeCode || "",
+              address: resolvedUser.storeAddress || "",
             });
           } else {
             setSelectedStore({ name: "", location: "", code: "", address: "" });
@@ -218,41 +219,43 @@ function RiwayatContent() {
   };
 
   useEffect(() => {
-    fetchHistoryData(true);
+    fetchHistoryData(true, dateRangeRef.current);
 
     let lastFocusTime = 0;
     const handleFocus = () => {
       const now = Date.now();
       if (now - lastFocusTime < 5000) return;
       lastFocusTime = now;
-      fetchHistoryData(true);
+      fetchHistoryData(true, dateRangeRef.current);
     };
     window.addEventListener("focus", handleFocus);
     return () => window.removeEventListener("focus", handleFocus);
   }, []);
 
-  const handleRefresh = () => {
-    fetchHistoryData(false);
+  const handleDateRangeChange = (nextRange: "minggu-ini" | "bulan-ini") => {
+    dateRangeRef.current = nextRange;
+    if (nextRange !== dateRange) {
+      setDateRange(nextRange);
+      setIsLoading(true);
+      fetchHistoryData(true, nextRange);
+    } else if (statusFilter !== "all") {
+      setStatusFilter("all");
+    }
   };
 
-  // Tahun-bulan saat ini dalam zona WIB (Asia/Jakarta) untuk filter "Bulan Ini"
-  const currentWibYm = (() => {
-    const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Jakarta",
-      year: "numeric",
-      month: "2-digit",
-    }).formatToParts(new Date());
-    const y = parts.find((p) => p.type === "year")?.value || "";
-    const m = parts.find((p) => p.type === "month")?.value || "";
-    return y && m ? `${y}-${m}` : "";
-  })();
+  const handleToggleStatusFilter = (target: "terlambat" | "issue" | "tidak-mengerjakan") => {
+    setStatusFilter((prev) => (prev === target ? "all" : target));
+  };
 
-  // Filter items sesuai tab aktif (Semua, Bulan Ini, Terlambat, Issue) dan pencarian
+  const handleRefresh = () => {
+    fetchHistoryData(false, dateRangeRef.current);
+  };
+
+  // Filter items sesuai status aktif (Terlambat, Issue, Tidak Mengerjakan) dan pencarian di dalam periode Minggu Ini / Bulan Ini
   const filteredGroups = historyGroups
     .map((group) => {
       const filteredItems = group.items.filter((item) => {
-        // Filter by tab
-        if (activeFilter === "terlambat") {
+        if (statusFilter === "terlambat") {
           const isLate =
             Boolean(item.isLate) ||
             item.statusType === "terlambat" ||
@@ -261,7 +264,7 @@ function RiwayatContent() {
           if (!isLate) return false;
         }
 
-        if (activeFilter === "issue") {
+        if (statusFilter === "issue") {
           const hasIssue =
             item.statusType === "temuan" ||
             item.statusBadge.toLowerCase().includes("issue") ||
@@ -273,33 +276,13 @@ function RiwayatContent() {
           if (!hasIssue) return false;
         }
 
-        if (activeFilter === "tidak-mengerjakan") {
+        if (statusFilter === "tidak-mengerjakan") {
           const isNonCompliant =
             item.statusType === "tidak_patuh" ||
             item.statusBadge.toLowerCase().includes("tidak patuh") ||
             item.statusBadge.toLowerCase().includes("tidak mengerjakan") ||
             item.rightBadge?.toLowerCase().includes("tidak mengerjakan");
           if (!isNonCompliant) return false;
-        }
-
-        if (activeFilter === "bulan-ini") {
-          let itemYm = "";
-          if (group.dateKey && /^\d{4}-\d{2}/.test(group.dateKey)) {
-            itemYm = group.dateKey.slice(0, 7);
-          } else if (item.completedAt) {
-            const d = new Date(item.completedAt);
-            if (!isNaN(d.getTime())) {
-              const p = new Intl.DateTimeFormat("en-CA", {
-                timeZone: "Asia/Jakarta",
-                year: "numeric",
-                month: "2-digit",
-              }).formatToParts(d);
-              const iy = p.find((x) => x.type === "year")?.value || "";
-              const im = p.find((x) => x.type === "month")?.value || "";
-              if (iy && im) itemYm = `${iy}-${im}`;
-            }
-          }
-          if (!itemYm || itemYm !== currentWibYm) return false;
         }
 
         // Filter by search
@@ -448,78 +431,80 @@ function RiwayatContent() {
             </div>
           </div>
 
-          {/* 4. Horizontal Pill Filter Tabs (Semua, Bulan Ini, ● Terlambat, ● Issue) */}
+          {/* 4. Horizontal Pill Filter Tabs (Minggu Ini [default], Bulan Ini, serta filter status) */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none text-xs select-none">
-            {/* Filter 1: Semua */}
+            {/* Periode 1: Minggu Ini (Default) */}
             <button
-              onClick={() => setActiveFilter("semua")}
+              onClick={() => handleDateRangeChange("minggu-ini")}
               className={`px-4 py-2 rounded-full font-semibold transition-all shrink-0 cursor-pointer touch-manipulation active:scale-95 ${
-                activeFilter === "semua"
+                dateRange === "minggu-ini"
                   ? "bg-[#193f53] text-white shadow-2xs"
                   : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
               }`}
             >
-              Semua ({totalChecklistCount})
+              Minggu Ini{dateRange === "minggu-ini" ? ` (${totalChecklistCount})` : ""}
             </button>
 
-            {/* Filter 2: Bulan Ini */}
+            {/* Periode 2: Bulan Ini */}
             <button
-              onClick={() => setActiveFilter("bulan-ini")}
+              onClick={() => handleDateRangeChange("bulan-ini")}
               className={`px-4 py-2 rounded-full font-semibold transition-all shrink-0 cursor-pointer touch-manipulation active:scale-95 ${
-                activeFilter === "bulan-ini"
+                dateRange === "bulan-ini"
                   ? "bg-[#193f53] text-white shadow-2xs"
                   : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
               }`}
             >
-              Bulan Ini
+              Bulan Ini{dateRange === "bulan-ini" ? ` (${totalChecklistCount})` : ""}
             </button>
 
-            {/* Filter 3: Terlambat (Indikator Kuning/Amber) */}
+            <span className="h-4 w-px bg-slate-200 shrink-0 mx-0.5" aria-hidden="true" />
+
+            {/* Filter Status: Terlambat */}
             <button
-              onClick={() => setActiveFilter("terlambat")}
+              onClick={() => handleToggleStatusFilter("terlambat")}
               className={`px-4 py-2 rounded-full font-semibold transition-all shrink-0 flex items-center gap-1.5 cursor-pointer touch-manipulation active:scale-95 ${
-                activeFilter === "terlambat"
-                  ? "bg-[#193f53] text-white shadow-2xs"
+                statusFilter === "terlambat"
+                  ? "bg-amber-600 text-white shadow-2xs"
                   : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
               }`}
             >
               <span
                 className={`w-2 h-2 rounded-full ${
-                  activeFilter === "terlambat" ? "bg-amber-300" : "bg-amber-500"
+                  statusFilter === "terlambat" ? "bg-amber-200" : "bg-amber-500"
                 } inline-block`}
               />
               <span>Terlambat</span>
             </button>
 
-            {/* Filter 4: Issue (Indikator Merah/Rose) */}
+            {/* Filter Status: Issue */}
             <button
-              onClick={() => setActiveFilter("issue")}
+              onClick={() => handleToggleStatusFilter("issue")}
               className={`px-4 py-2 rounded-full font-semibold transition-all shrink-0 flex items-center gap-1.5 cursor-pointer touch-manipulation active:scale-95 ${
-                activeFilter === "issue"
-                  ? "bg-[#193f53] text-white shadow-2xs"
+                statusFilter === "issue"
+                  ? "bg-rose-600 text-white shadow-2xs"
                   : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
               }`}
             >
               <span
                 className={`w-2 h-2 rounded-full ${
-                  activeFilter === "issue" ? "bg-rose-300" : "bg-rose-500"
+                  statusFilter === "issue" ? "bg-rose-200" : "bg-rose-500"
                 } inline-block`}
               />
               <span>Issue</span>
             </button>
 
-            {/* Filter 5: Tidak Mengerjakan (Indikator Merah) */}
+            {/* Filter Status: Tidak Mengerjakan */}
             <button
-              onClick={() => setActiveFilter("tidak-mengerjakan")}
+              onClick={() => handleToggleStatusFilter("tidak-mengerjakan")}
               className={`px-4 py-2 rounded-full font-semibold transition-all shrink-0 flex items-center gap-1.5 cursor-pointer touch-manipulation active:scale-95 ${
-                activeFilter === "tidak-mengerjakan"
-                  ? "bg-[#193f53] text-white shadow-2xs"
+                statusFilter === "tidak-mengerjakan"
+                  ? "bg-rose-800 text-white shadow-2xs"
                   : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"
               }`}
             >
               <span
                 className={`w-2 h-2 rounded-full ${
-                  activeFilter === "tidak-mengerjakan" ? "bg-rose-400" : "bg-rose-600"
+                  statusFilter === "tidak-mengerjakan" ? "bg-rose-200" : "bg-rose-600"
                 } inline-block`}
               />
               <span>Tidak Mengerjakan</span>
@@ -535,7 +520,9 @@ function RiwayatContent() {
                 <Clock className="w-8 h-8 text-slate-300 mx-auto" />
                 <h4 className="text-xs font-bold text-slate-700">Tidak Ada Riwayat</h4>
                 <p className="text-[11px] text-slate-400">
-                  Tidak ditemukan riwayat checklist untuk filter {activeFilter}.
+                  Tidak ditemukan riwayat checklist pada periode{" "}
+                  {dateRange === "minggu-ini" ? "Minggu Ini" : "Bulan Ini"}
+                  {statusFilter !== "all" ? ` untuk status ${statusFilter}` : ""}.
                 </p>
               </div>
             ) : (

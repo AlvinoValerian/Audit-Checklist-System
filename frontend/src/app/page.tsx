@@ -26,7 +26,13 @@ import {
   Calendar,
 } from "lucide-react";
 import { Toaster, toast } from "sonner";
-import { AuthService, AuthUser } from "@/lib/auth";
+import {
+  AuthService,
+  AuthUser,
+  LOGOUT_EVENT_KEY,
+  isJwtTokenExpired,
+  isSessionIdleExpired,
+} from "@/lib/auth";
 import { getHomeRouteForRole } from "@/lib/routes-acl";
 import { CryptoService } from "@/lib/crypto";
 
@@ -80,69 +86,128 @@ export default function LandingPage() {
   }, [titleNumber, titles]);
 
   useEffect(() => {
+    let isCancelled = false;
+
+    const clearStaleLandingSession = (clearServerCookie = false) => {
+      AuthService.logout({ broadcast: false });
+      if (!isCancelled) {
+        setCurrentUser(null);
+        setUserAvatar(null);
+        setShowExpiredModal(false);
+      }
+      if (clearServerCookie && typeof window !== "undefined") {
+        fetch("/api/auth/logout", { method: "POST", credentials: "include" }).catch(() => null);
+      }
+    };
+
     queueMicrotask(() => {
+      if (isCancelled) return;
       setIsMounted(true);
-      const user = AuthService.getCurrentUser();
-      setCurrentUser(user);
 
       const urlParams =
         typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
       const hasExpiredParam = urlParams?.get("expired") === "1";
 
-      if (user && (isSuperAdminSubscriptionExpired(user) || (hasExpiredParam && isSuperAdminUnpaid(user)))) {
-        setShowExpiredModal(true);
-      }
-
       if (hasExpiredParam && typeof window !== "undefined") {
         window.history.replaceState(null, "", `/#pricing`);
       }
 
-      if (user) {
-        const rawAvatar =
-          (typeof window !== "undefined" && localStorage.getItem("audit_pro_avatar")) ||
-          user.profilePicture;
-        if (rawAvatar) {
-          if (CryptoService.isEncrypted(rawAvatar)) {
-            CryptoService.decryptImage(rawAvatar)
-              .then((dec) => setUserAvatar(dec))
-              .catch(() => setUserAvatar(null));
-          } else {
-            setUserAvatar(rawAvatar);
-          }
-        }
+      const user = AuthService.getCurrentUser();
+      const token = AuthService.getToken();
 
-        // Sinkronisasi diam-diam status pembayaran terbaru dari backend jika Super Admin masih menunggu bayar
-        const token = AuthService.getToken();
-        const headers: Record<string, string> = {};
-        if (token) headers["Authorization"] = `Bearer ${token}`;
-        fetch("/api/auth/me", { method: "GET", credentials: "include", headers, cache: "no-store" })
-          .then((r) => (r.ok ? r.json() : null))
-          .then((body) => {
-            const meUser = body?.data?.user;
-            if (meUser) {
-              const mergedUser: AuthUser = { ...user, ...meUser };
-              AuthService.setCurrentUser(mergedUser);
-              setCurrentUser(mergedUser);
-              if (
-                !isSuperAdminUnpaid(mergedUser) &&
-                (mergedUser.isPaid === true ||
-                  mergedUser.paymentStatus === "Lunas" ||
-                  mergedUser.payment_status === "Lunas" ||
-                  mergedUser.paymentStatus === "Tidak Perlu Bayar")
-              ) {
-                localStorage.setItem("superadmin_paid", "true");
-                setShowExpiredModal(false);
-              } else {
-                localStorage.removeItem("superadmin_paid");
-                if (isSuperAdminSubscriptionExpired(mergedUser) && !expiredModalDismissedRef.current) {
-                  setShowExpiredModal(true);
-                }
-              }
-            }
-          })
-          .catch(() => null);
+      if (!user) {
+        setCurrentUser(null);
+        return;
       }
+
+      // Jika JWT di localStorage sudah kedaluwarsa atau sesi idle >= 30 menit (misal ditinggal semalaman / Ctrl+C),
+      // bersihkan sesi basi segera agar landing page kembali menampilkan tombol Masuk & Registrasi.
+      if (isJwtTokenExpired(token) || isSessionIdleExpired()) {
+        clearStaleLandingSession(true);
+        return;
+      }
+
+      setCurrentUser(user);
+
+      if (isSuperAdminSubscriptionExpired(user) || (hasExpiredParam && isSuperAdminUnpaid(user))) {
+        setShowExpiredModal(true);
+      }
+
+      const rawAvatar =
+        (typeof window !== "undefined" && localStorage.getItem("audit_pro_avatar")) ||
+        user.profilePicture;
+      if (rawAvatar) {
+        if (CryptoService.isEncrypted(rawAvatar)) {
+          CryptoService.decryptImage(rawAvatar)
+            .then((dec) => {
+              if (!isCancelled) setUserAvatar(dec);
+            })
+            .catch(() => {
+              if (!isCancelled) setUserAvatar(null);
+            });
+        } else {
+          setUserAvatar(rawAvatar);
+        }
+      }
+
+      // Verifikasi sesi secara diam-diam ke backend (/api/auth/me):
+      // Jika server membalas 401/403 (kedaluwarsa, dicabut, atau akun nonaktif) atau 404, bersihkan sesi lokal.
+      const headers: Record<string, string> = {};
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+      fetch("/api/auth/me", { method: "GET", credentials: "include", headers, cache: "no-store" })
+        .then(async (r) => {
+          if (isCancelled) return;
+          if (r.status === 401 || r.status === 403 || r.status === 404) {
+            clearStaleLandingSession(true);
+            return;
+          }
+          if (!r.ok) return;
+          const body = await r.json().catch(() => null);
+          const meUser = body?.data?.user;
+          if (!meUser || isCancelled) return;
+
+          const mergedUser: AuthUser = { ...user, ...meUser };
+          AuthService.setCurrentUser(mergedUser);
+          setCurrentUser(mergedUser);
+          if (
+            !isSuperAdminUnpaid(mergedUser) &&
+            (mergedUser.isPaid === true ||
+              mergedUser.paymentStatus === "Lunas" ||
+              mergedUser.payment_status === "Lunas" ||
+              mergedUser.paymentStatus === "Tidak Perlu Bayar")
+          ) {
+            localStorage.setItem("superadmin_paid", "true");
+            setShowExpiredModal(false);
+          } else {
+            localStorage.removeItem("superadmin_paid");
+            if (isSuperAdminSubscriptionExpired(mergedUser) && !expiredModalDismissedRef.current) {
+              setShowExpiredModal(true);
+            }
+          }
+        })
+        .catch(() => null);
     });
+
+    const handleStorageOrAuthChange = (e?: StorageEvent) => {
+      if (e && e.key && e.key !== LOGOUT_EVENT_KEY && e.key !== "audit_pro_auth_user") {
+        return;
+      }
+      const nextUser = AuthService.getCurrentUser();
+      const nextToken = AuthService.getToken();
+      if (!nextUser || isJwtTokenExpired(nextToken) || isSessionIdleExpired()) {
+        setCurrentUser(null);
+        setUserAvatar(null);
+        setShowExpiredModal(false);
+      } else {
+        setCurrentUser(nextUser);
+      }
+    };
+
+    const handleAuthEvent = () => handleStorageOrAuthChange();
+    if (typeof window !== "undefined") {
+      window.addEventListener("storage", handleStorageOrAuthChange);
+      window.addEventListener("auth-changed", handleAuthEvent);
+    }
 
     // Auto-scroll smooth jika halaman dibuka dengan anchor hash (contoh: /#pricing dari menu Langganan)
     if (typeof window !== "undefined" && window.location.hash) {
@@ -159,6 +224,14 @@ export default function LandingPage() {
         }
       }, 150);
     }
+
+    return () => {
+      isCancelled = true;
+      if (typeof window !== "undefined") {
+        window.removeEventListener("storage", handleStorageOrAuthChange);
+        window.removeEventListener("auth-changed", handleAuthEvent);
+      }
+    };
   }, []);
 
   useEffect(() => {

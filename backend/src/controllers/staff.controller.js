@@ -1088,6 +1088,7 @@ exports.getMySchedules = async (req, res) => {
     let staffId = null;
     let storeId = null;
     let targetWorkspaceId = null;
+    let activeStore = null;
     let staffName = user.fullName || 'Staf Lapangan';
     let storeName = 'Toko Cabang';
     let storeLocation = 'Kota Malang';
@@ -1097,6 +1098,15 @@ exports.getMySchedules = async (req, res) => {
 
     const isStaffUser = isStaffRole(user);
 
+    const storeLiteSelect = {
+      store_id: true,
+      store_name: true,
+      address: true,
+      city: true,
+      workspace_id: true,
+      time_zone: true,
+    };
+
     // 1. Jika Staff: identifikasi STRICT dari JWT/DB user.rawId, tolak cross-store spoofing
     if (isStaffUser) {
       const cleanStaffId = toBigIntSafe(user.rawId, ['staff-']);
@@ -1105,7 +1115,14 @@ exports.getMySchedules = async (req, res) => {
       }
       const st = await prisma.staff.findUnique({
         where: { staff_id: cleanStaffId },
-        include: { store: true },
+        select: {
+          staff_id: true,
+          name: true,
+          status: true,
+          store_id: true,
+          photo: true,
+          store: { select: storeLiteSelect },
+        },
       });
       if (!st) {
         return res.status(404).json({ status: 'error', message: 'Akun staf tidak ditemukan.' });
@@ -1131,6 +1148,7 @@ exports.getMySchedules = async (req, res) => {
 
       staffId = st.staff_id;
       storeId = st.store_id;
+      activeStore = st.store || null;
       targetWorkspaceId = st.store?.workspace_id || null;
       staffName = st.name;
       staffPosition = extra.position || 'Auditor Lapangan';
@@ -1149,7 +1167,13 @@ exports.getMySchedules = async (req, res) => {
         }
         const st = await prisma.staff.findUnique({
           where: { staff_id: cleanStaffId },
-          include: { store: true },
+          select: {
+            staff_id: true,
+            name: true,
+            store_id: true,
+            photo: true,
+            store: { select: storeLiteSelect },
+          },
         });
         if (!st) {
           return res.status(404).json({ status: 'error', message: 'Staf tidak ditemukan.' });
@@ -1164,6 +1188,7 @@ exports.getMySchedules = async (req, res) => {
         const extra = await getStaffExtra(st.staff_id);
         staffId = st.staff_id;
         storeId = st.store_id;
+        activeStore = st.store || null;
         targetWorkspaceId = st.store?.workspace_id || null;
         staffName = st.name;
         staffPosition = extra.position || 'Auditor Lapangan';
@@ -1195,11 +1220,13 @@ exports.getMySchedules = async (req, res) => {
             : { workspace: scope.prismaWorkspaceWhere };
           const firstScopedStore = await prisma.store.findFirst({
             where: scope.targetWorkspaceId ? { workspace_id: scope.targetWorkspaceId } : storeScopeFilter,
+            select: storeLiteSelect,
             orderBy: { store_id: 'asc' },
           });
           if (firstScopedStore) {
             storeId = firstScopedStore.store_id;
             targetWorkspaceId = firstScopedStore.workspace_id;
+            activeStore = firstScopedStore;
           }
         }
       }
@@ -1230,10 +1257,13 @@ exports.getMySchedules = async (req, res) => {
       });
     }
 
-    // Update informasi gerai aktif sesuai targetStoreId
-    const activeStore = await prisma.store.findUnique({
-      where: { store_id: targetStoreId },
-    });
+    // Ambil data toko hanya jika belum didapat dari langkah otorisasi
+    if (!activeStore || activeStore.store_id !== targetStoreId) {
+      activeStore = await prisma.store.findUnique({
+        where: { store_id: targetStoreId },
+        select: storeLiteSelect,
+      });
+    }
     const activeStoreRawTz = activeStore?.time_zone || null;
     const activeStoreTz = resolveStoreTimezone(activeStoreRawTz);
     if (activeStore) {
@@ -1251,36 +1281,34 @@ exports.getMySchedules = async (req, res) => {
       store_id: targetStoreId,
     };
 
-    // Auto-sync jadwal kedaluwarsa ke database checklist_report sebelum mengambil data
-    await syncExpiredSchedulesToDb({ storeId: targetStoreId, staffId });
+    // Jalankan auto-sync kedaluwarsa di background agar tampilan jadwal hari ini langsung terbuka cepat
+    syncExpiredSchedulesToDb({ storeId: targetStoreId, staffId }).catch((err) => {
+      console.warn('⚠️ [getMySchedules sync]:', err.message);
+    });
 
-    // 3. Query PostgreSQL Schedule dengan relasi lengkap
+    // 3. Query schedule ringkas dulu (tanpa blob attachment / store_picture), baru tarik detail hari ini secara paralel
     const schedules = await prisma.schedule.findMany({
       where,
-      include: {
-        store: true,
-        checklist_template: {
-          include: {
-            template_category: {
-              orderBy: { sort_order: 'asc' },
-              include: {
-                template_task: {
-                  orderBy: { sort_order: 'asc' },
-                },
-              },
-            },
+      select: {
+        schedule_id: true,
+        store_id: true,
+        template_id: true,
+        title: true,
+        notes: true,
+        status: true,
+        start_date: true,
+        end_date: true,
+        start_time: true,
+        end_time: true,
+        repeat_time: true,
+        selected_days: true,
+        schedule_exception: {
+          select: {
+            start_date: true,
+            end_date: true,
+            is_skip: true,
+            note: true,
           },
-        },
-        schedule_staff: {
-          include: { staff: true },
-        },
-        schedule_exception: true,
-        checklist_report: {
-          include: {
-            staff: true,
-            attachment: true,
-          },
-          orderBy: { created_at: 'desc' },
         },
       },
       orderBy: [
@@ -1289,29 +1317,93 @@ exports.getMySchedules = async (req, res) => {
       ],
     });
 
-    // Jika storeName belum didapat dari staff tetapi schedules ada:
-    if (!storeId && schedules.length > 0 && schedules[0].store) {
-      storeName = schedules[0].store.store_name;
-      storeLocation = schedules[0].store.address || schedules[0].store.city || 'Cabang';
-      storeCode = `ST-${schedules[0].store.store_id.toString()}`;
-    }
-
     // Waktu realtime saat ini mengikuti zona waktu toko masing-masing (WIB / WITA / WIT)
     const now = new Date();
     const headerTzNow = getStoreDateParts(now, activeStoreTz.iana);
     const todayFormatted = headerTzNow.formattedDateLong;
 
     // 4. Filter HANYA jadwal yang berlaku hari ini (realtime sesuai zona waktu toko)
-    const todaySchedules = schedules.filter((s) => {
-      const sTzParts = getStoreDateParts(now, s.store?.time_zone || activeStoreRawTz);
-      return doesScheduleApplyOnDate(s, sTzParts.dateStr, sTzParts.dayOfWeekShort);
-    });
-
-    // Ambil data libur toko (store_holiday) aktif hari ini terisolasi per workspace
-    const todayStoreHolidays = await getActiveHolidaysOnDate(
-      headerTzNow.dateStr,
-      targetWorkspaceId ? [targetWorkspaceId] : null
+    const todaySchedules = schedules.filter((s) =>
+      doesScheduleApplyOnDate(s, headerTzNow.dateStr, headerTzNow.dayOfWeekShort)
     );
+
+    const todayScheduleIds = todaySchedules.map((s) => s.schedule_id);
+    const todayTemplateIds = [
+      ...new Set(todaySchedules.map((s) => s.template_id).filter(Boolean)),
+    ];
+    const recentReportCutoff = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000);
+
+    // Ambil template, laporan hari ini (tanpa file_url Bytes!), dan libur toko secara paralel
+    const [templatesList, recentReportsList, todayStoreHolidays] = await Promise.all([
+      todayTemplateIds.length > 0
+        ? prisma.checklist_template.findMany({
+            where: { template_id: { in: todayTemplateIds } },
+            select: {
+              template_id: true,
+              template_name: true,
+              description: true,
+              template_category: {
+                orderBy: { sort_order: 'asc' },
+                select: {
+                  template_task: {
+                    orderBy: { sort_order: 'asc' },
+                    select: {
+                      task_id: true,
+                      task_description: true,
+                      is_photo_required: true,
+                      priority: true,
+                    },
+                  },
+                },
+              },
+            },
+          })
+        : Promise.resolve([]),
+      todayScheduleIds.length > 0
+        ? prisma.checklist_report.findMany({
+            where: {
+              schedule_id: { in: todayScheduleIds },
+              OR: [
+                { completed_at: { gte: recentReportCutoff } },
+                { created_at: { gte: recentReportCutoff } },
+              ],
+            },
+            select: {
+              report_id: true,
+              schedule_id: true,
+              status: true,
+              completed_at: true,
+              created_at: true,
+              staff: { select: { name: true } },
+              attachment: {
+                where: {
+                  OR: [{ file_type: 'signature' }, { signer_name: { not: null } }],
+                },
+                select: { file_type: true, signer_name: true },
+              },
+            },
+            orderBy: { created_at: 'desc' },
+          })
+        : Promise.resolve([]),
+      getActiveHolidaysOnDate(
+        headerTzNow.dateStr,
+        targetWorkspaceId ? [targetWorkspaceId] : null
+      ),
+    ]);
+
+    const templateMap = new Map(templatesList.map((t) => [t.template_id.toString(), t]));
+    const reportsByScheduleMap = new Map();
+    for (const rep of recentReportsList) {
+      const k = rep.schedule_id.toString();
+      if (!reportsByScheduleMap.has(k)) reportsByScheduleMap.set(k, []);
+      reportsByScheduleMap.get(k).push(rep);
+    }
+
+    todaySchedules.forEach((s) => {
+      s.store = activeStore;
+      s.checklist_template = s.template_id ? templateMap.get(s.template_id.toString()) || null : null;
+      s.checklist_report = reportsByScheduleMap.get(s.schedule_id.toString()) || [];
+    });
 
     // 5. Transformasi data jadwal real hari ini dari database
     const resolveAdminInstruction = (schedule) => {
@@ -1625,33 +1717,90 @@ exports.getStaffScheduleDetail = async (req, res) => {
       });
     }
 
-    // Sinkronkan status jadwal kedaluwarsa terlebih dahulu sebelum membaca detail
-    await syncExpiredSchedulesToDb({ storeId: baseSchedule.store_id });
+    // Sinkronkan status jadwal kedaluwarsa secara non-blocking agar detail checklist cepat terbuka
+    syncExpiredSchedulesToDb({ storeId: baseSchedule.store_id }).catch((err) => {
+      console.warn('⚠️ [getStaffScheduleDetail sync]:', err.message);
+    });
+
+    const recentReportCutoff = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
 
     const currentSchedule = await prisma.schedule.findUnique({
       where: { schedule_id: scheduleId },
-      include: {
-        store: true,
+      select: {
+        schedule_id: true,
+        store_id: true,
+        template_id: true,
+        title: true,
+        notes: true,
+        status: true,
+        deleted_at: true,
+        start_date: true,
+        end_date: true,
+        start_time: true,
+        end_time: true,
+        repeat_time: true,
+        selected_days: true,
+        store: {
+          select: {
+            store_id: true,
+            store_name: true,
+            address: true,
+            city: true,
+            workspace_id: true,
+            time_zone: true,
+            latitude: true,
+            longitude: true,
+            location_radius_gps: true,
+          },
+        },
         checklist_template: {
-          include: {
+          select: {
+            template_name: true,
+            description: true,
             template_category: {
               orderBy: { sort_order: 'asc' },
-              include: {
+              select: {
+                category_name: true,
                 template_task: {
                   orderBy: { sort_order: 'asc' },
+                  select: {
+                    task_id: true,
+                    task_description: true,
+                    is_photo_required: true,
+                    priority: true,
+                  },
                 },
               },
             },
           },
         },
-        schedule_staff: {
-          include: { staff: true },
+        schedule_exception: {
+          select: {
+            start_date: true,
+            end_date: true,
+            is_skip: true,
+            note: true,
+          },
         },
-        schedule_exception: true,
         checklist_report: {
-          include: {
-            staff: true,
-            attachment: true,
+          where: {
+            OR: [
+              { completed_at: { gte: recentReportCutoff } },
+              { created_at: { gte: recentReportCutoff } },
+            ],
+          },
+          select: {
+            report_id: true,
+            status: true,
+            completed_at: true,
+            created_at: true,
+            staff: { select: { name: true } },
+            attachment: {
+              where: {
+                OR: [{ file_type: 'signature' }, { signer_name: { not: null } }],
+              },
+              select: { file_type: true, signer_name: true },
+            },
           },
           orderBy: { created_at: 'desc' },
         },
@@ -2594,6 +2743,20 @@ exports.getMyHistory = async (req, res) => {
       }
     }
 
+    let activeStore = null;
+    if (storeId) {
+      activeStore = await prisma.store.findUnique({
+        where: { store_id: storeId },
+        select: {
+          store_id: true,
+          store_name: true,
+          city: true,
+          address: true,
+          time_zone: true,
+        },
+      });
+    }
+
     const whereClause = {};
     if (storeId) {
       whereClause.schedule = { store_id: storeId };
@@ -2609,18 +2772,66 @@ exports.getMyHistory = async (req, res) => {
       });
     }
 
+    // Filter rentang waktu langsung di PostgreSQL (?range=week|month) agar tidak menarik seluruh riwayat sepanjang masa
+    const rangeParam = (req.query.range || '').toString().toLowerCase();
+    if (rangeParam === 'week' || rangeParam === 'month') {
+      const tzInfo = resolveStoreTimezone(activeStore?.time_zone);
+      const nowParts = getStoreDateParts(new Date(), tzInfo.iana);
+      let startDateStr = `${nowParts.dateStr.slice(0, 7)}-01`;
+      if (rangeParam === 'week') {
+        const localNoon = new Date(`${nowParts.dateStr}T12:00:00Z`);
+        const daysSinceMonday = (localNoon.getUTCDay() + 6) % 7;
+        const mondayLocal = new Date(localNoon.getTime() - daysSinceMonday * 24 * 60 * 60 * 1000);
+        startDateStr = mondayLocal.toISOString().slice(0, 10);
+      }
+      const startDateTime = new Date(`${startDateStr}T00:00:00${tzInfo.offsetString}`);
+      whereClause.OR = [
+        { completed_at: { gte: startDateTime } },
+        { AND: [{ completed_at: null }, { created_at: { gte: startDateTime } }] },
+      ];
+    }
+
     const reports = await prisma.checklist_report.findMany({
       where: whereClause,
-      include: {
+      select: {
+        report_id: true,
+        staff_id: true,
+        status: true,
+        completed_at: true,
+        created_at: true,
+        total_questions: true,
+        answered_questions: true,
+        duration_minute: true,
         schedule: {
-          include: {
-            store: true,
-            checklist_template: true,
+          select: {
+            title: true,
+            end_time: true,
+            store: {
+              select: {
+                store_id: true,
+                store_name: true,
+                time_zone: true,
+                city: true,
+                address: true,
+              },
+            },
+            checklist_template: {
+              select: { template_name: true },
+            },
           },
         },
-        staff: true,
-        checklist_answer: true,
-        attachment: true,
+        staff: {
+          select: { staff_id: true, name: true },
+        },
+        checklist_answer: {
+          select: { task_id: true, answer: true, comment: true },
+        },
+        attachment: {
+          where: {
+            OR: [{ file_type: 'signature' }, { signer_name: { not: null } }],
+          },
+          select: { file_type: true, signer_name: true, signer_role: true },
+        },
       },
       orderBy: [
         { completed_at: 'desc' },
@@ -2759,17 +2970,14 @@ exports.getMyHistory = async (req, res) => {
     }
 
     let primaryStore = null;
-    if (storeId) {
-      const activeStore = await prisma.store.findUnique({ where: { store_id: storeId } });
-      if (activeStore) {
-        primaryStore = {
-          id: activeStore.store_id.toString(),
-          name: activeStore.store_name,
-          location: activeStore.city || activeStore.address || 'Cabang Gerai',
-          code: `ST-${activeStore.store_id}`,
-          address: activeStore.address || 'Alamat gerai belum diatur',
-        };
-      }
+    if (activeStore) {
+      primaryStore = {
+        id: activeStore.store_id.toString(),
+        name: activeStore.store_name,
+        location: activeStore.city || activeStore.address || 'Cabang Gerai',
+        code: `ST-${activeStore.store_id}`,
+        address: activeStore.address || 'Alamat gerai belum diatur',
+      };
     } else if (reports.length > 0 && reports[0].schedule?.store) {
       const s = reports[0].schedule.store;
       primaryStore = {

@@ -257,7 +257,9 @@ export default function TopBar({
   }
 
   const isSuperAdminPage =
-    pathname.startsWith("/workspace") || pathname.startsWith("/kelola-admin");
+    pathname.startsWith("/workspace") ||
+    pathname.startsWith("/kelola-admin") ||
+    pathname.startsWith("/langganan");
 
   return (
     <>
