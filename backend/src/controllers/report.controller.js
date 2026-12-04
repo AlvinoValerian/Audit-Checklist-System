@@ -339,7 +339,13 @@ exports.getAllReports = async (req, res) => {
     }
 
     if (month && month !== 'Semua Bulan') {
-      formatted = formatted.filter((r) => r.month.toLowerCase() === month.trim().toLowerCase());
+      const mTrim = month.trim();
+      if (mTrim.startsWith('TAHUN:')) {
+        const targetYear = mTrim.slice(6).trim();
+        formatted = formatted.filter((r) => r.month.endsWith(` ${targetYear}`));
+      } else {
+        formatted = formatted.filter((r) => r.month.toLowerCase() === mTrim.toLowerCase());
+      }
     }
 
     if (status && status !== 'Semua Status') {
@@ -460,14 +466,19 @@ exports.getReportMeta = async (req, res) => {
     });
     const schedules = Array.from(scheduleSet);
 
-    const months = Array.from(
-      new Set(
-        reports.map((r) => {
-          const d = new Date(r.completed_at || r.started_at || r.created_at || new Date());
-          return `${INDONESIAN_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-        })
-      )
+    const monthSet = new Set(
+      reports.map((r) => {
+        const d = new Date(r.completed_at || r.started_at || r.created_at || new Date());
+        return `${INDONESIAN_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+      })
     );
+    const months = Array.from(monthSet).sort((a, b) => {
+      const [mA, yA] = a.split(' ');
+      const [mB, yB] = b.split(' ');
+      const scoreA = (parseInt(yA, 10) || 0) * 12 + Math.max(0, INDONESIAN_MONTHS.indexOf(mA));
+      const scoreB = (parseInt(yB, 10) || 0) * 12 + Math.max(0, INDONESIAN_MONTHS.indexOf(mB));
+      return scoreB - scoreA;
+    });
 
     return res.status(200).json({
       status: 'success',
