@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import dynamic from "next/dynamic";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import Header from "@/components/layout/Header";
 import {
@@ -23,15 +24,16 @@ import { Workspace } from "@/types/workspace";
 import { AuthService } from "@/lib/auth";
 import { toast } from "sonner";
 import ActionButtons from "@/components/ui/ActionButtons";
-import CreateStoreModal from "./components/CreateStoreModal";
-import EditStoreModal from "./components/EditStoreModal";
-import DetailStoreModal from "./components/DetailStoreModal";
-import SoftDeleteModal from "./components/SoftDeleteModal";
-import RestoreStoreModal from "./components/RestoreStoreModal";
 import SmartAuditPagination from "@/components/ui/SmartAuditPagination";
 import TableSkeleton from "@/components/ui/TableSkeleton";
 import EmptyStateTable from "@/components/ui/EmptyStateTable";
 import DecryptedImage from "@/components/DecryptedImage";
+
+const CreateStoreModal = dynamic(() => import("./components/CreateStoreModal"), { ssr: false });
+const EditStoreModal = dynamic(() => import("./components/EditStoreModal"), { ssr: false });
+const DetailStoreModal = dynamic(() => import("./components/DetailStoreModal"), { ssr: false });
+const SoftDeleteModal = dynamic(() => import("./components/SoftDeleteModal"), { ssr: false });
+const RestoreStoreModal = dynamic(() => import("./components/RestoreStoreModal"), { ssr: false });
 
 export default function TokoPage() {
   const [stores, setStores] = useState<StoreItem[]>([]);
