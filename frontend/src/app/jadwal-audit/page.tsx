@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
+import dynamic from "next/dynamic";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import Header from "@/components/layout/Header";
 import {
@@ -26,12 +27,13 @@ import { AuditSchedule, ScheduleStats, ScheduleStatus } from "@/types/schedule";
 import { toast } from "sonner";
 import ActionButtons from "@/components/ui/ActionButtons";
 import AuditCalendarWidget from "./components/AuditCalendarWidget";
-import CreateSchedulePanel from "./components/CreateSchedulePanel";
-import DetailSchedule from "./components/DetailSchedule";
-import DeleteScheduleModal from "./components/DeleteScheduleModal";
-import ChecklistRequiredModal from "./components/ChecklistRequiredModal";
-import RestoreScheduleModal from "./components/RestoreScheduleModal";
 import { format, isSameDay } from "date-fns";
+
+const CreateSchedulePanel = dynamic(() => import("./components/CreateSchedulePanel"), { ssr: false });
+const DetailSchedule = dynamic(() => import("./components/DetailSchedule"), { ssr: false });
+const DeleteScheduleModal = dynamic(() => import("./components/DeleteScheduleModal"), { ssr: false });
+const ChecklistRequiredModal = dynamic(() => import("./components/ChecklistRequiredModal"), { ssr: false });
+const RestoreScheduleModal = dynamic(() => import("./components/RestoreScheduleModal"), { ssr: false });
 import { AuthService } from "@/lib/auth";
 import SmartAuditPagination from "@/components/ui/SmartAuditPagination";
 import TableSkeleton from "@/components/ui/TableSkeleton";

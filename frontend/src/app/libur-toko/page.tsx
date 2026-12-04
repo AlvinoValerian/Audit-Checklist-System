@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import dynamic from "next/dynamic";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import Header from "@/components/layout/Header";
 import { Calendar as CalendarIcon, CheckCircle2, XCircle, Search, Filter, Plus, Store, X, ChevronLeft, ChevronRight, Building2, Loader2 } from "lucide-react";
@@ -11,15 +12,16 @@ import { format } from "date-fns";
 import { AuthService } from "@/lib/auth";
 import { WorkspaceService } from "@/services/workspace.service";
 import { Workspace } from "@/types/workspace";
-import CreateHolidayView from "./components/CreateHolidayView";
-import DetailHolidayModal from "./components/DetailHolidayModal";
-import SoftDeleteModal from "./components/SoftDeleteModal";
-import RestoreHolidayModal from "./components/RestoreHolidayModal";
 import ActionButtons from "@/components/ui/ActionButtons";
 import HolidayCalendarWidget from "./components/HolidayCalendarWidget";
 import SmartAuditPagination from "@/components/ui/SmartAuditPagination";
 import TableSkeleton from "@/components/ui/TableSkeleton";
 import EmptyStateTable from "@/components/ui/EmptyStateTable";
+
+const CreateHolidayView = dynamic(() => import("./components/CreateHolidayView"), { ssr: false });
+const DetailHolidayModal = dynamic(() => import("./components/DetailHolidayModal"), { ssr: false });
+const SoftDeleteModal = dynamic(() => import("./components/SoftDeleteModal"), { ssr: false });
+const RestoreHolidayModal = dynamic(() => import("./components/RestoreHolidayModal"), { ssr: false });
  
 export default function LiburTokoPage() {
   const [holidays, setHolidays] = useState<Holiday[]>([]);

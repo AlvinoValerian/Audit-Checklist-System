@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   ],
   experimental: {
     proxyTimeout: 120000,
+    optimizePackageImports: ["motion", "motion/react", "react-day-picker"],
   },
   async rewrites() {
     return [

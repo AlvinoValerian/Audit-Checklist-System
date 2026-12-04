@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import dynamic from "next/dynamic";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import Header from "@/components/layout/Header";
 import {
@@ -23,20 +24,18 @@ import { TokoService } from "@/services/toko.service";
 import { StoreItem } from "@/types/toko";
 import DecryptedImage from "@/components/DecryptedImage";
 import { AuditReportItem } from "@/types/report";
-import DetailLaporanView from "./components/DetailLaporanView";
 import { toast } from "sonner";
 import { AuthService } from "@/lib/auth";
 import { WorkspaceService } from "@/services/workspace.service";
 import { Workspace } from "@/types/workspace";
 import { useRealtimeEvents } from "@/hooks/useRealtime";
-import {
-  exportReportsToExcel,
-  exportSingleReport,
-  exportAllFilteredReportsToZip,
-} from "@/utils/reportExporter";
 import SmartAuditPagination from "@/components/ui/SmartAuditPagination";
 import TableSkeleton from "@/components/ui/TableSkeleton";
 import EmptyStateTable from "@/components/ui/EmptyStateTable";
+
+const DetailLaporanView = dynamic(() => import("./components/DetailLaporanView"), {
+  ssr: false,
+});
 
 const INDONESIAN_MONTHS = [
   "Januari",
@@ -509,6 +508,7 @@ export default function LaporanPage() {
     if (isExportingAll || filteredReports.length === 0) return;
     try {
       setIsExportingAll(true);
+      const { exportAllFilteredReportsToZip } = await import("@/utils/reportExporter");
       await exportAllFilteredReportsToZip(filteredReports, currentWorkspaceName);
     } finally {
       setIsExportingAll(false);
@@ -516,6 +516,7 @@ export default function LaporanPage() {
   };
 
   const handleExportExcel = async () => {
+    const { exportReportsToExcel } = await import("@/utils/reportExporter");
     await exportReportsToExcel(filteredReports, currentWorkspaceName);
   };
 
@@ -523,6 +524,7 @@ export default function LaporanPage() {
     if (downloadingRowId) return;
     try {
       setDownloadingRowId(item.id);
+      const { exportSingleReport } = await import("@/utils/reportExporter");
       await exportSingleReport(item);
     } finally {
       setDownloadingRowId(null);
@@ -996,14 +998,14 @@ export default function LaporanPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200">
+                    <tr className="bg-slate-50 border-b border-slate-200 whitespace-nowrap">
                       <th className="px-5 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
                         TOKO
                       </th>
                       <th className="px-5 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
                         NAMA JADWAL
                       </th>
-                      <th className="px-5 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                      <th className="px-5 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap">
                         STAFF PELAKSANA
                       </th>
                       <th className="px-5 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
