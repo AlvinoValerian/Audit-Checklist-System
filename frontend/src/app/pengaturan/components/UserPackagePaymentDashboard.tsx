@@ -8,15 +8,15 @@ import {
   Clock,
   ShieldCheck,
   Search,
-  Filter,
   Download,
   Sparkles,
   RefreshCw,
   FileText,
-  ChevronRight,
   X,
-  ChevronDown,
   TrendingUp,
+  XCircle,
+  Loader2,
+  AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api-client";
@@ -31,17 +31,38 @@ export interface UserSubscriptionItem {
   name: string;
   email: string;
   role: string;
+  company?: string;
+  workspaceName?: string;
   phone?: string;
   avatar?: string;
-  packageName: "Starter" | "Pro" | "Enterprise";
+  packageName:
+    | "Lite Plan"
+    | "Standard Plan"
+    | "Enterprise"
+    | "Demo 7 Hari"
+    | "Free Tier"
+    | "Starter"
+    | "Pro"
+    | string;
   nominal: number;
-  billingCycle: "Bulanan" | "Tahunan";
-  status: "Lunas" | "Menunggu Bayar" | "Kadaluarsa";
+  billingCycle: "Bulanan" | "Tahunan" | "7 Hari" | string;
+  status:
+    | "Lunas"
+    | "Menunggu Bayar"
+    | "Kadaluarsa"
+    | "Menunggu ACC Demo"
+    | "Demo Ditolak"
+    | string;
   paymentMethod?: string;
   expiryDate: string;
   invoiceNumber: string;
   lastPaymentDate?: string;
   proportion: number;
+  hasUsedDemo?: boolean;
+  isPendingDemoApproval?: boolean;
+  demoRequestedAt?: string | null;
+  demoStoreEstimate?: string | null;
+  demoNotes?: string | null;
 }
 
 // Data Fallback Realistis untuk Anton Kurniawan (Super Admin)
@@ -125,37 +146,69 @@ export default function UserPackagePaymentDashboard() {
   });
 
   const [isLoadingDb, setIsLoadingDb] = useState(false);
+  const [processingDemoKey, setProcessingDemoKey] = useState<string | null>(null);
+  const [rejectTarget, setRejectTarget] = useState<UserSubscriptionItem | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
+  const [isRejectingDemo, setIsRejectingDemo] = useState(false);
+
+  const notifySidebarDemoCount = (count: number) => {
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("teknis-demo-updated", { detail: { pendingDemoCount: count } })
+      );
+    }
+  };
 
   // Fetch riil data dari PostgreSQL backend
   const fetchDbUsers = async () => {
     setIsLoadingDb(true);
     try {
-      const res = await apiFetch("/api/sparkpay/user-subscriptions");
+      const res = await apiFetch("/api/sparkpay/user-subscriptions", { cache: "no-store" });
       if (res.ok) {
         const json = await res.json();
         if (json.status === "success" && json.data) {
           if (json.data.payer) {
             setPayerInfo(json.data.payer);
           }
-          if (Array.isArray(json.data.users) && json.data.users.length > 0) {
-            const mappedUsers: UserSubscriptionItem[] = json.data.users.map((u: any) => ({
-              id: u.id,
-              superAdminId: u.superAdminId,
-              name: u.name || "Anton Kurniawan",
-              email: u.email || "admin@auditcorp.com",
-              role: u.role || "Super Admin",
-              phone: u.phone,
-              packageName: u.packageName,
-              nominal: u.nominal,
-              billingCycle: u.billingCycle || "Bulanan",
-              status: u.status,
-              paymentMethod: u.paymentMethod,
-              expiryDate: u.expiryDate,
-              invoiceNumber: u.invoiceNumber,
-              lastPaymentDate: u.lastPaymentDate,
-              proportion: u.proportion || 0,
+          if (Array.isArray(json.data.users)) {
+            const rawUsers = json.data.users as Array<Record<string, unknown>>;
+            const mappedUsers: UserSubscriptionItem[] = rawUsers.map((u) => ({
+              id: String(u.id || ""),
+              superAdminId: u.superAdminId ? String(u.superAdminId) : undefined,
+              name: String(u.name || "Anton Kurniawan"),
+              email: String(u.email || "admin@auditcorp.com"),
+              role: String(u.role || "Super Admin"),
+              company: u.company ? String(u.company) : undefined,
+              workspaceName: u.workspaceName ? String(u.workspaceName) : undefined,
+              phone: u.phone ? String(u.phone) : undefined,
+              packageName: String(u.packageName || "Standard Plan"),
+              nominal: Number(u.nominal || 0),
+              billingCycle: String(u.billingCycle || "Bulanan"),
+              status: String(u.status || "Menunggu Bayar"),
+              paymentMethod: u.paymentMethod ? String(u.paymentMethod) : undefined,
+              expiryDate: String(u.expiryDate || "-"),
+              invoiceNumber: String(u.invoiceNumber || "-"),
+              lastPaymentDate: u.lastPaymentDate ? String(u.lastPaymentDate) : undefined,
+              proportion: Number(u.proportion || 0),
+              hasUsedDemo: Boolean(u.hasUsedDemo),
+              isPendingDemoApproval: Boolean(
+                u.isPendingDemoApproval || u.status === "Menunggu ACC Demo"
+              ),
+              demoRequestedAt: u.demoRequestedAt ? String(u.demoRequestedAt) : null,
+              demoStoreEstimate: u.demoStoreEstimate ? String(u.demoStoreEstimate) : null,
+              demoNotes: u.demoNotes ? String(u.demoNotes) : null,
             }));
             setUsersList(mappedUsers);
+
+            const count =
+              typeof json.data.pendingDemoCount === "number"
+                ? json.data.pendingDemoCount
+                : new Set(
+                    mappedUsers
+                      .filter((u) => u.status === "Menunggu ACC Demo")
+                      .map((u) => u.superAdminId || u.email || u.id)
+                  ).size;
+            notifySidebarDemoCount(count);
           }
         }
       }
@@ -172,8 +225,24 @@ export default function UserPackagePaymentDashboard() {
 
   // Filter & Search State
   const [searchQuery, setSearchQuery] = useState("");
-  const [filterStatus, setFilterStatus] = useState<"Semua" | "Lunas" | "Menunggu Bayar" | "Kadaluarsa">("Semua");
-  const [filterPackage, setFilterPackage] = useState<"Semua" | "Starter" | "Pro" | "Enterprise">("Semua");
+  const [filterStatus, setFilterStatus] = useState<
+    | "Semua"
+    | "Menunggu ACC Demo"
+    | "Lunas"
+    | "Menunggu Bayar"
+    | "Kadaluarsa"
+    | "Demo Ditolak"
+  >("Semua");
+  const [filterPackage, setFilterPackage] = useState<
+    | "Semua"
+    | "Demo 7 Hari"
+    | "Free Tier"
+    | "Lite Plan"
+    | "Standard Plan"
+    | "Enterprise"
+    | "Starter"
+    | "Pro"
+  >("Semua");
 
   const isFiltered = Boolean(searchQuery.trim() || filterStatus !== "Semua" || filterPackage !== "Semua");
   const handleResetFilters = () => {
@@ -199,11 +268,27 @@ export default function UserPackagePaymentDashboard() {
     }).format(val);
   };
 
+  // Antrean pengajuan Demo 7 Hari (deduplikasi per akun Super Admin)
+  const pendingDemoQueue = useMemo(() => {
+    const map = new Map<string, UserSubscriptionItem>();
+    for (const item of usersList) {
+      if (item.status === "Menunggu ACC Demo") {
+        const key = item.superAdminId || item.email || item.id;
+        if (!map.has(key)) {
+          map.set(key, item);
+        }
+      }
+    }
+    return Array.from(map.values());
+  }, [usersList]);
+
   // Ringkasan Statistik Berbasis Data Tagihan
   const summaryStats = useMemo(() => {
     const totalCount = usersList.length;
     const lunasList = usersList.filter((u) => u.status === "Lunas");
-    const pendingList = usersList.filter((u) => u.status === "Menunggu Bayar");
+    const pendingList = usersList.filter(
+      (u) => u.status === "Menunggu Bayar" || u.status === "Menunggu ACC Demo"
+    );
 
     const totalNominal = usersList.reduce((acc, curr) => acc + curr.nominal, 0);
     const lunasNominal = lunasList.reduce((acc, curr) => acc + curr.nominal, 0);
@@ -214,12 +299,83 @@ export default function UserPackagePaymentDashboard() {
       totalCount,
       lunasCount: lunasList.length,
       pendingCount: pendingList.length,
+      pendingDemoCount: pendingDemoQueue.length,
       totalNominal,
       lunasNominal,
       pendingNominal,
       uniquePayers,
     };
-  }, [usersList]);
+  }, [usersList, pendingDemoQueue.length]);
+
+  const handleApproveDemo = async (user: UserSubscriptionItem) => {
+    const actionKey = user.superAdminId || user.email || user.id;
+    if (processingDemoKey) return;
+
+    setProcessingDemoKey(actionKey);
+    try {
+      const res = await apiFetch("/api/sparkpay/approve-demo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          superAdminId: user.superAdminId,
+          email: user.email,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json.status !== "success") {
+        throw new Error(json?.message || "Gagal menyetujui pengajuan Demo 7 Hari.");
+      }
+
+      toast.success(
+        json.message || `Demo 7 Hari untuk ${user.name} berhasil disetujui.`
+      );
+      await fetchDbUsers();
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof Error ? err.message : "Gagal memproses ACC Demo 7 Hari."
+      );
+    } finally {
+      setProcessingDemoKey(null);
+    }
+  };
+
+  const handleOpenRejectModal = (user: UserSubscriptionItem) => {
+    setRejectTarget(user);
+    setRejectReason("");
+  };
+
+  const handleConfirmRejectDemo = async () => {
+    if (!rejectTarget || isRejectingDemo) return;
+    setIsRejectingDemo(true);
+    try {
+      const res = await apiFetch("/api/sparkpay/reject-demo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          superAdminId: rejectTarget.superAdminId,
+          email: rejectTarget.email,
+          reason: rejectReason.trim(),
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json.status !== "success") {
+        throw new Error(json?.message || "Gagal menolak pengajuan Demo 7 Hari.");
+      }
+
+      toast.success(
+        json.message || `Pengajuan Demo 7 Hari untuk ${rejectTarget.name} ditolak.`
+      );
+      setRejectTarget(null);
+      setRejectReason("");
+      await fetchDbUsers();
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof Error ? err.message : "Gagal menolak pengajuan Demo 7 Hari."
+      );
+    } finally {
+      setIsRejectingDemo(false);
+    }
+  };
 
   // Filter Data Tagihan
   const filteredUsers = useMemo(() => {
@@ -447,6 +603,54 @@ export default function UserPackagePaymentDashboard() {
       </div>
 
       {/* ============================================================== */}
+      {/* 1B. BANNER ANTREAN PENGAJUAN DEMO 7 HARI (KHUSUS TEKNIS)       */}
+      {/* ============================================================== */}
+      {pendingDemoQueue.length > 0 && (
+        <div className="rounded-2xl border border-amber-300/80 bg-gradient-to-r from-amber-50 via-white to-sky-50/70 p-4 sm:p-5 shadow-xs space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-amber-100 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-4.5 h-4.5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-500 text-white">
+                    Antrean ACC Teknis
+                  </span>
+                  <span className="text-xs font-bold text-amber-900">
+                    {pendingDemoQueue.length} akun baru mengajukan Demo 7 Hari (Kuota 1/1)
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 mt-1">
+                  Tinjau catatan pengaju lalu klik <strong>ACC</strong> atau <strong>Tolak</strong>.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() =>
+                  setFilterStatus(
+                    filterStatus === "Menunggu ACC Demo" ? "Semua" : "Menunggu ACC Demo"
+                  )
+                }
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                  filterStatus === "Menunggu ACC Demo"
+                    ? "bg-[#193f53] text-white border-[#193f53]"
+                    : "bg-white hover:bg-amber-50 text-amber-900 border-amber-300"
+                }`}
+              >
+                {filterStatus === "Menunggu ACC Demo"
+                  ? "Tampilkan Semua Status"
+                  : `Filter Menunggu ACC Demo (${pendingDemoQueue.length})`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
       {/* 2. TABEL REKAP PEMBAYARAN UTAMA (BERSIH, RAPI, NYAMAN DILIHAT) */}
       {/* ============================================================== */}
       <div className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-5">
@@ -493,27 +697,76 @@ export default function UserPackagePaymentDashboard() {
             <select
               aria-label="Filter Berdasarkan Status Pembayaran"
               value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value as any)}
+              onChange={(e) =>
+                setFilterStatus(
+                  e.target.value as
+                    | "Semua"
+                    | "Menunggu ACC Demo"
+                    | "Lunas"
+                    | "Menunggu Bayar"
+                    | "Kadaluarsa"
+                    | "Demo Ditolak"
+                )
+              }
               className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer"
             >
               <option value="Semua">Semua Status</option>
+              <option value="Menunggu ACC Demo">
+                Menunggu ACC Demo ({pendingDemoQueue.length})
+              </option>
               <option value="Lunas">Lunas</option>
               <option value="Menunggu Bayar">Menunggu Bayar</option>
               <option value="Kadaluarsa">Kadaluarsa</option>
+              <option value="Demo Ditolak">Demo Ditolak</option>
             </select>
 
             {/* Filter Paket */}
             <select
               aria-label="Filter Berdasarkan Paket Langganan"
               value={filterPackage}
-              onChange={(e) => setFilterPackage(e.target.value as any)}
+              onChange={(e) =>
+                setFilterPackage(
+                  e.target.value as
+                    | "Semua"
+                    | "Demo 7 Hari"
+                    | "Free Tier"
+                    | "Lite Plan"
+                    | "Standard Plan"
+                    | "Enterprise"
+                    | "Starter"
+                    | "Pro"
+                )
+              }
               className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer"
             >
               <option value="Semua">Semua Paket</option>
+              <option value="Demo 7 Hari">Demo 7 Hari</option>
+              <option value="Free Tier">Free Tier</option>
+              <option value="Lite Plan">Lite Plan</option>
+              <option value="Standard Plan">Standard Plan</option>
+              <option value="Enterprise">Enterprise</option>
               <option value="Starter">Starter</option>
               <option value="Pro">Pro</option>
-              <option value="Enterprise">Enterprise</option>
             </select>
+
+            {pendingDemoQueue.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setFilterStatus(
+                    filterStatus === "Menunggu ACC Demo" ? "Semua" : "Menunggu ACC Demo"
+                  )
+                }
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                  filterStatus === "Menunggu ACC Demo"
+                    ? "bg-amber-500 text-white border-amber-500 shadow-xs"
+                    : "bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100"
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5" />
+                <span>Menunggu ACC Demo ({pendingDemoQueue.length})</span>
+              </button>
+            )}
           </div>
 
           <div className="flex items-center gap-2">
@@ -588,6 +841,20 @@ export default function UserPackagePaymentDashboard() {
                           <div className="text-[11px] text-slate-400">
                             {user.email || payerInfo.email}
                           </div>
+                          {(user.demoStoreEstimate || user.demoNotes) && (
+                            <div className="mt-1 space-y-0.5 text-[10px]">
+                              {user.demoStoreEstimate && (
+                                <span className="inline-block px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200/80 font-semibold mr-1">
+                                  Estimasi: {user.demoStoreEstimate}
+                                </span>
+                              )}
+                              {user.demoNotes && (
+                                <p className="text-slate-500 max-w-[230px] line-clamp-2" title={user.demoNotes}>
+                                  Catatan: {user.demoNotes}
+                                </p>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </div>
                     </td>
@@ -605,8 +872,12 @@ export default function UserPackagePaymentDashboard() {
                         className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl font-extrabold text-[10px] uppercase tracking-wider ${
                           user.packageName === "Enterprise"
                             ? "bg-purple-100 text-purple-700 border border-purple-200"
-                            : user.packageName === "Pro"
+                            : user.packageName === "Standard Plan" || user.packageName === "Pro"
                             ? "bg-indigo-100 text-indigo-700 border border-indigo-200"
+                            : user.packageName === "Demo 7 Hari"
+                            ? "bg-amber-100 text-amber-800 border border-amber-200"
+                            : user.packageName === "Free Tier"
+                            ? "bg-teal-100 text-teal-800 border border-teal-200"
                             : "bg-sky-100 text-sky-700 border border-sky-200"
                         }`}
                       >
@@ -645,6 +916,18 @@ export default function UserPackagePaymentDashboard() {
                           Lunas
                         </span>
                       )}
+                      {user.status === "Menunggu ACC Demo" && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-300 font-bold text-[11px]">
+                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                          Menunggu ACC Demo
+                        </span>
+                      )}
+                      {user.status === "Demo Ditolak" && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-bold text-[11px]">
+                          <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                          Demo Ditolak
+                        </span>
+                      )}
                       {user.status === "Menunggu Bayar" && (
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-bold text-[11px]">
                           <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
@@ -664,14 +947,50 @@ export default function UserPackagePaymentDashboard() {
                       <div className="font-semibold text-slate-800">{user.expiryDate}</div>
                       {user.lastPaymentDate && (
                         <div className="text-[10px] text-slate-400 mt-0.5">
-                          Bayar: {user.lastPaymentDate}
+                          {user.status === "Menunggu ACC Demo" ? "Diajukan: " : "Bayar: "}
+                          {user.lastPaymentDate}
                         </div>
                       )}
                     </td>
 
-                    {/* Kolom 8: Aksi SparkPay */}
+                    {/* Kolom 8: Aksi SparkPay & Demo */}
                     <td className="py-3 px-4 text-center">
-                      {user.status === "Menunggu Bayar" || user.status === "Kadaluarsa" ? (
+                      {user.status === "Menunggu ACC Demo" ? (
+                        <div className="inline-flex flex-nowrap items-center justify-center gap-1.5 whitespace-nowrap">
+                          <button
+                            type="button"
+                            disabled={
+                              processingDemoKey === (user.superAdminId || user.email || user.id)
+                            }
+                            onClick={() => handleApproveDemo(user)}
+                            title="Setujui Demo 7 Hari"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shadow-xs transition-all cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                          >
+                            {processingDemoKey ===
+                            (user.superAdminId || user.email || user.id) ? (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : (
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                            )}
+                            <span>ACC</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={Boolean(processingDemoKey)}
+                            onClick={() => handleOpenRejectModal(user)}
+                            title="Tolak pengajuan demo"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 font-bold text-[11px] transition-all cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                          >
+                            <XCircle className="w-3.5 h-3.5" />
+                            <span>Tolak</span>
+                          </button>
+                        </div>
+                      ) : user.status === "Demo Ditolak" ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold">
+                          <XCircle className="w-3.5 h-3.5" />
+                          <span>Demo Ditolak</span>
+                        </span>
+                      ) : user.status === "Menunggu Bayar" || user.status === "Kadaluarsa" ? (
                         <button
                           type="button"
                           onClick={() => handleInitiatePayment(user)}
@@ -810,6 +1129,83 @@ export default function UserPackagePaymentDashboard() {
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Unduh Bukti PDF</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* 5. MODAL TOLAK PENGAJUAN DEMO 7 HARI                           */}
+      {/* ============================================================== */}
+      {rejectTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center">
+                  <XCircle className="w-4.5 h-4.5" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-sm text-slate-900">
+                    Tolak Pengajuan Demo 7 Hari
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    {rejectTarget.name} ({rejectTarget.email})
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={isRejectingDemo}
+                onClick={() => setRejectTarget(null)}
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center cursor-pointer disabled:opacity-50"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2 text-xs">
+              <p className="text-slate-600 leading-relaxed">
+                Akun yang ditolak tidak dapat mengajukan Demo 7 Hari lagi dan akan diminta
+                memilih paket berbayar untuk mengaktifkan workspace.
+              </p>
+              <div>
+                <label
+                  htmlFor="rejectDemoReason"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
+                  Alasan Penolakan <span className="text-slate-400 font-normal">(Opsional)</span>
+                </label>
+                <textarea
+                  id="rejectDemoReason"
+                  rows={3}
+                  maxLength={300}
+                  value={rejectReason}
+                  onChange={(e) => setRejectReason(e.target.value)}
+                  placeholder="Contoh: Nomor kontak terindikasi duplikat atau tidak memenuhi ketentuan uji coba."
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs text-slate-800 placeholder:text-slate-400 outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-500/15 resize-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                disabled={isRejectingDemo}
+                onClick={() => setRejectTarget(null)}
+                className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs cursor-pointer disabled:opacity-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={isRejectingDemo}
+                onClick={handleConfirmRejectDemo}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-xs cursor-pointer disabled:opacity-60"
+              >
+                {isRejectingDemo && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>Konfirmasi Tolak</span>
               </button>
             </div>
           </div>

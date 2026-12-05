@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import Header from "@/components/layout/Header";
 import {
@@ -11,23 +12,24 @@ import {
   Search,
   Filter,
   Plus,
-  ChevronLeft,
-  ChevronRight,
   TrendingUp,
-  Loader2,
   Building2,
+  AlertTriangle,
+  UserPlus,
 } from "lucide-react";
 import { TokoService } from "@/services/toko.service";
 import { WorkspaceService } from "@/services/workspace.service";
+import { AdminService } from "@/services/admin.service";
 import { StoreItem, StoreStats } from "@/types/toko";
 import { Workspace } from "@/types/workspace";
-import { AuthService } from "@/lib/auth";
+import { AuthService, TenantQuotaSnapshot } from "@/lib/auth";
 import { toast } from "sonner";
 import ActionButtons from "@/components/ui/ActionButtons";
 import SmartAuditPagination from "@/components/ui/SmartAuditPagination";
 import TableSkeleton from "@/components/ui/TableSkeleton";
 import EmptyStateTable from "@/components/ui/EmptyStateTable";
 import DecryptedImage from "@/components/DecryptedImage";
+import Modal from "@/components/ui/Modal";
 
 const CreateStoreModal = dynamic(() => import("./components/CreateStoreModal"), { ssr: false });
 const EditStoreModal = dynamic(() => import("./components/EditStoreModal"), { ssr: false });
@@ -36,12 +38,14 @@ const SoftDeleteModal = dynamic(() => import("./components/SoftDeleteModal"), { 
 const RestoreStoreModal = dynamic(() => import("./components/RestoreStoreModal"), { ssr: false });
 
 export default function TokoPage() {
+  const router = useRouter();
   const [stores, setStores] = useState<StoreItem[]>([]);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string>("");
   const [currentWorkspaceName, setCurrentWorkspaceName] = useState<string>("Workspace");
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isSuperAdmin, setIsSuperAdmin] = useState<boolean>(false);
+  const [quota, setQuota] = useState<TenantQuotaSnapshot | null>(null);
 
   const [stats, setStats] = useState<StoreStats>({
     total: 0,
@@ -52,6 +56,7 @@ export default function TokoPage() {
 
   // Modal States
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [adminRequiredAlertMessage, setAdminRequiredAlertMessage] = useState<string | null>(null);
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [storeToEdit, setStoreToEdit] = useState<StoreItem | null>(null);
@@ -87,9 +92,13 @@ export default function TokoPage() {
   const refreshData = async (customWsId?: string) => {
     const wsId = customWsId !== undefined ? customWsId : selectedWorkspaceId;
     try {
-      const list = await TokoService.fetchAll(wsId);
+      const [list, quotaSnapshot] = await Promise.all([
+        TokoService.fetchAll(wsId, true),
+        WorkspaceService.fetchQuota(wsId || undefined, true),
+      ]);
       setStores(list);
       setStats(TokoService.getStats(list));
+      if (quotaSnapshot) setQuota(quotaSnapshot);
     } catch (err) {
       console.error("Gagal merefresh toko:", err);
     }
@@ -134,9 +143,13 @@ export default function TokoPage() {
       setCurrentWorkspaceName(targetWsName);
 
       try {
-        const storeList = await TokoService.fetchAll(targetWsId);
+        const [storeList, quotaSnapshot] = await Promise.all([
+          TokoService.fetchAll(targetWsId),
+          WorkspaceService.fetchQuota(targetWsId || undefined, true),
+        ]);
         setStores(storeList);
         setStats(TokoService.getStats(storeList));
+        if (quotaSnapshot) setQuota(quotaSnapshot);
       } catch (err) {
         console.error("Gagal memuat toko:", err);
       } finally {
@@ -163,9 +176,13 @@ export default function TokoPage() {
     setIsLoading(true);
     setCurrentPage(1);
     try {
-      const list = await TokoService.fetchAll(newWsId);
+      const [list, quotaSnapshot] = await Promise.all([
+        TokoService.fetchAll(newWsId),
+        WorkspaceService.fetchQuota(newWsId || undefined, true),
+      ]);
       setStores(list);
       setStats(TokoService.getStats(list));
+      if (quotaSnapshot) setQuota(quotaSnapshot);
       toast.info(`Menampilkan toko untuk workspace "${chosen?.companyName || chosen?.name}"`);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Gagal memuat data toko";
@@ -192,8 +209,22 @@ export default function TokoPage() {
       setIsCreateModalOpen(false);
       refreshData().catch(console.warn);
     } catch (err: unknown) {
+      const code = (err as { code?: string })?.code;
       const msg = err instanceof Error ? err.message : "Gagal menambahkan toko ke server";
-      toast.error(msg);
+      if (isSuperAdmin && (code === "PLAN_LIMIT_EXCEEDED" || code === "PLAN_OVER_QUOTA" || code === "SUBSCRIPTION_EXPIRED")) {
+        toast.error(msg, {
+          action: {
+            label: "Upgrade Paket",
+            onClick: goToLandingPricing,
+          },
+        });
+      } else if (code === "ADMIN_REQUIRED_FOR_STORE") {
+        setIsCreateModalOpen(false);
+        setAdminRequiredAlertMessage(msg);
+      } else {
+        toast.error(msg);
+      }
+      refreshData().catch(console.warn);
     }
   };
 
@@ -254,8 +285,21 @@ export default function TokoPage() {
       setStoreToRestore(null);
       refreshData().catch(console.warn);
     } catch (err: unknown) {
+      const code = (err as { code?: string })?.code;
       const msg = err instanceof Error ? err.message : "Gagal mengaktifkan toko";
-      toast.error(msg);
+      if (isSuperAdmin && (code === "PLAN_LIMIT_EXCEEDED" || code === "PLAN_OVER_QUOTA" || code === "SUBSCRIPTION_EXPIRED")) {
+        toast.error(msg, {
+          action: {
+            label: "Upgrade Paket",
+            onClick: goToLandingPricing,
+          },
+        });
+      } else if (code === "ADMIN_REQUIRED_FOR_STORE") {
+        setIsCreateModalOpen(false);
+        setAdminRequiredAlertMessage(msg);
+      } else {
+        toast.error(msg);
+      }
     } finally {
       setIsSubmittingModal(false);
     }
@@ -286,6 +330,39 @@ export default function TokoPage() {
 
   const startIndex = filteredStores.length > 0 ? (currentPage - 1) * itemsPerPage + 1 : 0;
   const endIndex = Math.min(currentPage * itemsPerPage, filteredStores.length);
+
+  const isStoreQuotaReached = Boolean(quota && !quota.unlimited && quota.isStoreLimitReached);
+
+  const goToLandingPricing = () => {
+    try {
+      localStorage.setItem("checkout_return_url", "/toko");
+    } catch {}
+    router.push("/#pricing");
+  };
+
+  const handleAddStore = async () => {
+    if (isStoreQuotaReached) return;
+    if (isSuperAdmin && selectedWorkspaceId) {
+      try {
+        const adminList = await AdminService.fetchAll();
+        const hasActiveAdminInWs = adminList.some(
+          (a) =>
+            a.workspaceId === selectedWorkspaceId &&
+            a.role !== "Super Admin" &&
+            a.status === "Aktif"
+        );
+        if (!hasActiveAdminInWs) {
+          setAdminRequiredAlertMessage(
+            `Admin untuk workspace "${currentWorkspaceName}" belum tersedia. Silakan tambahkan Admin terlebih dahulu di menu Kelola Admin sebelum membuat toko.`
+          );
+          return;
+        }
+      } catch {
+        // Fallback ke validasi backend saat submit
+      }
+    }
+    setIsCreateModalOpen(true);
+  };
 
   return (
     <DashboardLayout>
@@ -320,6 +397,40 @@ export default function TokoPage() {
           ) : undefined
         }
       />
+
+      {/* Peringatan Over-Quota Paket (hanya muncul jika melebihi kuota) */}
+      {quota && !quota.unlimited && quota.isOverQuota && (
+        <div className="mb-5 rounded-2xl border border-rose-300 bg-rose-50/90 text-rose-950 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+          <div className="flex items-start gap-3">
+            <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 bg-rose-100 text-rose-600">
+              <AlertTriangle className="w-4 h-4" />
+            </div>
+            <div className="text-xs leading-relaxed">
+              <div className="font-extrabold flex flex-wrap items-center gap-2">
+                <span>{`Over-Quota Paket ${quota.planName}`}</span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/85 border border-slate-200/80 text-slate-700">
+                  {quota.activeStores}/{quota.maxStores ?? "-"} Toko Aktif (Semua Workspace)
+                </span>
+              </div>
+              <p className="text-xs opacity-85 mt-0.5">
+                {isSuperAdmin
+                  ? "Total cabang aktif melebihi batas paket saat ini. Pembuatan jadwal & toko baru ditangguhkan hingga Anda upgrade paket atau menonaktifkan kelebihan toko."
+                  : "Total toko aktif melebihi batas paket perusahaan. Pembuatan jadwal & cabang baru dibatasi sementara — nonaktifkan cabang berlebih atau hubungi Super Admin untuk upgrade."}
+              </p>
+            </div>
+          </div>
+
+          {isSuperAdmin && (
+            <button
+              type="button"
+              onClick={goToLandingPricing}
+              className="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 cursor-pointer transition-colors bg-rose-600 hover:bg-rose-700 text-white"
+            >
+              Upgrade Paket
+            </button>
+          )}
+        </div>
+      )}
 
       {/* 3 Metric Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4 mb-5 sm:mb-6">
@@ -469,14 +580,39 @@ export default function TokoPage() {
               )}
             </div>
 
-            {/* Tambah Toko Button (Opens Modal) */}
+            {/* Tambah Toko Button */}
             <button
               type="button"
-              onClick={() => setIsCreateModalOpen(true)}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-[#193f53] hover:bg-[#123040] text-white rounded-lg text-xs font-semibold transition-all shadow-2xs cursor-pointer shrink-0"
+              onClick={handleAddStore}
+              disabled={isStoreQuotaReached}
+              title={
+                quota && !quota.unlimited && quota.maxStores !== null
+                  ? isStoreQuotaReached
+                    ? `Kuota toko paket ${quota.planName} penuh (${quota.activeStores}/${quota.maxStores} aktif di seluruh workspace)`
+                    : `Total terpakai ${quota.activeStores}/${quota.maxStores} toko aktif di semua workspace (${quota.planName})`
+                  : isStoreQuotaReached
+                  ? "Kuota toko aktif sudah penuh"
+                  : undefined
+              }
+              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all shadow-2xs shrink-0 ${
+                isStoreQuotaReached
+                  ? "bg-slate-200 text-slate-500 cursor-not-allowed"
+                  : "bg-[#193f53] hover:bg-[#123040] text-white cursor-pointer"
+              }`}
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Tambah Toko</span>
+              {quota && !quota.unlimited && quota.maxStores !== null && (
+                <span
+                  className={`ml-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold leading-none tabular-nums ${
+                    isStoreQuotaReached
+                      ? "bg-slate-300/80 text-slate-600"
+                      : "bg-white/15 text-white/95"
+                  }`}
+                >
+                  {quota.activeStores}/{quota.maxStores}
+                </span>
+              )}
             </button>
           </div>
         </div>
@@ -509,7 +645,7 @@ export default function TokoPage() {
                   }
                   isFiltered={isFiltered}
                   onResetFilters={isFiltered ? handleResetFilters : undefined}
-                  onAction={() => setIsCreateModalOpen(true)}
+                  onAction={isStoreQuotaReached ? undefined : handleAddStore}
                   actionLabel="Tambah Toko Baru"
                 />
               ) : (
@@ -647,6 +783,43 @@ export default function TokoPage() {
           itemName="toko"
         />
       </div>
+
+      {/* Alert Card: Admin Workspace Belum Tersedia */}
+      <Modal
+        isOpen={Boolean(adminRequiredAlertMessage)}
+        onClose={() => setAdminRequiredAlertMessage(null)}
+        title="Admin Belum Tersedia"
+        subtitle={`Workspace "${currentWorkspaceName}"`}
+        icon={<AlertTriangle className="w-5 h-5 text-amber-600" />}
+        maxWidth="max-w-md"
+      >
+        <div className="space-y-4">
+          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            {adminRequiredAlertMessage}
+          </p>
+
+          <div className="pt-3 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setAdminRequiredAlertMessage(null)}
+              className="px-4 py-2 bg-white border border-slate-200 text-slate-700 font-semibold text-xs rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
+            >
+              Tutup
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAdminRequiredAlertMessage(null);
+                router.push("/kelola-admin");
+              }}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#193f53] hover:bg-[#123040] text-white font-semibold text-xs rounded-lg transition-colors shadow-2xs cursor-pointer"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>Ke Menu Kelola Admin</span>
+            </button>
+          </div>
+        </div>
+      </Modal>
 
       {/* Create Store Modal */}
       <CreateStoreModal

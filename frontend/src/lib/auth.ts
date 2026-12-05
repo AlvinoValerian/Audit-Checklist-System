@@ -1,3 +1,24 @@
+export interface TenantQuotaSnapshot {
+  planKey: "free" | "lite" | "standard" | "enterprise" | "internal" | string;
+  planName: string;
+  paymentStatus?: string;
+  isPaid?: boolean;
+  isExpired?: boolean;
+  isDemo?: boolean;
+  isFreeTier?: boolean;
+  unlimited: boolean;
+  aiEnabled?: boolean;
+  activeWorkspaces: number;
+  totalWorkspaces: number;
+  maxWorkspaces: number | null;
+  activeStores: number;
+  totalStores: number;
+  maxStores: number | null;
+  isWorkspaceLimitReached: boolean;
+  isStoreLimitReached: boolean;
+  isOverQuota: boolean;
+}
+
 export interface AuthUser {
   id: string;
   rawId?: string;
@@ -18,7 +39,14 @@ export interface AuthUser {
   profilePicture?: string | null;
   token?: string;
   requiresPayment?: boolean;
-  paymentStatus?: "Lunas" | "Menunggu Bayar" | "Kadaluarsa" | "Tidak Perlu Bayar" | string;
+  paymentStatus?:
+    | "Lunas"
+    | "Menunggu Bayar"
+    | "Menunggu ACC Demo"
+    | "Demo Ditolak"
+    | "Kadaluarsa"
+    | "Tidak Perlu Bayar"
+    | string;
   paymentPackage?: string;
   payment_status?: string;
   payment_package?: string;
@@ -27,7 +55,17 @@ export interface AuthUser {
   expiryDate?: string | null;
   billingCycle?: string;
   isFreeTier?: boolean;
+  isDemo?: boolean;
+  hasUsedDemo?: boolean;
+  isPendingDemoApproval?: boolean;
+  isDemoRejected?: boolean;
   canClaimFreeTier?: boolean;
+  canRequestDemo?: boolean;
+  demoEligibleReason?: string | null;
+  demoRequestedAt?: string | null;
+  demoStoreEstimate?: string | null;
+  demoNotes?: string | null;
+  quota?: TenantQuotaSnapshot | null;
 }
 
 export interface ActiveWorkspace {

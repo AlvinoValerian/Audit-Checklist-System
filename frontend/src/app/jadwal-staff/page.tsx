@@ -93,6 +93,12 @@ interface StaffScheduleData {
     expired?: number;
     late?: number;
   };
+  subscriptionLock?: {
+    blocked: boolean;
+    code: string;
+    paymentStatus?: string;
+    message: string;
+  } | null;
   schedules: StaffScheduleItem[];
 }
 
@@ -139,6 +145,7 @@ function JadwalStaffContent() {
       percentage: 0,
       label: "Memuat tugas...",
     },
+    subscriptionLock: null,
     schedules: [],
   });
 
@@ -180,6 +187,10 @@ function JadwalStaffContent() {
   const [isModalAnimating, setIsModalAnimating] = useState<boolean>(false);
 
   const handleOpenStartModal = (item: StaffScheduleItem) => {
+    if (scheduleData.subscriptionLock?.blocked) {
+      toast.error(scheduleData.subscriptionLock.message);
+      return;
+    }
     if (item.isCompleted || item.status === "Selesai") {
       toast.info("Jadwal audit ini sudah selesai dikerjakan.");
       return;
@@ -189,7 +200,7 @@ function JadwalStaffContent() {
       return;
     }
     if (item.isLocked || item.status === "Terkunci") {
-      toast.info(item.unlockText || "Jadwal audit belum memasuki jam pengerjaan.");
+      toast.info(item.infoNote || item.unlockText || "Jadwal audit belum memasuki jam pengerjaan.");
       return;
     }
     if (item.status === "Kedaluwarsa" || item.status === "Tidak Dikerjakan" || item.isExpired || item.canStart === false) {
@@ -311,6 +322,9 @@ function JadwalStaffContent() {
               percentage: totCount > 0 ? Math.round((compCount / totCount) * 100) : 0,
               label: json.data.progress?.label || `${compCount} dari ${totCount} Tugas Selesai`,
             },
+            subscriptionLock: json.data.subscriptionLock?.blocked
+              ? json.data.subscriptionLock
+              : null,
             schedules: mappedSchedules,
           });
 
@@ -717,6 +731,30 @@ function JadwalStaffContent() {
             </div>
           </div>
 
+          {/* Banner Kunci Langganan Perusahaan (Expired / Belum Aktif) */}
+          {scheduleData.subscriptionLock?.blocked && (
+            <div
+              role="alert"
+              className="rounded-2xl border border-rose-200 bg-rose-50/95 p-3.5 shadow-xs text-rose-950"
+            >
+              <div className="flex items-start gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                  <Lock className="w-4 h-4" />
+                </div>
+                <div className="min-w-0 flex-1 text-xs leading-relaxed">
+                  <p className="font-bold text-rose-900">
+                    {scheduleData.subscriptionLock.code === "SUBSCRIPTION_EXPIRED"
+                      ? "Langganan Perusahaan Berakhir"
+                      : "Pengerjaan Audit Dikunci Sementara"}
+                  </p>
+                  <p className="text-[11px] text-rose-800 mt-0.5">
+                    {scheduleData.subscriptionLock.message}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* 5. Section Header: "Jadwal Hari Ini" */}
           <div className="flex items-center justify-between pt-1">
             <div>
@@ -1042,7 +1080,7 @@ function JadwalStaffContent() {
                       </div>
                       <div className="px-2.5 py-0.5 bg-slate-100 text-slate-600 text-[11px] font-semibold rounded-full flex items-center gap-1">
                         <Lock className="w-3 h-3 text-slate-500" />
-                        <span>Terkunci</span>
+                        <span>{item.statusBadge || "Terkunci"}</span>
                       </div>
                     </div>
 

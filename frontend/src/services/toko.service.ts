@@ -199,7 +199,9 @@ export const TokoService = {
 
     const json = await res.json().catch(() => ({}));
     if (!res.ok || json.status !== "success") {
-      throw new Error(json.message || `Gagal menambahkan toko ke database (HTTP ${res.status})`);
+      const err = new Error(json.message || `Gagal menambahkan toko ke database (HTTP ${res.status})`) as Error & { code?: string };
+      if (json?.code) err.code = String(json.code);
+      throw err;
     }
 
     const createdStore: StoreItem = json.data;
@@ -236,7 +238,9 @@ export const TokoService = {
 
     const json = await res.json().catch(() => ({}));
     if (!res.ok || json.status !== "success") {
-      throw new Error(json.message || `Gagal memperbarui data toko di database (HTTP ${res.status})`);
+      const err = new Error(json.message || `Gagal memperbarui data toko di database (HTTP ${res.status})`) as Error & { code?: string };
+      if (json?.code) err.code = String(json.code);
+      throw err;
     }
 
     const updatedStore: StoreItem = json.data;

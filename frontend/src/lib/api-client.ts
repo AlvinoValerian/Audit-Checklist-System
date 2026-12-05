@@ -57,8 +57,35 @@ export function triggerForcedLogout(
   }
 }
 
+export const SUBSCRIPTION_RESTRICTION_EVENT = "subscription-restriction";
+
+export const SUBSCRIPTION_RESTRICTION_CODES = [
+  "SUBSCRIPTION_EXPIRED",
+  "SUBSCRIPTION_INACTIVE",
+  "DEMO_PENDING_APPROVAL",
+  "DEMO_REJECTED",
+  "PLAN_OVER_QUOTA",
+  "PLAN_LIMIT_EXCEEDED",
+] as const;
+
+export type SubscriptionRestrictionCode = (typeof SUBSCRIPTION_RESTRICTION_CODES)[number];
+
+export interface SubscriptionRestrictionDetail {
+  code: SubscriptionRestrictionCode | string;
+  message: string;
+  paymentStatus?: string;
+  currentPlan?: string;
+  resource?: string;
+  usage?: {
+    activeWorkspaces: number;
+    maxWorkspaces: number | null;
+    activeStores: number;
+    maxStores: number | null;
+  };
+}
+
 /**
- * Memeriksa HTTP 401 dan HTTP 403 (khusus ACCOUNT_INACTIVE).
+ * Memeriksa HTTP 401 dan HTTP 403 (ACCOUNT_INACTIVE serta batasan langganan/kuota).
  * Mengembalikan `true` jika terjadi pemutusan sesi paksa.
  */
 export async function handleUnauthorizedResponse(
@@ -85,6 +112,26 @@ export async function handleUnauthorizedResponse(
         body?.message || "Akun Anda berstatus Nonaktif atau telah dinonaktifkan."
       );
       return true;
+    }
+
+    if (
+      body?.code &&
+      (SUBSCRIPTION_RESTRICTION_CODES as readonly string[]).includes(String(body.code))
+    ) {
+      window.dispatchEvent(
+        new CustomEvent<SubscriptionRestrictionDetail>(SUBSCRIPTION_RESTRICTION_EVENT, {
+          detail: {
+            code: String(body.code),
+            message:
+              body?.message ||
+              "Akses fitur dibatasi oleh status langganan atau kuota paket Anda.",
+            paymentStatus: body?.paymentStatus,
+            currentPlan: body?.currentPlan,
+            resource: body?.resource,
+            usage: body?.usage,
+          },
+        })
+      );
     }
   }
 

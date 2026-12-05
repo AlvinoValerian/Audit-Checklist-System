@@ -280,4 +280,60 @@ export const ApiAuthService = {
 
     return inFlightGetMePromise;
   },
+
+  /**
+   * Mengajukan Demo 7 Hari oleh Super Admin baru pasca registrasi.
+   */
+  async requestDemo(payload: {
+    storeEstimate?: string;
+    notes?: string;
+  }): Promise<{
+    paymentStatus: string;
+    paymentPackage: string;
+    canRequestDemo: boolean;
+    isPendingDemoApproval: boolean;
+    demoStoreEstimate?: string | null;
+    demoNotes?: string | null;
+    message?: string;
+  }> {
+    let res: Response;
+    try {
+      res = await apiFetch(`${BACKEND_URL}/api/sparkpay/request-demo`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          storeEstimate: payload.storeEstimate || "",
+          notes: payload.notes || "",
+        }),
+      });
+    } catch {
+      throw new Error("Tidak dapat terhubung ke server backend saat mengirim pengajuan demo.");
+    }
+
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || json.status !== "success") {
+      throw new Error(json.message || `Gagal mengajukan Demo 7 Hari (HTTP ${res.status})`);
+    }
+
+    const prevUser = LocalAuthService.getCurrentUser();
+    if (prevUser) {
+      LocalAuthService.setCurrentUser({
+        ...prevUser,
+        paymentStatus: json.data?.paymentStatus || "Menunggu ACC Demo",
+        paymentPackage: json.data?.paymentPackage || "Demo 7 Hari",
+        isPaid: false,
+        canRequestDemo: false,
+        isPendingDemoApproval: true,
+        isDemoRejected: false,
+        demoRequestedAt: new Date().toISOString(),
+        demoStoreEstimate: json.data?.demoStoreEstimate ?? payload.storeEstimate ?? null,
+        demoNotes: json.data?.demoNotes ?? payload.notes ?? null,
+      });
+    }
+
+    return {
+      ...json.data,
+      message: json.message,
+    };
+  },
 };

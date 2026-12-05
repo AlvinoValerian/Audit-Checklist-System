@@ -158,7 +158,7 @@ export default function CreateAdminModal({
       icon={<UserPlus className="w-5 h-5 text-sky-600" />}
       maxWidth="max-w-xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
         {/* Nama Lengkap */}
         <div>
           <label className="block text-xs font-semibold text-slate-800 mb-1.5">
@@ -166,6 +166,8 @@ export default function CreateAdminModal({
           </label>
           <input
             type="text"
+            name="admin-full-name"
+            autoComplete="off"
             required
             disabled={isSubmitting}
             placeholder="Masukkan nama lengkap admin"
@@ -184,6 +186,8 @@ export default function CreateAdminModal({
           </label>
           <input
             type="email"
+            name="admin-new-email"
+            autoComplete="off"
             required
             disabled={isSubmitting}
             placeholder="contoh@perusahaan.com"
@@ -204,6 +208,8 @@ export default function CreateAdminModal({
             <div className="relative">
               <input
                 type={showPassword ? "text" : "password"}
+                name="admin-new-password"
+                autoComplete="new-password"
                 required
                 disabled={isSubmitting}
                 placeholder="Minimal 8 karakter"
@@ -234,6 +240,8 @@ export default function CreateAdminModal({
             <div className="relative">
               <input
                 type={showConfirmPassword ? "text" : "password"}
+                name="admin-confirm-password"
+                autoComplete="new-password"
                 required
                 disabled={isSubmitting}
                 placeholder="Ulangi password"

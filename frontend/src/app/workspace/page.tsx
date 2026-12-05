@@ -12,7 +12,7 @@ import DeleteWorkspaceModal from "./components/DeleteWorkspaceModal";
 import Modal from "@/components/ui/Modal";
 import { WorkspaceService } from "@/services/workspace.service";
 import { Workspace, WorkspaceStatsData } from "@/types/workspace";
-import { AuthService } from "@/lib/auth";
+import { AuthService, TenantQuotaSnapshot } from "@/lib/auth";
 import { buildCheckoutUrl } from "@/lib/subscription";
 import {
   Pencil,
@@ -36,6 +36,7 @@ import { toast } from "sonner";
 export default function WorkspacePage() {
   const router = useRouter();
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [quota, setQuota] = useState<TenantQuotaSnapshot | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [stats, setStats] = useState<WorkspaceStatsData>({
     totalWorkspaces: 0,
@@ -130,9 +131,13 @@ export default function WorkspacePage() {
       setIsLoading(true);
     }
     try {
-      const list = await WorkspaceService.fetchAll();
+      const [list, quotaSnapshot] = await Promise.all([
+        WorkspaceService.fetchAll(!isSilent),
+        WorkspaceService.fetchQuota(undefined, !isSilent),
+      ]);
       setWorkspaces(list);
       setStats(WorkspaceService.getStats(list));
+      if (quotaSnapshot) setQuota(quotaSnapshot);
     } catch (err: unknown) {
       const errorMessage =
         err instanceof Error
@@ -158,7 +163,26 @@ export default function WorkspacePage() {
     return () => clearInterval(interval);
   }, [isCreateModalOpen, isEditModalOpen, isDeleteModalOpen, selectedDetailWorkspace]);
 
+  const handleUpgradeNavigation = () => {
+    try {
+      localStorage.setItem("checkout_return_url", "/workspace");
+    } catch {}
+    router.push("/#pricing");
+  };
+
   const handleOpenCreateModal = () => {
+    if (quota && !quota.unlimited && quota.isWorkspaceLimitReached) {
+      toast.warning(
+        `Kuota workspace paket ${quota.planName} sudah penuh (${quota.activeWorkspaces}/${quota.maxWorkspaces} aktif). Silakan upgrade paket atau nonaktifkan workspace lain.`,
+        {
+          action: {
+            label: "Upgrade Paket",
+            onClick: handleUpgradeNavigation,
+          },
+        }
+      );
+      return;
+    }
     setIsCreateModalOpen(true);
   };
 
@@ -219,8 +243,19 @@ export default function WorkspacePage() {
       setIsCreateModalOpen(false);
       await refreshData();
     } catch (err: unknown) {
+      const code = (err as { code?: string })?.code;
       const msg = err instanceof Error ? err.message : "Gagal menyimpan workspace";
-      toast.error(msg);
+      if (code === "PLAN_LIMIT_EXCEEDED" || code === "PLAN_OVER_QUOTA" || code === "SUBSCRIPTION_EXPIRED") {
+        toast.error(msg, {
+          action: {
+            label: "Upgrade Paket",
+            onClick: handleUpgradeNavigation,
+          },
+        });
+      } else {
+        toast.error(msg);
+      }
+      await refreshData({ silent: true });
     } finally {
       setIsSubmitting(false);
     }
@@ -262,8 +297,19 @@ export default function WorkspacePage() {
       setDeleteTargetWorkspace(null);
       await refreshData();
     } catch (err: unknown) {
+      const code = (err as { code?: string })?.code;
       const msg = err instanceof Error ? err.message : "Gagal mengubah status workspace";
-      toast.error(msg);
+      if (code === "PLAN_LIMIT_EXCEEDED" || code === "PLAN_OVER_QUOTA" || code === "SUBSCRIPTION_EXPIRED") {
+        toast.error(msg, {
+          action: {
+            label: "Upgrade Paket",
+            onClick: handleUpgradeNavigation,
+          },
+        });
+      } else {
+        toast.error(msg);
+      }
+      await refreshData({ silent: true });
     } finally {
       setIsSubmitting(false);
     }
@@ -277,6 +323,37 @@ export default function WorkspacePage() {
       />
 
       <WorkspaceStats stats={stats} />
+
+      {/* Peringatan Over-Quota Paket (hanya muncul jika melebihi kuota) */}
+      {quota && !quota.unlimited && quota.isOverQuota && (
+        <div className="mb-5 rounded-2xl border border-rose-300 bg-rose-50/90 text-rose-950 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+          <div className="flex items-start gap-3">
+            <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 bg-rose-100 text-rose-600">
+              <AlertCircle className="w-4 h-4" />
+            </div>
+            <div className="text-xs leading-relaxed">
+              <div className="font-extrabold flex flex-wrap items-center gap-2">
+                <span>{`Over-Quota Paket ${quota.planName}`}</span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/80 border border-slate-200/80 text-slate-700">
+                  {quota.activeWorkspaces}/{quota.maxWorkspaces ?? "-"} Workspace •{" "}
+                  {quota.activeStores}/{quota.maxStores ?? "-"} Toko
+                </span>
+              </div>
+              <p className="text-xs opacity-85 mt-0.5">
+                Pemakaian workspace/toko aktif melebihi batas paket saat ini. Pembuatan jadwal &amp; penambahan cabang baru dibatasi sementara hingga Anda upgrade paket atau menonaktifkan kelebihan cabang.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleUpgradeNavigation}
+            className="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 cursor-pointer transition-colors bg-rose-600 hover:bg-rose-700 text-white"
+          >
+            Upgrade Paket
+          </button>
+        </div>
+      )}
 
       {/* Modern Notice: Panduan Masuk Workspace untuk Super Admin */}
       {showGuideBanner ? (
@@ -363,6 +440,8 @@ export default function WorkspacePage() {
       <WorkspaceTable
         workspaces={workspaces}
         isLoading={isLoading}
+        isWorkspaceLimitReached={Boolean(quota && !quota.unlimited && quota.isWorkspaceLimitReached)}
+        quota={quota}
         onAdd={handleOpenCreateModal}
         onDetail={(ws) => setSelectedDetailWorkspace(ws)}
         onEdit={handleOpenEditModal}

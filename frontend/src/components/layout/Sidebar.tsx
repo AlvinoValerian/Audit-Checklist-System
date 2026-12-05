@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useSyncExternalStore } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -23,12 +23,17 @@ import {
   Wrench,
   Settings,
   CreditCard,
+  Lock,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AuthService } from "@/lib/auth";
+import { apiFetch } from "@/lib/api-client";
+import { isSuperAdminUnpaid } from "@/lib/subscription";
+import { WorkspaceService } from "@/services/workspace.service";
 import AuthVerificationLoading from "@/components/auth/AuthVerificationLoading";
 
 const SSR_ROLE_SENTINEL = "__SSR__";
+export const TEKNIS_DEMO_UPDATED_EVENT = "teknis-demo-updated";
 
 const subscribeAuthRole = (onStoreChange: () => void) => {
   if (typeof window === "undefined") return () => {};
@@ -40,8 +45,11 @@ const subscribeAuthRole = (onStoreChange: () => void) => {
   };
 };
 
-const getAuthRoleSnapshot = (): string =>
-  AuthService.getCurrentUser()?.role || "";
+const getAuthRoleSnapshot = (): string => {
+  const user = AuthService.getCurrentUser();
+  if (!user) return "";
+  return `${user.role || ""}|${user.paymentStatus || ""}|${String(user.isPaid ?? "")}|${user.expiryDate || ""}`;
+};
 
 const getAuthRoleServerSnapshot = (): string => SSR_ROLE_SENTINEL;
 
@@ -49,19 +57,113 @@ export default function Sidebar() {
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [pendingDemoCount, setPendingDemoCount] = useState<number>(0);
+  const [isAiLockedForPlan, setIsAiLockedForPlan] = useState<boolean>(false);
 
-  const roleSnapshot = useSyncExternalStore(
+  const authSnapshot = useSyncExternalStore(
     subscribeAuthRole,
     getAuthRoleSnapshot,
     getAuthRoleServerSnapshot
   );
 
-  const isAuthResolved = roleSnapshot !== SSR_ROLE_SENTINEL;
-  const userRole = isAuthResolved ? roleSnapshot : "";
+  const isAuthResolved = authSnapshot !== SSR_ROLE_SENTINEL;
+  const currentUser = isAuthResolved ? AuthService.getCurrentUser() : null;
+  const userRole = currentUser?.role || "";
 
   const isSuperAdmin = isAuthResolved && userRole === "Super Admin";
   const isDivisiTeknis =
     isAuthResolved && (userRole === "Divisi Teknis" || userRole === "Teknis");
+  const isSuperAdminBillingOnly =
+    isSuperAdmin && !isDivisiTeknis && isSuperAdminUnpaid(currentUser);
+
+  // Ambil jumlah pengajuan Menunggu ACC Demo khusus untuk badge menu Divisi Teknis
+  useEffect(() => {
+    if (!isDivisiTeknis || typeof window === "undefined") {
+      return;
+    }
+
+    let cancelled = false;
+
+    const loadPendingDemoCount = async () => {
+      try {
+        const res = await apiFetch("/api/sparkpay/user-subscriptions", {
+          cache: "no-store",
+        });
+        if (!res.ok || cancelled) return;
+        const json = await res.json().catch(() => null);
+        if (cancelled || json?.status !== "success") return;
+
+        const apiCount = json?.data?.pendingDemoCount;
+        if (typeof apiCount === "number") {
+          setPendingDemoCount(apiCount);
+        } else if (Array.isArray(json?.data?.users)) {
+          const rows = json.data.users as Array<{
+            status?: string;
+            superAdminId?: string;
+            email?: string;
+            id?: string;
+          }>;
+          const uniquePending = new Set(
+            rows
+              .filter((u) => u?.status === "Menunggu ACC Demo")
+              .map((u) => u?.superAdminId || u?.email || u?.id)
+          );
+          setPendingDemoCount(uniquePending.size);
+        }
+      } catch {
+        // Abaikan kegagalan polling diam-diam
+      }
+    };
+
+    const handleDemoUpdated = (e: Event) => {
+      const customEvt = e as CustomEvent<{ pendingDemoCount?: number }>;
+      if (typeof customEvt?.detail?.pendingDemoCount === "number") {
+        setPendingDemoCount(customEvt.detail.pendingDemoCount);
+      } else {
+        void loadPendingDemoCount();
+      }
+    };
+
+    const handleFocus = () => {
+      void loadPendingDemoCount();
+    };
+
+    void loadPendingDemoCount();
+    window.addEventListener(TEKNIS_DEMO_UPDATED_EVENT, handleDemoUpdated);
+    window.addEventListener("focus", handleFocus);
+    const intervalId = window.setInterval(loadPendingDemoCount, 30000);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener(TEKNIS_DEMO_UPDATED_EVENT, handleDemoUpdated);
+      window.removeEventListener("focus", handleFocus);
+      window.clearInterval(intervalId);
+    };
+  }, [isDivisiTeknis]);
+
+  // Cek ketersediaan fitur Tanya AI berdasarkan paket aktif (terkunci untuk Lite, Demo, & Free Tier)
+  const hasCurrentUser = Boolean(currentUser);
+  const currentUserId = currentUser?.id;
+  const currentUserPkg = currentUser?.paymentPackage;
+  const currentUserStatus = currentUser?.paymentStatus;
+  useEffect(() => {
+    if (!isAuthResolved || isDivisiTeknis || isSuperAdminBillingOnly || !hasCurrentUser || typeof window === "undefined") {
+      return;
+    }
+
+    let cancelled = false;
+    WorkspaceService.fetchQuota()
+      .then((snapshot) => {
+        if (!cancelled && snapshot && typeof snapshot.aiEnabled === "boolean") {
+          setIsAiLockedForPlan(!snapshot.aiEnabled);
+        }
+      })
+      .catch(() => null);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthResolved, isDivisiTeknis, isSuperAdminBillingOnly, hasCurrentUser, currentUserId, currentUserPkg, currentUserStatus]);
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
@@ -148,7 +250,7 @@ export default function Sidebar() {
       name: "Tanya AI",
       href: "/tanya-ai",
       icon: Sparkles,
-      badge: "BETA",
+      badge: isAiLockedForPlan ? "PRO" : "BETA",
     },
   ];
 
@@ -163,6 +265,7 @@ export default function Sidebar() {
       name: "Rekap Pembayaran User",
       href: "/rekap-pembayaran",
       icon: CreditCard,
+      countBadge: isDivisiTeknis && pendingDemoCount > 0 ? pendingDemoCount : undefined,
     },
     {
       name: "Pengaturan",
@@ -178,11 +281,37 @@ export default function Sidebar() {
       href: string;
       icon: React.ComponentType<{ className?: string }>;
       badge?: string;
+      countBadge?: number;
     },
     isMobile = false
   ) => {
     const Icon = item.icon;
     const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
+    const isBillingAllowedHref =
+      item.href === "/langganan" || item.href === "/checkout";
+    const isLocked = isSuperAdminBillingOnly && !isBillingAllowedHref;
+
+    if (isLocked) {
+      return (
+        <button
+          key={item.name}
+          type="button"
+          onClick={() => {
+            if (isMobile) setIsMobileMenuOpen(false);
+            toast.warning(
+              "Menu operasional dikunci selama paket belum aktif atau kadaluarsa. Silakan kelola atau perpanjang paket di halaman Langganan."
+            );
+          }}
+          title="Menu terkunci — perpanjang atau aktifkan paket di Langganan"
+          aria-disabled="true"
+          className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-[13px] text-slate-400 bg-slate-50/70 hover:bg-slate-100/80 font-medium transition-colors cursor-not-allowed opacity-75 text-left"
+        >
+          <Icon className="w-4 h-4 shrink-0 text-slate-300" />
+          <span className="truncate">{item.name}</span>
+          <Lock className="w-3.5 h-3.5 ml-auto shrink-0 text-amber-500" />
+        </button>
+      );
+    }
 
     return (
       <Link
@@ -201,7 +330,15 @@ export default function Sidebar() {
           }`}
         />
         <span className="truncate">{item.name}</span>
-        {item.badge && (
+        {typeof item.countBadge === "number" && item.countBadge > 0 && (
+          <span
+            className="ml-auto inline-flex items-center gap-1 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-amber-500 text-white shadow-2xs shrink-0"
+            title={`${item.countBadge} pengajuan Demo 7 Hari menunggu ACC Teknis`}
+          >
+            {item.countBadge > 99 ? "99+" : item.countBadge}
+          </span>
+        )}
+        {item.badge && !item.countBadge && (
           <span
             className={`ml-auto text-[9px] font-bold px-1.5 py-0.5 rounded tracking-wider ${
               isActive
@@ -231,6 +368,8 @@ export default function Sidebar() {
     ? "#"
     : isDivisiTeknis
     ? "/divisi-teknis"
+    : isSuperAdminBillingOnly
+    ? "/langganan"
     : isAdminPortal
     ? "/dashboard-monitoring"
     : "/workspace";

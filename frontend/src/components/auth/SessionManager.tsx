@@ -14,7 +14,12 @@ import {
 import { apiFetch, isForcedLogoutInProgress } from "@/lib/api-client";
 import { canRoleAccessPath, getHomeRouteForRole, normalizeRole } from "@/lib/routes-acl";
 
-import { isSuperAdminSubscriptionExpired, isSuperAdminUnpaid } from "@/lib/subscription";
+import {
+  isSuperAdminDemoRejected,
+  isSuperAdminPendingDemo,
+  isSuperAdminSubscriptionExpired,
+  isSuperAdminUnpaid,
+} from "@/lib/subscription";
 
 
 const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 menit
@@ -34,10 +39,27 @@ const subscribeAuth = (onStoreChange: () => void) => {
   };
 };
 
+const BILLING_ONLY_ROUTES = ["/langganan", "/checkout"];
+
+function isBillingOnlyPath(pathname: string): boolean {
+  return BILLING_ONLY_ROUTES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+}
+
 const getAuthSnapshot = (): string => {
   const user = AuthService.getCurrentUser();
   if (!user) return "";
-  return `${user.id || ""}|${user.role || ""}|${user.workspaceId || ""}`;
+  return [
+    user.id || "",
+    user.role || "",
+    user.workspaceId || "",
+    user.paymentStatus || "",
+    String(user.isPaid ?? ""),
+    user.expiryDate || "",
+    String(user.isPendingDemoApproval ?? ""),
+    String(user.isDemoRejected ?? ""),
+  ].join("|");
 };
 
 const getAuthServerSnapshot = (): string => SSR_SENTINEL;
@@ -61,13 +83,17 @@ export default function SessionManager({ children }: { children: React.ReactNode
   const currentUser = isHydrated ? AuthService.getCurrentUser() : null;
   const normalizedRole = normalizeRole(currentUser?.role);
   const unpaidSuperAdmin = isHydrated && isSuperAdminUnpaid(currentUser);
+  const hasBillingOnlyAccess =
+    normalizedRole === "super_admin" &&
+    unpaidSuperAdmin &&
+    isBillingOnlyPath(pathname);
 
   const isAuthorized =
     isHydrated &&
     Boolean(currentUser) &&
     normalizedRole !== null &&
     normalizedRole !== "staff" &&
-    !unpaidSuperAdmin &&
+    (!unpaidSuperAdmin || hasBillingOnlyAccess) &&
     canRoleAccessPath(currentUser?.role, pathname);
 
   const [isRecoveringSession, setIsRecoveringSession] = useState(false);
@@ -212,14 +238,20 @@ export default function SessionManager({ children }: { children: React.ReactNode
       return;
     }
 
-    if (unpaidSuperAdmin) {
-
+    if (unpaidSuperAdmin && !hasBillingOnlyAccess) {
       try {
         localStorage.removeItem("superadmin_paid");
       } catch {}
-      window.location.replace(
-        isSuperAdminSubscriptionExpired(currentUser) ? "/?expired=1#pricing" : "/#pricing"
-      );
+      if (
+        isSuperAdminSubscriptionExpired(currentUser) ||
+        isSuperAdminPendingDemo(currentUser) ||
+        isSuperAdminDemoRejected(currentUser) ||
+        unpaidSuperAdmin
+      ) {
+        window.location.replace("/langganan");
+      } else {
+        window.location.replace("/#pricing");
+      }
       return;
     }
 
@@ -255,6 +287,12 @@ export default function SessionManager({ children }: { children: React.ReactNode
             merged.expiryDate !== currentUser.expiryDate ||
             merged.paymentPackage !== currentUser.paymentPackage ||
             merged.isFreeTier !== currentUser.isFreeTier ||
+            merged.isDemo !== currentUser.isDemo ||
+            merged.hasUsedDemo !== currentUser.hasUsedDemo ||
+            merged.isPendingDemoApproval !== currentUser.isPendingDemoApproval ||
+            merged.isDemoRejected !== currentUser.isDemoRejected ||
+            merged.canRequestDemo !== currentUser.canRequestDemo ||
+            merged.demoEligibleReason !== currentUser.demoEligibleReason ||
             merged.canClaimFreeTier !== currentUser.canClaimFreeTier;
           if (hasChanged) {
             AuthService.setCurrentUser(merged);
@@ -270,7 +308,7 @@ export default function SessionManager({ children }: { children: React.ReactNode
       const fallbackHome = getHomeRouteForRole(currentUser.role);
       window.location.replace(`${fallbackHome}?denied=1`);
     }
-  }, [isHydrated, currentUser, normalizedRole, unpaidSuperAdmin, pathname]);
+  }, [isHydrated, currentUser, normalizedRole, unpaidSuperAdmin, hasBillingOnlyAccess, pathname]);
 
   const performTokenRefresh = useCallback(async (isManual: boolean) => {
     if (isRefreshingRef.current || isLoggingOutRef.current) return;

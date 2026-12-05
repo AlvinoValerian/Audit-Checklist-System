@@ -152,6 +152,10 @@ function KonfirmasiContent() {
   const [hasSignature, setHasSignature] = useState<boolean>(false);
   const [showHelpModal, setShowHelpModal] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [submitRestrictionError, setSubmitRestrictionError] = useState<{
+    code: string;
+    message: string;
+  } | null>(null);
 
   useEffect(() => {
     let user = AuthService.getCurrentUser();
@@ -895,6 +899,7 @@ function KonfirmasiContent() {
       return;
     }
 
+    setSubmitRestrictionError(null);
     setIsSubmitting(true);
 
     try {
@@ -960,7 +965,11 @@ function KonfirmasiContent() {
         if (errJson?.code === "ACCOUNT_INACTIVE") {
           return;
         }
-        toast.error(errJson?.message || "Akses ditolak.");
+        const errCode = String(errJson?.code || "FORBIDDEN");
+        const errMessage =
+          errJson?.message || "Akses ditolak. Hubungi Admin/Super Admin perusahaan.";
+        setSubmitRestrictionError({ code: errCode, message: errMessage });
+        toast.error(errMessage);
         return;
       }
 
@@ -1400,6 +1409,27 @@ function KonfirmasiContent() {
 
         {/* 8. Bottom Sticky Action Bar */}
         <div className="p-4 pb-6 bg-white border-t border-slate-100 shrink-0 space-y-2.5">
+          {submitRestrictionError && (
+            <div className="p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-900 text-xs space-y-1">
+              <div className="font-extrabold flex items-center justify-between gap-2">
+                <span>
+                  {submitRestrictionError.code === "SUBSCRIPTION_EXPIRED"
+                    ? "Langganan Perusahaan Berakhir"
+                    : submitRestrictionError.code === "PLAN_OVER_QUOTA"
+                    ? "Kuota Toko Melebihi Paket"
+                    : "Pengiriman Ditolak Sementara"}
+                </span>
+                <span className="text-[10px] font-mono bg-white px-1.5 py-0.5 rounded border border-rose-200">
+                  {submitRestrictionError.code}
+                </span>
+              </div>
+              <p className="leading-relaxed text-rose-800">{submitRestrictionError.message}</p>
+              <p className="text-[11px] font-semibold text-emerald-800">
+                Draf audit Anda tetap tersimpan aman di perangkat. Hubungi Admin/Super Admin lalu tekan tombol kirim lagi setelah paket aktif.
+              </p>
+            </div>
+          )}
+
           <div className="flex items-center justify-between text-xs px-1 text-slate-500">
             <div className="flex items-center gap-1.5 font-medium">
               <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[3]" />

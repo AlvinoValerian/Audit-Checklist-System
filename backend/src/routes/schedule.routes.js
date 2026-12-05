@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const scheduleController = require('../controllers/schedule.controller');
 const { requireAuth, requireRole } = require('../middlewares/auth.middleware');
+const { requireActiveSubscription } = require('../middlewares/subscriptionGuard.middleware');
 
 router.use(requireAuth, requireRole('Super Admin', 'Admin', 'Area Admin', 'Divisi Teknis', 'Teknis'));
 
@@ -12,12 +13,12 @@ router.get('/', scheduleController.getAllSchedules);
 router.get('/:id', scheduleController.getScheduleById);
 
 // POST /api/schedules - Buat jadwal baru (single atau batch)
-router.post('/', scheduleController.createSchedule);
+router.post('/', requireActiveSubscription({ blockWhenOverQuota: true }), scheduleController.createSchedule);
 
 // PUT /api/schedules/:id - Update jadwal audit
-router.put('/:id', scheduleController.updateSchedule);
+router.put('/:id', requireActiveSubscription({ allowDeactivate: true }), scheduleController.updateSchedule);
 
 // DELETE /api/schedules/:id - Hapus / Batalkan jadwal audit (soft delete default, ?permanent=true untuk hapus permanen)
-router.delete('/:id', scheduleController.deleteSchedule);
+router.delete('/:id', requireActiveSubscription({ allowDeactivate: true }), scheduleController.deleteSchedule);
 
 module.exports = router;

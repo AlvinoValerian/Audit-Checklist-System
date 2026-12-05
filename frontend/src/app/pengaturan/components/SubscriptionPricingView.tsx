@@ -15,71 +15,16 @@ import {
   Zap,
 } from "lucide-react";
 import { AuthService } from "@/lib/auth";
+import {
+  FREE_TRIAL_OR_DEMO_QUOTA,
+  SUBSCRIPTION_PLANS_CATALOG,
+} from "@/lib/subscription";
 
 export default function SubscriptionPricingView() {
   const router = useRouter();
   const [isYearly, setIsYearly] = useState(false);
 
-  const plans = [
-    {
-      id: "lite",
-      name: "Lite Plan",
-      monthlyPrice: 79000,
-      yearlyPrice: 758400,
-      monthlyPriceFormatted: "Rp 79.000",
-      yearlyPriceFormatted: "Rp 758.400",
-      monthlySubtext: "Fleksibel bayar per bulan",
-      yearlySubtext: "Setara Rp 63.200/bln (Hemat Rp 189.600)",
-      description: "Cocok untuk UMKM atau gerai awal",
-      features: [
-        "Hingga 2 cabang toko aktif",
-        "Checklist audit digital dasar",
-        "Riwayat audit & skor standar",
-        "Dukungan email komunitas",
-        "Fitur keamanan dasar",
-      ],
-      isPopular: false,
-    },
-    {
-      id: "standard",
-      name: "Standard Plan",
-      monthlyPrice: 199000,
-      yearlyPrice: 1910400,
-      monthlyPriceFormatted: "Rp 199.000",
-      yearlyPriceFormatted: "Rp 1.910.400",
-      monthlySubtext: "Paling populer untuk jaringan cabang",
-      yearlySubtext: "Setara Rp 159.200/bln (Hemat Rp 477.600)",
-      description: "Solusi terlengkap & paling populer untuk jaringan toko",
-      features: [
-        "Hingga 15 cabang toko aktif",
-        "Checklist dinamis & kustomisasi SOP",
-        "Validasi Geotagging GPS & foto anti-fraud",
-        "Ekspor laporan ke PDF & Excel resmi",
-        "Tiket deviasi & CAPA terotomatisasi",
-        "Dukungan teknis prioritas",
-      ],
-      isPopular: true,
-    },
-    {
-      id: "enterprise",
-      name: "Enterprise",
-      monthlyPrice: 399000,
-      yearlyPrice: 3830400,
-      monthlyPriceFormatted: "Rp 399.000",
-      yearlyPriceFormatted: "Rp 3.830.400",
-      monthlySubtext: "Solusi tanpa batas enterprise",
-      yearlySubtext: "Setara Rp 319.200/bln (Hemat Rp 957.600)",
-      description: "Untuk enterprise skala besar tanpa batas",
-      features: [
-        "Cabang toko & auditor tanpa batas",
-        "Analitik performa & executive scoring matrix",
-        "SLA Management & auto escalation",
-        "Akses API & integrasi eksternal",
-        "24/7 dedicated support",
-      ],
-      isPopular: false,
-    },
-  ];
+  const plans = SUBSCRIPTION_PLANS_CATALOG;
 
   const handleSelectPlan = (plan: typeof plans[0]) => {
     const nominal = isYearly ? plan.yearlyPrice : plan.monthlyPrice;
@@ -242,9 +187,14 @@ export default function SubscriptionPricingView() {
         </div>
 
         {/* Footer Notes */}
-        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center sm:justify-start gap-2 text-xs text-slate-500">
-          <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>Pembayaran terenkripsi aman via SparkPay Gateway Snap.js (Token-Based)</span>
+        <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-600">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>Pembayaran terenkripsi aman via SparkPay Gateway Snap.js (Token-Based)</span>
+          </div>
+          <span className="text-[11px] font-semibold text-slate-500">
+            Free Tier / Demo 7 Hari: {FREE_TRIAL_OR_DEMO_QUOTA.maxWorkspaces} workspace &amp; {FREE_TRIAL_OR_DEMO_QUOTA.maxStores} toko ({FREE_TRIAL_OR_DEMO_QUOTA.quotaCode})
+          </span>
         </div>
       </div>
     </div>

@@ -33,13 +33,27 @@ export interface AdminListMeta {
 export const AdminService = {
   cachedAdmins: [] as AdminUser[],
   lastMeta: null as AdminListMeta | null,
+  lastScopeKey: "" as string,
+
+  invalidateCache() {
+    this.cachedAdmins = [];
+    this.lastMeta = null;
+    this.lastScopeKey = "";
+  },
 
   /**
-   * Mengambil data admin dan super admin yang HANYA berelasi dengan akun yang sedang login
+   * Mengambil data admin yang berelasi dengan akun yang sedang login
    */
   async fetchAll(): Promise<AdminUser[]> {
+    const user = AuthService.getCurrentUser();
+    const scopeKey = `${user?.role || ""}:${user?.id || ""}:${user?.email || ""}`;
+    if (this.lastScopeKey && this.lastScopeKey !== scopeKey) {
+      this.cachedAdmins = [];
+      this.lastMeta = null;
+    }
+    this.lastScopeKey = scopeKey;
+
     try {
-      const user = AuthService.getCurrentUser();
       const saRawId = user?.role === "Super Admin"
         ? user.rawId || user.id.replace(/^sa-/, "")
         : undefined;
