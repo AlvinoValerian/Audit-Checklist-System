@@ -175,6 +175,25 @@ exports.getAllAdmins = async (req, res) => {
     let systemSa = null;
     let manualSaIdSet = new Set();
 
+    const excludeSystemOperationalAdmin = {
+      AND: [
+        {
+          OR: [
+            { role: null },
+            { role: { not: 'System Operational' } },
+          ],
+        },
+        {
+          NOT: {
+            AND: [
+              { email: { startsWith: 'admin.ops.ws' } },
+              { email: { endsWith: '@auditcorp.com' } },
+            ],
+          },
+        },
+      ],
+    };
+
     if (isTeknis) {
       systemSa = await getOrCreateTeknisInternalSuperAdmin();
       manualSaIdSet = await getTeknisManualSuperAdminIdSet();
@@ -189,24 +208,34 @@ exports.getAllAdmins = async (req, res) => {
 
       const teknisWsWhere = await getTeknisWorkspaceWhere();
       adminWhere = {
-        OR: [
-          { role: 'Divisi Teknis' },
-          { role: 'Teknis' },
-          { workspace: teknisWsWhere },
+        AND: [
+          {
+            OR: [
+              { role: 'Divisi Teknis' },
+              { role: 'Teknis' },
+              { workspace: teknisWsWhere },
+            ],
+          },
+          excludeSystemOperationalAdmin,
         ],
       };
       saWhere = {
         super_admin_id: { in: allSaIds },
       };
     } else {
-      // Super Admin umum: hanya admin di bawah workspace miliknya
+      // Super Admin umum: hanya admin operasional manual di bawah workspace miliknya
       adminWhere = {
-        workspace: {
-          super_admin_id: cleanSaId,
-        },
-        OR: [
-          { role: null },
-          { role: { notIn: ['Divisi Teknis', 'Teknis'] } },
+        AND: [
+          {
+            workspace: {
+              super_admin_id: cleanSaId,
+            },
+            OR: [
+              { role: null },
+              { role: { notIn: ['Divisi Teknis', 'Teknis'] } },
+            ],
+          },
+          excludeSystemOperationalAdmin,
         ],
       };
       saWhere = {
@@ -216,11 +245,7 @@ exports.getAllAdmins = async (req, res) => {
 
     const [admins, superAdmins] = await Promise.all([
       prisma.admin.findMany({
-        where: {
-          workspace: {
-            super_admin_id: cleanSaId,
-          },
-        },
+        where: adminWhere,
         include: {
           workspace: true,
         },

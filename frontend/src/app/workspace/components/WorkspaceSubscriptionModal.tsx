@@ -21,6 +21,10 @@ import { toast } from "sonner";
 import { Workspace } from "@/types/workspace";
 import { AuthService } from "@/lib/auth";
 import { apiFetch } from "@/lib/api-client";
+import {
+  FREE_TRIAL_OR_DEMO_QUOTA,
+  SUBSCRIPTION_PLANS_CATALOG,
+} from "@/lib/subscription";
 import SparkPayCheckoutModal, {
   SparkPayCheckoutData,
 } from "@/app/pengaturan/components/SparkPayCheckoutModal";
@@ -45,59 +49,18 @@ interface PlanOption {
   isPopular?: boolean;
 }
 
-const PLANS: PlanOption[] = [
-  {
-    id: "lite",
-    name: "Lite Plan",
-    monthlyPrice: 79000,
-    yearlyPrice: 758400,
-    monthlyPeriod: "/bulan",
-    yearlyPeriod: "/tahun",
-    monthlyDescription: "Cocok untuk UMKM atau gerai awal",
-    yearlyDescription: "Setara Rp 63.200/bln (Hemat Rp 189.600)",
-    features: [
-      "Hingga 2 cabang toko aktif",
-      "Checklist audit digital dasar",
-      "Riwayat audit standar",
-      "Dukungan email standar",
-    ],
-  },
-  {
-    id: "standard",
-    name: "Standard Plan",
-    monthlyPrice: 199000,
-    yearlyPrice: 1910400,
-    monthlyPeriod: "/bulan",
-    yearlyPeriod: "/tahun",
-    monthlyDescription: "Solusi terlengkap & paling populer untuk jaringan toko",
-    yearlyDescription: "Setara Rp 159.200/bln (Hemat Rp 477.600)",
-    isPopular: true,
-    features: [
-      "Hingga 15 cabang toko aktif",
-      "Checklist dinamis & custom template",
-      "Validasi Geotagging GPS & foto bukti",
-      "Ekspor laporan ke PDF & Excel",
-      "Dukungan teknis prioritas",
-    ],
-  },
-  {
-    id: "enterprise",
-    name: "Enterprise",
-    monthlyPrice: 399000,
-    yearlyPrice: 3830400,
-    monthlyPeriod: "/bulan",
-    yearlyPeriod: "/tahun",
-    monthlyDescription: "Untuk enterprise skala besar tanpa batas",
-    yearlyDescription: "Setara Rp 319.200/bln (Hemat Rp 957.600)",
-    features: [
-      "Cabang toko & auditor tanpa batas",
-      "Analitik transaksi & performa audit",
-      "Sistem Tiket CAPA & SLA Manager",
-      "Akses API & Webhook integrasi",
-      "24/7 dedicated support",
-    ],
-  },
-];
+const PLANS: PlanOption[] = SUBSCRIPTION_PLANS_CATALOG.map((item) => ({
+  id: item.id,
+  name: item.name,
+  monthlyPrice: item.monthlyPrice,
+  yearlyPrice: item.yearlyPrice,
+  monthlyPeriod: "/bulan",
+  yearlyPeriod: "/tahun",
+  monthlyDescription: item.description,
+  yearlyDescription: item.yearlySubtext,
+  features: item.features,
+  isPopular: item.isPopular,
+}));
 
 export default function WorkspaceSubscriptionModal({
   isOpen,
@@ -459,9 +422,14 @@ export default function WorkspaceSubscriptionModal({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 text-xs text-slate-500">
-                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Enkripsi Aman &amp; Terverifikasi SparkPay Snap.js</span>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>Enkripsi Aman &amp; Terverifikasi SparkPay Snap.js</span>
+                </div>
+                <span className="text-[11px] font-semibold text-slate-500">
+                  Free Tier / Demo 7 Hari: {FREE_TRIAL_OR_DEMO_QUOTA.maxWorkspaces} workspace &amp; {FREE_TRIAL_OR_DEMO_QUOTA.maxStores} toko ({FREE_TRIAL_OR_DEMO_QUOTA.quotaCode})
+                </span>
               </div>
             </div>
           </div>

@@ -113,7 +113,14 @@ export default function ExpiredSubscriptionModal({
 
       const freshUser = json?.data?.user;
       if (freshUser) {
-        const mergedUser: AuthUser = { ...user, ...freshUser };
+        const mergedUser: AuthUser = {
+          ...user,
+          ...freshUser,
+          isPendingDemoApproval: false,
+          isDemoRejected: false,
+          isDemo: false,
+          canRequestDemo: false,
+        };
         AuthService.setCurrentUser(mergedUser);
       }
 

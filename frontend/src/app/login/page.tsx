@@ -113,7 +113,7 @@ function LoginContent() {
               localStorage.setItem("superadmin_paid", "true");
               localStorage.removeItem("show_payment_modal_on_workspace");
               localStorage.removeItem("pending_superadmin_payment");
-              window.location.href = "/workspace";
+              window.location.href = targetUrl || "/workspace";
             } else {
               localStorage.removeItem("superadmin_paid");
               localStorage.removeItem("active_subscription_plan");
@@ -122,7 +122,15 @@ function LoginContent() {
               localStorage.removeItem("selected_checkout_plan");
               localStorage.removeItem("audit_pro_checkout_item");
               localStorage.setItem("checkout_return_url", "/workspace");
-              window.location.href = "/#pricing";
+
+              const status = user?.paymentStatus || user?.payment_status;
+              const goToBillingPortal =
+                status === "Menunggu ACC Demo" ||
+                status === "Demo Ditolak" ||
+                status === "Kadaluarsa" ||
+                status === "Menunggu Bayar" ||
+                user?.canRequestDemo === true;
+              window.location.href = goToBillingPortal ? "/langganan" : "/#pricing";
             }
           } catch {
             window.location.href = "/#pricing";

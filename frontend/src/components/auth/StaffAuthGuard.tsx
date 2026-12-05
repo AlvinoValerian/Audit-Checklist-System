@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { Clock, Loader2, LogOut, ShieldAlert } from "lucide-react";
+import { Clock, Loader2, LogOut, ShieldAlert, X } from "lucide-react";
 import { toast } from "sonner";
 import AuthVerificationLoading from "./AuthVerificationLoading";
 import {
@@ -11,7 +11,12 @@ import {
   LOGOUT_EVENT_KEY,
   LOGOUT_TRANSITION_EVENT,
 } from "@/lib/auth";
-import { apiFetch, isForcedLogoutInProgress } from "@/lib/api-client";
+import {
+  apiFetch,
+  isForcedLogoutInProgress,
+  SUBSCRIPTION_RESTRICTION_EVENT,
+  SubscriptionRestrictionDetail,
+} from "@/lib/api-client";
 import { canRoleAccessPath, getHomeRouteForRole, normalizeRole } from "@/lib/routes-acl";
 
 const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 menit
@@ -69,6 +74,8 @@ export default function StaffAuthGuard({ children }: { children: React.ReactNode
   const [secondsRemaining, setSecondsRemaining] = useState(120);
   const [isExtending, setIsExtending] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [subscriptionNotice, setSubscriptionNotice] =
+    useState<SubscriptionRestrictionDetail | null>(null);
 
   const showWarningRef = useRef(false);
   const isRefreshingRef = useRef(false);
@@ -365,6 +372,22 @@ export default function StaffAuthGuard({ children }: { children: React.ReactNode
     };
   }, [isAuthorized, performAutoTimeoutLogout, performTokenRefresh]);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleSubscriptionRestriction = (event: Event) => {
+      const detail = (event as CustomEvent<SubscriptionRestrictionDetail>).detail;
+      if (!detail) return;
+      setSubscriptionNotice(detail);
+    };
+    window.addEventListener(SUBSCRIPTION_RESTRICTION_EVENT, handleSubscriptionRestriction);
+    return () => {
+      window.removeEventListener(
+        SUBSCRIPTION_RESTRICTION_EVENT,
+        handleSubscriptionRestriction
+      );
+    };
+  }, []);
+
   if (isLoggingOut) {
     return <AuthVerificationLoading message="Loading..." />;
   }
@@ -376,6 +399,43 @@ export default function StaffAuthGuard({ children }: { children: React.ReactNode
 
   return (
     <>
+      {subscriptionNotice && (
+        <div
+          role="alert"
+          className="fixed top-3 inset-x-3 z-[9990] mx-auto max-w-md rounded-2xl border border-amber-300 bg-amber-50/95 backdrop-blur-md p-3.5 shadow-xl text-amber-950 animate-in fade-in slide-in-from-top-2 duration-200"
+        >
+          <div className="flex items-start gap-2.5">
+            <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <div className="min-w-0 flex-1 text-xs leading-relaxed">
+              <div className="font-extrabold flex items-center gap-1.5 flex-wrap">
+                <span>
+                  {subscriptionNotice.code === "SUBSCRIPTION_EXPIRED"
+                    ? "Langganan Perusahaan Berakhir"
+                    : subscriptionNotice.code === "PLAN_OVER_QUOTA"
+                    ? "Kuota Toko Melebihi Paket"
+                    : "Akses Operasional Dibatasi"}
+                </span>
+                <span className="px-1.5 py-0.5 rounded bg-white border border-amber-200 font-mono text-[9px] text-amber-800">
+                  {subscriptionNotice.code}
+                </span>
+              </div>
+              <p className="mt-1 text-amber-900">{subscriptionNotice.message}</p>
+              <p className="mt-1 text-[11px] font-medium text-amber-800">
+                Draf audit lokal di perangkat Anda tetap tersimpan aman. Hubungi Admin atau Super Admin perusahaan sebelum mengirim ulang.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSubscriptionNotice(null)}
+              aria-label="Tutup pemberitahuan langganan"
+              className="p-1 rounded-lg hover:bg-amber-200/60 text-amber-700 shrink-0 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {children}
 
       {showWarningModal && (

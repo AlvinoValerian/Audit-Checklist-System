@@ -15,6 +15,11 @@ const {
   resolveSuperAdminSubscription,
   syncExpiredSuperAdmins,
 } = require('../utils/subscriptionStatus');
+const {
+  attachDemoMetaToSuperAdmins,
+  evaluateDemoEligibility,
+  getTenantQuotaSnapshot,
+} = require('../utils/planLimits');
 
 const DASHBOARD_JWT_EXPIRES_IN = '4h';
 const DASHBOARD_COOKIE_MAX_AGE_MS = 4 * 60 * 60 * 1000;
@@ -61,7 +66,7 @@ const getStaffExtra = async (staffId) => {
 /**
  * Helper untuk format response Super Admin
  */
-const formatAuthSuperAdmin = (sa, token) => {
+const formatAuthSuperAdmin = (sa, token, extra = {}) => {
   const sub = resolveSuperAdminSubscription(sa);
 
   return {
@@ -84,9 +89,45 @@ const formatAuthSuperAdmin = (sa, token) => {
       expiryDate: sa.expiry_date || null,
       isPaid: sub.isPaid,
       isFreeTier: sub.isFreeTier,
+      isDemo: sub.isDemo,
+      hasUsedDemo: sub.hasUsedDemo,
+      isPendingDemoApproval: sub.isPendingDemoApproval,
+      isDemoRejected: sub.isDemoRejected,
       canClaimFreeTier: sub.canClaimFreeTier,
+      canRequestDemo: Boolean(extra.canRequestDemo),
+      demoEligibleReason: extra.demoEligibleReason || null,
+      demoRequestedAt: sa.demo_requested_at || null,
+      demoStoreEstimate: sa.demo_store_estimate || null,
+      quota: extra.quota || null,
     },
   };
+};
+
+const buildAuthSuperAdminPayload = async (sa, token) => {
+  await attachDemoMetaToSuperAdmins(sa);
+  await syncExpiredSuperAdmins([sa]);
+  const [demoEligibility, quotaSnapshot] = await Promise.all([
+    evaluateDemoEligibility(prisma, sa),
+    getTenantQuotaSnapshot(prisma, sa.super_admin_id),
+  ]);
+
+  const quota = quotaSnapshot
+    ? {
+        planKey: quotaSnapshot.plan.key,
+        planName: quotaSnapshot.plan.displayName,
+        unlimited: Boolean(quotaSnapshot.plan.unlimited),
+        ...quotaSnapshot.usage,
+        isWorkspaceLimitReached: quotaSnapshot.isWorkspaceLimitReached,
+        isStoreLimitReached: quotaSnapshot.isStoreLimitReached,
+        isOverQuota: quotaSnapshot.isOverQuota,
+      }
+    : null;
+
+  return formatAuthSuperAdmin(sa, token, {
+    canRequestDemo: demoEligibility.eligible,
+    demoEligibleReason: demoEligibility.reason,
+    quota,
+  });
 };
 
 /**
@@ -289,7 +330,7 @@ exports.register = async (req, res) => {
     );
 
     setAuthCookie(req, res, token, DASHBOARD_COOKIE_MAX_AGE_MS);
-    const formattedData = formatAuthSuperAdmin(newSuperAdmin, token);
+    const formattedData = await buildAuthSuperAdminPayload(newSuperAdmin, token);
 
     return res.status(201).json({
       status: 'success',
@@ -372,18 +413,24 @@ exports.login = async (req, res) => {
         { expiresIn: DASHBOARD_JWT_EXPIRES_IN }
       );
 
-      await syncExpiredSuperAdmins([superAdmin]);
       setAuthCookie(req, res, token, DASHBOARD_COOKIE_MAX_AGE_MS);
+      const authPayload = await buildAuthSuperAdminPayload(superAdmin, token);
 
       return res.status(200).json({
         status: 'success',
         message: 'Login berhasil sebagai Super Admin.',
-        data: formatAuthSuperAdmin(superAdmin, token),
+        data: authPayload,
       });
     }
 
     // 2. Cek akun admin / divisi teknis
     if (admin) {
+      if (admin.role === 'System Operational') {
+        return res.status(403).json({
+          status: 'error',
+          message: 'Akun placeholder sistem internal tidak dapat digunakan untuk login.',
+        });
+      }
       if (admin.status === 'inactive' || admin.status === 'Nonaktif' || admin.deleted_at) {
         return res.status(403).json({
           status: 'error',
@@ -655,10 +702,10 @@ exports.getMe = async (req, res) => {
       if (!sa) {
         return res.status(404).json({ status: 'error', message: 'User tidak ditemukan' });
       }
-      await syncExpiredSuperAdmins([sa]);
+      const authPayload = await buildAuthSuperAdminPayload(sa, token);
       return res.status(200).json({
         status: 'success',
-        data: formatAuthSuperAdmin(sa, token),
+        data: authPayload,
       });
     }
 

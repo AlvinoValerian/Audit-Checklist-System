@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const templateController = require('../controllers/template.controller');
 const { requireAuth, requireRole } = require('../middlewares/auth.middleware');
+const { requireActiveSubscription } = require('../middlewares/subscriptionGuard.middleware');
 
 router.use(requireAuth, requireRole('Super Admin', 'Admin', 'Area Admin', 'Divisi Teknis', 'Teknis'));
 
@@ -15,15 +16,15 @@ router.get('/', templateController.getAllTemplates);
 router.get('/:id', templateController.getTemplateById);
 
 // POST /api/templates - Buat template baru beserta kategori & tugas
-router.post('/', templateController.createTemplate);
+router.post('/', requireActiveSubscription(), templateController.createTemplate);
 
 // PUT /api/templates/:id - Update template beserta kategori & tugas
-router.put('/:id', templateController.updateTemplate);
+router.put('/:id', requireActiveSubscription({ allowDeactivate: true }), templateController.updateTemplate);
 
 // PATCH /api/templates/:id/status - Toggle / Ubah status template (Aktif / Nonaktif)
-router.patch('/:id/status', templateController.toggleStatus);
+router.patch('/:id/status', requireActiveSubscription({ allowDeactivate: true }), templateController.toggleStatus);
 
 // DELETE /api/templates/:id - Hapus template (soft delete default, ?permanent=true untuk permanen)
-router.delete('/:id', templateController.deleteTemplate);
+router.delete('/:id', requireActiveSubscription({ allowDeactivate: true }), templateController.deleteTemplate);
 
 module.exports = router;
