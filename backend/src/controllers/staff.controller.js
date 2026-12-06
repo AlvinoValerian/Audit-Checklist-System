@@ -10,7 +10,11 @@ const {
   formatTimeStringInTz,
   formatDateStringInTz,
 } = require('../utils/storeTimezone');
-const { toBigIntSafe } = require('../utils/teknisScope');
+const { toBigIntSafe, isTeknisUser } = require('../utils/teknisScope');
+const {
+  getTenantQuotaSnapshot,
+  resolveTenantSuperAdminId,
+} = require('../utils/planLimits');
 const {
   sendSafeError,
   assertWorkspaceAccess,
@@ -36,6 +40,49 @@ const ensureStaffColumns = async () => {
 
 // Jalankan self-healing saat file dimuat
 ensureStaffColumns();
+
+/**
+ * Memeriksa apakah langganan tenant pemilik gerai sedang nonaktif/kedaluwarsa.
+ * Over-quota tidak memblokir pekerjaan Staff (Opsi A), hanya status belum bayar/expired/demo pending/ditolak.
+ */
+async function resolveStaffSubscriptionStatus(user, workspaceId) {
+  if (!user || isTeknisUser(user)) {
+    return { blocked: false };
+  }
+  const saId = await resolveTenantSuperAdminId(user, workspaceId || null);
+  if (!saId) return { blocked: false };
+
+  const snapshot = await getTenantQuotaSnapshot(prisma, saId, { syncExpired: true });
+  if (!snapshot || snapshot.subscription.isPaid) {
+    return { blocked: false };
+  }
+
+  const { subscription } = snapshot;
+  let code = 'SUBSCRIPTION_INACTIVE';
+  let message =
+    'Akun perusahaan belum memiliki paket langganan aktif. Pengerjaan audit dikunci hingga Super Admin mengaktifkan paket.';
+
+  if (subscription.isPendingDemoApproval) {
+    code = 'DEMO_PENDING_APPROVAL';
+    message =
+      'Pengajuan Demo 7 Hari perusahaan masih menunggu persetujuan Divisi Teknis. Pengerjaan audit baru dibuka setelah demo disetujui.';
+  } else if (subscription.isDemoRejected) {
+    code = 'DEMO_REJECTED';
+    message =
+      'Pengajuan Demo 7 Hari perusahaan tidak disetujui. Hubungi Super Admin untuk mengaktifkan paket berbayar.';
+  } else if (subscription.isExpired) {
+    code = 'SUBSCRIPTION_EXPIRED';
+    message =
+      'Masa aktif langganan perusahaan Anda telah berakhir. Pengerjaan audit baru dikunci hingga Super Admin memperpanjang paket.';
+  }
+
+  return {
+    blocked: true,
+    code,
+    paymentStatus: subscription.paymentStatus,
+    message,
+  };
+}
 
 /**
  * Format entitas staff PostgreSQL ke interface Frontend StaffUser
@@ -1333,8 +1380,8 @@ exports.getMySchedules = async (req, res) => {
     ];
     const recentReportCutoff = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000);
 
-    // Ambil template, laporan hari ini (tanpa file_url Bytes!), dan libur toko secara paralel
-    const [templatesList, recentReportsList, todayStoreHolidays] = await Promise.all([
+    // Ambil template, laporan hari ini (tanpa file_url Bytes!), libur toko, dan status langganan secara paralel
+    const [templatesList, recentReportsList, todayStoreHolidays, subscriptionLock] = await Promise.all([
       todayTemplateIds.length > 0
         ? prisma.checklist_template.findMany({
             where: { template_id: { in: todayTemplateIds } },
@@ -1389,6 +1436,7 @@ exports.getMySchedules = async (req, res) => {
         headerTzNow.dateStr,
         targetWorkspaceId ? [targetWorkspaceId] : null
       ),
+      resolveStaffSubscriptionStatus(user, targetWorkspaceId),
     ]);
 
     const templateMap = new Map(templatesList.map((t) => [t.template_id.toString(), t]));
@@ -1511,6 +1559,19 @@ exports.getMySchedules = async (req, res) => {
         isCompleted = true;
         isLate = isLateSubmission;
         hasDetail = true;
+        canStart = false;
+      } else if (subscriptionLock?.blocked) {
+        status = 'Terkunci';
+        statusBadge =
+          subscriptionLock.code === 'SUBSCRIPTION_EXPIRED'
+            ? 'Langganan Berakhir'
+            : 'Akses Terkunci';
+        unlockText =
+          subscriptionLock.code === 'SUBSCRIPTION_EXPIRED'
+            ? 'Terkunci • Langganan Perusahaan Berakhir'
+            : 'Terkunci • Langganan Belum Aktif';
+        infoNote = subscriptionLock.message;
+        isLocked = true;
         canStart = false;
       } else if (hasHolidayException) {
         status = 'Libur';
@@ -1643,6 +1704,7 @@ exports.getMySchedules = async (req, res) => {
           percentage: totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0,
           label: `${completedCount} dari ${totalCount} Tugas Selesai${expiredCount > 0 ? ` • ${expiredCount} Tidak Patuh` : ''}`,
         },
+        subscriptionLock: subscriptionLock?.blocked ? subscriptionLock : null,
         schedules: scheduleItems,
       },
     });
@@ -1715,6 +1777,22 @@ exports.getStaffScheduleDetail = async (req, res) => {
         status: 'error',
         message: storeAccess.message || 'Anda tidak memiliki akses ke jadwal cabang gerai lain.',
       });
+    }
+
+    if (isStaffUser) {
+      const subscriptionLock = await resolveStaffSubscriptionStatus(
+        user,
+        storeAccess.store?.workspace_id || null
+      );
+      if (subscriptionLock.blocked) {
+        return res.status(403).json({
+          success: false,
+          status: 'error',
+          code: subscriptionLock.code,
+          paymentStatus: subscriptionLock.paymentStatus,
+          message: subscriptionLock.message,
+        });
+      }
     }
 
     // Sinkronkan status jadwal kedaluwarsa secara non-blocking agar detail checklist cepat terbuka

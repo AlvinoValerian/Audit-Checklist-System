@@ -451,6 +451,12 @@ function CheckoutContent() {
         user.paidAt = nowIso;
         user.expiryDate = new Date(Date.now() + (isYearlyPlan ? 365 : 30) * 24 * 60 * 60 * 1000).toISOString();
         user.isPaid = true;
+        user.isFreeTier = false;
+        user.isDemo = false;
+        user.isPendingDemoApproval = false;
+        user.isDemoRejected = false;
+        user.canRequestDemo = false;
+        user.canClaimFreeTier = false;
         AuthService.setCurrentUser(user);
       }
     } catch {}

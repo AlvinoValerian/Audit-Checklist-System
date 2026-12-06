@@ -1,5 +1,3 @@
-const crypto = require('crypto');
-const bcrypt = require('bcrypt');
 const prisma = require('../config/prisma');
 const { extractUser } = require('../middlewares/auth.middleware');
 const { encryptImage, decryptImage, isEncrypted } = require('../utils/crypto.utils');
@@ -16,6 +14,12 @@ const {
   assertStoreAccess,
   sendSafeError,
 } = require('../utils/tenantScope');
+const {
+  ensureDemoColumns,
+  getTenantQuotaSnapshot,
+  evaluateQuotaAction,
+  sendQuotaBlockedResponse,
+} = require('../utils/planLimits');
 
 // Koleksi visual gerai toko ritel/kuliner modern sebagai visualisasi gerai yang valid
 const STORE_FALLBACK_IMAGES = [
@@ -365,25 +369,41 @@ exports.createStore = async (req, res) => {
 
     if (!assignedAdminId) {
       const existingAdmin = await prisma.admin.findFirst({
-        where: { workspace_id: cleanWsId },
+        where: {
+          workspace_id: cleanWsId,
+          status: { not: 'inactive' },
+          AND: [
+            {
+              OR: [
+                { role: null },
+                { role: { not: 'System Operational' } },
+              ],
+            },
+            {
+              NOT: {
+                AND: [
+                  { email: { startsWith: 'admin.ops.ws' } },
+                  { email: { endsWith: '@auditcorp.com' } },
+                ],
+              },
+            },
+          ],
+        },
+        orderBy: { admin_id: 'asc' },
       });
 
       if (existingAdmin) {
         assignedAdminId = existingAdmin.admin_id;
-      } else {
-        const wsIdStr = cleanWsId.toString();
-        const randomHash = await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 10);
-        const createdAdmin = await prisma.admin.create({
-          data: {
-            workspace_id: cleanWsId,
-            name: `Admin Operasional ${wsIdStr}`,
-            email: `admin.ops.ws${wsIdStr}_${Date.now()}@auditcorp.com`,
-            password: randomHash,
-            status: 'active',
-          },
-        });
-        assignedAdminId = createdAdmin.admin_id;
       }
+    }
+
+    if (!assignedAdminId) {
+      return res.status(400).json({
+        status: 'error',
+        code: 'ADMIN_REQUIRED_FOR_STORE',
+        message:
+          'Admin penanggung jawab pada workspace ini belum tersedia. Silakan tambahkan Admin terlebih dahulu di menu Kelola Admin sebelum membuat toko.',
+      });
     }
 
     // Mapping timezone
@@ -400,31 +420,53 @@ exports.createStore = async (req, res) => {
     const incomingPic = storePicture || store_picture || image;
     const encryptedStorePic = incomingPic ? encryptImage(incomingPic) : null;
 
-    const newStore = await prisma.store.create({
-      data: {
-        workspace_id: cleanWsId,
-        admin_id: assignedAdminId,
-        store_name: rawName,
-        address: address ? address.trim() : '-',
-        city: city ? city.trim() : null,
-        time_zone: cleanTz,
-        location_radius_gps: String(cleanRadius),
-        latitude: latitude ? String(latitude) : null,
-        longitude: longitude ? String(longitude) : null,
-        description: description ? description.trim() : null,
-        store_picture: encryptedStorePic,
-        status: dbStatus,
-      },
-      include: {
-        workspace: true,
-        admin: true,
-      },
+    await ensureDemoColumns();
+
+    const createResult = await prisma.$transaction(async (tx) => {
+      if (!isTeknisUser(user) && targetWs.super_admin_id) {
+        await tx.$queryRawUnsafe(
+          'SELECT super_admin_id FROM super_admin WHERE super_admin_id = $1 FOR UPDATE',
+          targetWs.super_admin_id
+        );
+        const snapshot = await getTenantQuotaSnapshot(tx, targetWs.super_admin_id);
+        const gate = evaluateQuotaAction(snapshot, {
+          addStores: dbStatus === 'active' ? 1 : 0,
+          actionVerb: 'menambah toko baru',
+        });
+        if (gate.blocked) return gate;
+      }
+
+      const created = await tx.store.create({
+        data: {
+          workspace_id: cleanWsId,
+          admin_id: assignedAdminId,
+          store_name: rawName,
+          address: address ? address.trim() : '-',
+          city: city ? city.trim() : null,
+          time_zone: cleanTz,
+          location_radius_gps: String(cleanRadius),
+          latitude: latitude ? String(latitude) : null,
+          longitude: longitude ? String(longitude) : null,
+          description: description ? description.trim() : null,
+          store_picture: encryptedStorePic,
+          status: dbStatus,
+        },
+        include: {
+          workspace: true,
+          admin: true,
+        },
+      });
+      return { blocked: false, store: created };
     });
+
+    if (createResult.blocked) {
+      return sendQuotaBlockedResponse(res, createResult);
+    }
 
     return res.status(201).json({
       status: 'success',
       message: `Toko "${rawName}" berhasil ditambahkan ke database!`,
-      data: formatStore(newStore),
+      data: formatStore(createResult.store),
     });
   } catch (error) {
     return sendSafeError(res, error, 'Gagal menambahkan toko ke database');
@@ -513,19 +555,51 @@ exports.updateStore = async (req, res) => {
         status === 'Nonaktif' || status === 'inactive' ? 'inactive' : 'active';
     }
 
-    const updatedStore = await prisma.store.update({
-      where: { store_id: cleanId },
-      data: dataToUpdate,
-      include: {
-        workspace: true,
-        admin: true,
-      },
+    const isReactivating =
+      storeAccess.store.status === 'inactive' && dataToUpdate.status === 'active';
+    const ownerSaId = storeAccess.store.workspace?.super_admin_id;
+    if (isReactivating && storeAccess.store.workspace?.status === 'inactive') {
+      return res.status(403).json({
+        status: 'error',
+        message: 'Workspace dari toko ini sedang nonaktif. Aktifkan workspace terlebih dahulu.',
+      });
+    }
+
+    await ensureDemoColumns();
+
+    const updateResult = await prisma.$transaction(async (tx) => {
+      if (isReactivating && !isTeknisUser(user) && ownerSaId) {
+        await tx.$queryRawUnsafe(
+          'SELECT super_admin_id FROM super_admin WHERE super_admin_id = $1 FOR UPDATE',
+          ownerSaId
+        );
+        const snapshot = await getTenantQuotaSnapshot(tx, ownerSaId);
+        const gate = evaluateQuotaAction(snapshot, {
+          addStores: 1,
+          actionVerb: 'mengaktifkan toko',
+        });
+        if (gate.blocked) return gate;
+      }
+
+      const updated = await tx.store.update({
+        where: { store_id: cleanId },
+        data: dataToUpdate,
+        include: {
+          workspace: true,
+          admin: true,
+        },
+      });
+      return { blocked: false, store: updated };
     });
+
+    if (updateResult.blocked) {
+      return sendQuotaBlockedResponse(res, updateResult);
+    }
 
     return res.status(200).json({
       status: 'success',
-      message: `Data toko "${updatedStore.store_name}" berhasil diperbarui!`,
-      data: formatStore(updatedStore),
+      message: `Data toko "${updateResult.store.store_name}" berhasil diperbarui!`,
+      data: formatStore(updateResult.store),
     });
   } catch (error) {
     return sendSafeError(res, error, 'Gagal memperbarui data toko di database');
@@ -560,20 +634,50 @@ exports.deleteStore = async (req, res) => {
       });
     }
 
-    // Default: Soft Delete (Nonaktifkan)
+    // Default: Soft Delete (Nonaktifkan) atau Aktifkan kembali
     const newStatus = existingStore.status === 'active' ? 'inactive' : 'active';
-    const updated = await prisma.store.update({
-      where: { store_id: cleanId },
-      data: {
-        status: newStatus,
-        updated_at: new Date(),
-      },
-      include: {
-        workspace: true,
-        admin: true,
-      },
+    if (newStatus === 'active' && existingStore.workspace?.status === 'inactive') {
+      return res.status(403).json({
+        status: 'error',
+        message: 'Workspace dari toko ini sedang nonaktif. Aktifkan workspace terlebih dahulu.',
+      });
+    }
+    const ownerSaId = existingStore.workspace?.super_admin_id;
+    await ensureDemoColumns();
+
+    const toggleResult = await prisma.$transaction(async (tx) => {
+      if (newStatus === 'active' && !isTeknisUser(user) && ownerSaId) {
+        await tx.$queryRawUnsafe(
+          'SELECT super_admin_id FROM super_admin WHERE super_admin_id = $1 FOR UPDATE',
+          ownerSaId
+        );
+        const snapshot = await getTenantQuotaSnapshot(tx, ownerSaId);
+        const gate = evaluateQuotaAction(snapshot, {
+          addStores: 1,
+          actionVerb: 'mengaktifkan toko',
+        });
+        if (gate.blocked) return gate;
+      }
+
+      const toggled = await tx.store.update({
+        where: { store_id: cleanId },
+        data: {
+          status: newStatus,
+          updated_at: new Date(),
+        },
+        include: {
+          workspace: true,
+          admin: true,
+        },
+      });
+      return { blocked: false, store: toggled };
     });
 
+    if (toggleResult.blocked) {
+      return sendQuotaBlockedResponse(res, toggleResult);
+    }
+
+    const updated = toggleResult.store;
     return res.status(200).json({
       status: 'success',
       message:

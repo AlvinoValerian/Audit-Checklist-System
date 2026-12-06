@@ -1,5 +1,5 @@
 import { Workspace, WorkspaceStatsData } from "@/types/workspace";
-import { AuthService } from "@/lib/auth";
+import { AuthService, TenantQuotaSnapshot } from "@/lib/auth";
 import { apiFetch } from "@/lib/api-client";
 
 const getBackendUrl = (): string => {
@@ -27,6 +27,18 @@ const getAuthHeaders = (): Record<string, string> => {
 
 let inFlightWorkspaceFetch: Promise<Workspace[]> | null = null;
 let lastWorkspaceFetchTime = 0;
+let cachedQuotaSnapshot: TenantQuotaSnapshot | null = null;
+let inFlightQuotaFetch: Promise<TenantQuotaSnapshot | null> | null = null;
+let lastQuotaFetchTime = 0;
+
+function createServiceError(
+  json: { message?: string; code?: string } | null | undefined,
+  fallbackMessage: string
+): Error & { code?: string } {
+  const err = new Error(json?.message || fallbackMessage) as Error & { code?: string };
+  if (json?.code) err.code = String(json.code);
+  return err;
+}
 
 export const WorkspaceService = {
   cachedWorkspaces: [] as Workspace[],
@@ -92,6 +104,43 @@ export const WorkspaceService = {
   invalidateCache() {
     lastWorkspaceFetchTime = 0;
     inFlightWorkspaceFetch = null;
+    lastQuotaFetchTime = 0;
+    inFlightQuotaFetch = null;
+  },
+
+  async fetchQuota(workspaceId?: string, force = false): Promise<TenantQuotaSnapshot | null> {
+    const now = Date.now();
+    if (!force && cachedQuotaSnapshot && now - lastQuotaFetchTime < 5000) {
+      return cachedQuotaSnapshot;
+    }
+    if (inFlightQuotaFetch) {
+      return inFlightQuotaFetch;
+    }
+
+    inFlightQuotaFetch = (async () => {
+      try {
+        const qs = workspaceId ? `?workspaceId=${encodeURIComponent(workspaceId)}` : "";
+        const res = await apiFetch(`${BACKEND_URL}/api/workspaces/quota${qs}`, {
+          method: "GET",
+          headers: getAuthHeaders(),
+          cache: "no-store",
+        });
+        if (!res.ok) return cachedQuotaSnapshot;
+        const json = await res.json().catch(() => null);
+        if (json?.status === "success" && json?.data) {
+          cachedQuotaSnapshot = json.data as TenantQuotaSnapshot;
+          lastQuotaFetchTime = Date.now();
+          return cachedQuotaSnapshot;
+        }
+        return cachedQuotaSnapshot;
+      } catch {
+        return cachedQuotaSnapshot;
+      } finally {
+        inFlightQuotaFetch = null;
+      }
+    })();
+
+    return inFlightQuotaFetch;
   },
 
   getAll(): Workspace[] {
@@ -130,7 +179,7 @@ export const WorkspaceService = {
 
     const json = await res.json().catch(() => ({}));
     if (!res.ok || json.status !== "success") {
-      throw new Error(json.message || `Gagal membuat workspace di server (HTTP ${res.status})`);
+      throw createServiceError(json, `Gagal membuat workspace di server (HTTP ${res.status})`);
     }
 
     this.invalidateCache();
@@ -152,7 +201,7 @@ export const WorkspaceService = {
 
     const json = await res.json().catch(() => ({}));
     if (!res.ok || json.status !== "success") {
-      throw new Error(json.message || `Gagal memperbarui workspace di server (HTTP ${res.status})`);
+      throw createServiceError(json, `Gagal memperbarui workspace di server (HTTP ${res.status})`);
     }
 
     this.invalidateCache();

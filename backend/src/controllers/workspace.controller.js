@@ -12,6 +12,15 @@ const {
   assertWorkspaceAccess,
   sendSafeError,
 } = require('../utils/tenantScope');
+const {
+  PLAN_QUOTAS,
+  ensureDemoColumns,
+  getTenantQuotaSnapshot,
+  resolveTenantSuperAdminId,
+  evaluateQuotaAction,
+  sendQuotaBlockedResponse,
+  isAiEnabledForQuotaSnapshot,
+} = require('../utils/planLimits');
 
 // Helper to format workspace data for frontend
 const formatWorkspace = (ws) => {
@@ -99,6 +108,80 @@ exports.getAllWorkspaces = async (req, res) => {
     });
   } catch (error) {
     return sendSafeError(res, error, 'Gagal mengambil data workspace dari database');
+  }
+};
+
+// GET /api/workspaces/quota
+exports.getWorkspaceQuota = async (req, res) => {
+  try {
+    const user = req.user || (await extractUser(req));
+    if (!user) {
+      return res.status(401).json({ status: 'error', message: 'Autentikasi diperlukan.' });
+    }
+
+    if (isTeknisUser(user)) {
+      return res.status(200).json({
+        status: 'success',
+        data: {
+          planKey: PLAN_QUOTAS.internal.key,
+          planName: PLAN_QUOTAS.internal.displayName,
+          paymentStatus: 'Tidak Perlu Bayar',
+          isPaid: true,
+          isExpired: false,
+          isDemo: false,
+          isFreeTier: false,
+          unlimited: true,
+          aiEnabled: true,
+          activeWorkspaces: 0,
+          totalWorkspaces: 0,
+          maxWorkspaces: null,
+          activeStores: 0,
+          totalStores: 0,
+          maxStores: null,
+          isWorkspaceLimitReached: false,
+          isStoreLimitReached: false,
+          isOverQuota: false,
+        },
+      });
+    }
+
+    const explicitWsId = req.query.workspaceId || req.headers['x-workspace-id'] || null;
+    const saId = await resolveTenantSuperAdminId(user, explicitWsId);
+    if (!saId) {
+      return res.status(403).json({
+        status: 'error',
+        message: 'Akun pemilik workspace tidak teridentifikasi.',
+      });
+    }
+
+    const snapshot = await getTenantQuotaSnapshot(prisma, saId, { syncExpired: true });
+    if (!snapshot) {
+      return res.status(404).json({
+        status: 'error',
+        message: 'Data akun pemilik workspace tidak ditemukan.',
+      });
+    }
+
+    return res.status(200).json({
+      status: 'success',
+      data: {
+        planKey: snapshot.plan.key,
+        planName: snapshot.plan.displayName,
+        paymentStatus: snapshot.subscription.paymentStatus,
+        isPaid: snapshot.subscription.isPaid,
+        isExpired: snapshot.subscription.isExpired,
+        isDemo: snapshot.subscription.isDemo,
+        isFreeTier: snapshot.subscription.isFreeTier,
+        unlimited: Boolean(snapshot.plan.unlimited),
+        aiEnabled: isAiEnabledForQuotaSnapshot(snapshot),
+        ...snapshot.usage,
+        isWorkspaceLimitReached: snapshot.isWorkspaceLimitReached,
+        isStoreLimitReached: snapshot.isStoreLimitReached,
+        isOverQuota: snapshot.isOverQuota,
+      },
+    });
+  } catch (error) {
+    return sendSafeError(res, error, 'Gagal mengambil informasi kuota paket.');
   }
 };
 
@@ -205,27 +288,52 @@ exports.createWorkspace = async (req, res) => {
       });
     }
 
-    const newWorkspace = await prisma.workspace.create({
-      data: {
-        super_admin_id: superAdmin.super_admin_id,
-        company_name: finalCompanyName.trim(),
-        description: description || null,
-        category: category || 'Retail',
-        pic_name: picName || null,
-        pic_contact: picPhone || null,
-        head_office_address: headquartersAddress || null,
-        status: status === 'Nonaktif' || status === 'inactive' ? 'inactive' : 'active',
-      },
-      include: {
-        store: true,
-        admin: true,
-      },
+    const dbStatus = status === 'Nonaktif' || status === 'inactive' ? 'inactive' : 'active';
+    await ensureDemoColumns();
+
+    const createResult = await prisma.$transaction(async (tx) => {
+      await tx.$queryRawUnsafe(
+        'SELECT super_admin_id FROM super_admin WHERE super_admin_id = $1 FOR UPDATE',
+        superAdmin.super_admin_id
+      );
+
+      if (!isTeknisUser(user)) {
+        const snapshot = await getTenantQuotaSnapshot(tx, superAdmin.super_admin_id);
+        const gate = evaluateQuotaAction(snapshot, {
+          addWorkspaces: dbStatus === 'active' ? 1 : 0,
+          actionVerb: 'menambah workspace',
+        });
+        if (gate.blocked) return gate;
+      }
+
+      const ws = await tx.workspace.create({
+        data: {
+          super_admin_id: superAdmin.super_admin_id,
+          company_name: finalCompanyName.trim(),
+          description: description || null,
+          category: category || 'Retail',
+          pic_name: picName || null,
+          pic_contact: picPhone || null,
+          head_office_address: headquartersAddress || null,
+          status: dbStatus,
+        },
+        include: {
+          store: true,
+          admin: true,
+        },
+      });
+
+      return { blocked: false, workspace: ws };
     });
+
+    if (createResult.blocked) {
+      return sendQuotaBlockedResponse(res, createResult);
+    }
 
     return res.status(201).json({
       status: 'success',
       message: 'Workspace berhasil ditambahkan',
-      data: formatWorkspace(newWorkspace),
+      data: formatWorkspace(createResult.workspace),
     });
   } catch (error) {
     return sendSafeError(res, error, 'Gagal membuat workspace');
@@ -236,37 +344,15 @@ exports.createWorkspace = async (req, res) => {
 exports.updateWorkspace = async (req, res) => {
   try {
     const { id } = req.params;
-    const user = await extractUser(req);
-    const workspaceId = BigInt(id);
-
-    // Cek kepemilikan workspace jika diakses oleh Super Admin atau Divisi Teknis
-    if (user && user.role === 'Super Admin' && user.rawId) {
-      const existing = await prisma.workspace.findFirst({
-        where: {
-          workspace_id: workspaceId,
-          super_admin_id: BigInt(user.rawId),
-        },
+    const user = req.user || (await extractUser(req));
+    const access = await assertWorkspaceAccess(user, id);
+    if (!access.ok) {
+      return res.status(access.status).json({
+        status: 'error',
+        message: access.message,
       });
-      if (!existing) {
-        return res.status(403).json({
-          status: 'error',
-          message: 'Anda tidak memiliki hak akses untuk mengubah workspace ini.',
-        });
-      }
-    } else if (user && (user.role === 'Divisi Teknis' || user.role === 'Teknis')) {
-      const existing = await prisma.workspace.findFirst({
-        where: {
-          workspace_id: workspaceId,
-          super_admin_id: BigInt(3),
-        },
-      });
-      if (!existing) {
-        return res.status(403).json({
-          status: 'error',
-          message: 'Anda tidak memiliki hak akses untuk mengubah workspace ini.',
-        });
-      }
     }
+    const existingWs = access.workspace;
 
     const {
       companyName,
@@ -293,19 +379,51 @@ exports.updateWorkspace = async (req, res) => {
       updateData.status = status === 'Nonaktif' || status === 'inactive' ? 'inactive' : 'active';
     }
 
-    const updated = await prisma.workspace.update({
-      where: { workspace_id: access.workspaceId },
-      data: updateData,
-      include: {
-        store: true,
-        admin: true,
-      },
+    const isReactivating =
+      existingWs.status === 'inactive' && updateData.status === 'active';
+
+    await ensureDemoColumns();
+
+    const updateResult = await prisma.$transaction(async (tx) => {
+      if (isReactivating && !isTeknisUser(user) && existingWs.super_admin_id) {
+        await tx.$queryRawUnsafe(
+          'SELECT super_admin_id FROM super_admin WHERE super_admin_id = $1 FOR UPDATE',
+          existingWs.super_admin_id
+        );
+        const snapshot = await getTenantQuotaSnapshot(tx, existingWs.super_admin_id);
+        const wsActiveStores = await tx.store.count({
+          where: {
+            workspace_id: access.workspaceId,
+            status: { not: 'inactive' },
+          },
+        });
+        const gate = evaluateQuotaAction(snapshot, {
+          addWorkspaces: 1,
+          addStores: wsActiveStores,
+          actionVerb: 'mengaktifkan workspace',
+        });
+        if (gate.blocked) return gate;
+      }
+
+      const updated = await tx.workspace.update({
+        where: { workspace_id: access.workspaceId },
+        data: updateData,
+        include: {
+          store: true,
+          admin: true,
+        },
+      });
+      return { blocked: false, workspace: updated };
     });
+
+    if (updateResult.blocked) {
+      return sendQuotaBlockedResponse(res, updateResult);
+    }
 
     return res.status(200).json({
       status: 'success',
       message: 'Workspace berhasil diperbarui',
-      data: formatWorkspace(updated),
+      data: formatWorkspace(updateResult.workspace),
     });
   } catch (error) {
     return sendSafeError(res, error, 'Gagal memperbarui workspace');
@@ -316,36 +434,13 @@ exports.updateWorkspace = async (req, res) => {
 exports.deleteWorkspace = async (req, res) => {
   try {
     const { id } = req.params;
-    const user = await extractUser(req);
-    const workspaceId = BigInt(id);
-
-    // Cek kepemilikan workspace
-    if (user && user.role === 'Super Admin' && user.rawId) {
-      const existing = await prisma.workspace.findFirst({
-        where: {
-          workspace_id: workspaceId,
-          super_admin_id: BigInt(user.rawId),
-        },
+    const user = req.user || (await extractUser(req));
+    const access = await assertWorkspaceAccess(user, id);
+    if (!access.ok) {
+      return res.status(access.status).json({
+        status: 'error',
+        message: access.message,
       });
-      if (!existing) {
-        return res.status(403).json({
-          status: 'error',
-          message: 'Anda tidak memiliki hak akses untuk menghapus workspace ini.',
-        });
-      }
-    } else if (user && (user.role === 'Divisi Teknis' || user.role === 'Teknis')) {
-      const existing = await prisma.workspace.findFirst({
-        where: {
-          workspace_id: workspaceId,
-          super_admin_id: BigInt(3),
-        },
-      });
-      if (!existing) {
-        return res.status(403).json({
-          status: 'error',
-          message: 'Anda tidak memiliki hak akses untuk menghapus workspace ini.',
-        });
-      }
     }
 
     await prisma.workspace.delete({

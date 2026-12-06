@@ -11,6 +11,10 @@ function resolveSuperAdminSubscription(sa) {
       isDateExpired: false,
       isExpired: false,
       isFreeTier: false,
+      isDemo: false,
+      hasUsedDemo: false,
+      isPendingDemoApproval: false,
+      isDemoRejected: false,
       hasPaidBefore: false,
       canClaimFreeTier: false,
       paymentStatus: 'Menunggu Bayar',
@@ -22,9 +26,13 @@ function resolveSuperAdminSubscription(sa) {
   const normalizedPkg = String(sa.payment_package || '').trim().toLowerCase();
   const isFreeTier =
     normalizedPkg === 'free tier' || normalizedPkg.includes('free tier');
+  const isDemo =
+    normalizedPkg === 'demo' ||
+    normalizedPkg.includes('demo 7 hari') ||
+    normalizedPkg.includes('demo');
 
-  let billingCycle = isFreeTier ? '7 Hari' : 'Bulanan';
-  if (!isFreeTier && sa.paid_at && sa.expiry_date) {
+  let billingCycle = isDemo || isFreeTier ? '7 Hari' : 'Bulanan';
+  if (!isDemo && !isFreeTier && sa.paid_at && sa.expiry_date) {
     const diffMs = new Date(sa.expiry_date).getTime() - new Date(sa.paid_at).getTime();
     const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
     billingCycle = diffDays > 60 ? 'Tahunan' : 'Bulanan';
@@ -52,20 +60,30 @@ function resolveSuperAdminSubscription(sa) {
       ? 'Kadaluarsa'
       : rawStatus;
 
+  const isPendingDemoApproval = !noPaymentRequired && paymentStatus === 'Menunggu ACC Demo';
+  const isDemoRejected = !noPaymentRequired && paymentStatus === 'Demo Ditolak';
+  const hasUsedDemo = Boolean(sa.has_used_demo || isDemo);
+
   const isPaid = noPaymentRequired || (!isExpired && rawStatus === 'Lunas');
 
-  // Free Tier (7 hari) tersedia 1x setiap akhir siklus paket berbayar (Bulanan/Tahunan) yang telah kadaluarsa
+  // Free Tier (7 hari) tersedia 1x setiap akhir siklus paket berbayar (Bulanan/Tahunan) yang telah kadaluarsa.
+  // Tidak diberikan setelah Demo 7 Hari berakhir tanpa pembayaran paket berbayar.
   const canClaimFreeTier =
     !noPaymentRequired &&
     isExpired &&
     hasPaidBefore &&
-    !isFreeTier;
+    !isFreeTier &&
+    !isDemo;
 
   return {
     noPaymentRequired,
     isDateExpired,
     isExpired,
     isFreeTier,
+    isDemo,
+    hasUsedDemo,
+    isPendingDemoApproval,
+    isDemoRejected,
     hasPaidBefore,
     canClaimFreeTier,
     paymentStatus,

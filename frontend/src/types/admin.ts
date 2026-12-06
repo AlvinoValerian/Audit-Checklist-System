@@ -6,6 +6,7 @@ export interface AdminUser {
   email: string;
   phone?: string;
   role: AdminRole;
+  workspaceId?: string | null;
   workspaceName: string;
   companyName?: string;
   isSystemTeknis?: boolean;

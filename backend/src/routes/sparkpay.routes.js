@@ -27,6 +27,9 @@ router.get('/config', ...requireTeknisAccess, sparkpayController.getConfig);
 router.get('/user-subscriptions', ...requireTeknisAccess, sparkpayController.getUserSubscriptions);
 router.post('/confirm-payment', ...requirePaymentAccess, sparkpayController.confirmPayment);
 router.post('/activate-free-tier', ...requirePaymentAccess, sparkpayController.activateFreeTier);
+router.post('/request-demo', ...requirePaymentAccess, sparkpayController.requestDemo);
+router.post('/approve-demo', ...requireTeknisAccess, sparkpayController.approveDemo);
+router.post('/reject-demo', ...requireTeknisAccess, sparkpayController.rejectDemo);
 
 module.exports = router;
 

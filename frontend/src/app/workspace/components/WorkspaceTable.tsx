@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { Workspace } from "@/types/workspace";
 import ActionButtons from "@/components/ui/ActionButtons";
-import { AuthService } from "@/lib/auth";
+import { AuthService, TenantQuotaSnapshot } from "@/lib/auth";
 import SmartAuditPagination from "@/components/ui/SmartAuditPagination";
 import TableSkeleton from "@/components/ui/TableSkeleton";
 import EmptyStateTable from "@/components/ui/EmptyStateTable";
@@ -22,6 +22,8 @@ import EmptyStateTable from "@/components/ui/EmptyStateTable";
 interface WorkspaceTableProps {
   workspaces: Workspace[];
   isLoading?: boolean;
+  isWorkspaceLimitReached?: boolean;
+  quota?: TenantQuotaSnapshot | null;
   onAdd?: () => void;
   onDetail?: (workspace: Workspace) => void;
   onEdit?: (workspace: Workspace) => void;
@@ -31,6 +33,8 @@ interface WorkspaceTableProps {
 export default function WorkspaceTable({
   workspaces,
   isLoading = false,
+  isWorkspaceLimitReached = false,
+  quota = null,
   onAdd,
   onDetail,
   onEdit,
@@ -141,10 +145,35 @@ export default function WorkspaceTable({
             <button
               type="button"
               onClick={onAdd}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-[#193f53] hover:bg-[#143343] text-white rounded-lg text-xs font-semibold transition-colors shadow-2xs cursor-pointer shrink-0"
+              disabled={isWorkspaceLimitReached}
+              title={
+                quota && !quota.unlimited && quota.maxWorkspaces !== null
+                  ? isWorkspaceLimitReached
+                    ? `Kuota workspace paket ${quota.planName} penuh (${quota.activeWorkspaces}/${quota.maxWorkspaces} aktif)`
+                    : `Terpakai ${quota.activeWorkspaces}/${quota.maxWorkspaces} workspace aktif (${quota.planName})`
+                  : isWorkspaceLimitReached
+                  ? "Kuota workspace aktif sudah penuh"
+                  : undefined
+              }
+              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors shadow-2xs shrink-0 ${
+                isWorkspaceLimitReached
+                  ? "bg-slate-200 text-slate-500 cursor-not-allowed"
+                  : "bg-[#193f53] hover:bg-[#143343] text-white cursor-pointer"
+              }`}
             >
               <Plus className="w-3.5 h-3.5 stroke-[2.2]" />
               <span>Tambah Workspace</span>
+              {quota && !quota.unlimited && quota.maxWorkspaces !== null && (
+                <span
+                  className={`ml-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold leading-none tabular-nums ${
+                    isWorkspaceLimitReached
+                      ? "bg-slate-300/80 text-slate-600"
+                      : "bg-white/15 text-white/95"
+                  }`}
+                >
+                  {quota.activeWorkspaces}/{quota.maxWorkspaces}
+                </span>
+              )}
             </button>
           )}
         </div>
@@ -178,7 +207,7 @@ export default function WorkspaceTable({
                 }
                 isFiltered={isFiltered}
                 onResetFilters={isFiltered ? handleResetFilters : undefined}
-                onAction={onAdd}
+                onAction={isWorkspaceLimitReached ? undefined : onAdd}
                 actionLabel="Buat Workspace Baru"
               />
             ) : (

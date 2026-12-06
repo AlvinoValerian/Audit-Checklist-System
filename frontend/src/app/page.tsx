@@ -36,7 +36,13 @@ import {
 import { getHomeRouteForRole } from "@/lib/routes-acl";
 import { CryptoService } from "@/lib/crypto";
 
-import { isSuperAdminSubscriptionExpired, isSuperAdminUnpaid } from "@/lib/subscription";
+import {
+  SUBSCRIPTION_PLANS_CATALOG,
+  isSuperAdminDemoRejected,
+  isSuperAdminPendingDemo,
+  isSuperAdminSubscriptionExpired,
+  isSuperAdminUnpaid,
+} from "@/lib/subscription";
 import ExpiredSubscriptionModal from "@/components/subscription/ExpiredSubscriptionModal";
 
 function getInitials(name?: string): string {
@@ -380,6 +386,20 @@ export default function LandingPage() {
     });
     setTimeout(() => setIsProfileShaking(false), 550);
 
+    if (isSuperAdminPendingDemo(currentUser)) {
+      toast.info("Pengajuan Demo 7 Hari Anda sedang menunggu persetujuan Divisi Teknis.", {
+        id: "unpaid-superadmin-block",
+      });
+      window.location.href = "/langganan";
+      return;
+    }
+    if (isSuperAdminDemoRejected(currentUser)) {
+      toast.warning("Pengajuan Demo 7 Hari tidak disetujui. Silakan pilih paket berbayar.", {
+        id: "unpaid-superadmin-block",
+      });
+      window.location.href = "/langganan";
+      return;
+    }
     if (isSuperAdminSubscriptionExpired(currentUser)) {
       toast.warning("Masa aktif paket Anda telah berakhir. Silakan perpanjang paket terlebih dahulu.", {
         id: "unpaid-superadmin-block",
@@ -528,7 +548,7 @@ export default function LandingPage() {
     {
       question: "Bagaimana skema harga dan paket langganan StoreAudit?",
       answer:
-        "StoreAudit menawarkan paket fleksibel (Lite, Standard, dan Pro) yang disesuaikan dengan jumlah cabang toko aktif Anda. Anda dapat memilih sistem penagihan bulanan atau tahunan dan meningkatkan paket kapan saja sesuai pertumbuhan bisnis.",
+        "StoreAudit menawarkan paket fleksibel (Lite 1/3, Standard 2/10, dan Enterprise 3/20) yang disesuaikan dengan jumlah workspace dan cabang toko aktif Anda, serta opsi Demo 7 Hari / Free Tier (1/1) bagi pengguna yang memenuhi syarat.",
     },
     {
       question: "Bagaimana cara login dan mulai menggunakan platform?",
@@ -671,8 +691,11 @@ export default function LandingPage() {
               transition={{ duration: 0.45, ease: "easeInOut" }}
             >
               <Link
-                href={isSuperAdminUnpaid(currentUser) ? "/#pricing" : getHomeRouteForRole(currentUser.role)}
-                onClick={handleBlockedDashboardClick}
+                href={
+                  isSuperAdminUnpaid(currentUser)
+                    ? "/langganan"
+                    : getHomeRouteForRole(currentUser.role)
+                }
                 className={`group flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-full transition-all border shadow-xs ${
                   isProfileShaking
                     ? "border-rose-400 ring-2 ring-rose-400/50 bg-rose-50/90 text-rose-900"
@@ -682,7 +705,7 @@ export default function LandingPage() {
                 }`}
                 title={
                   isSuperAdminUnpaid(currentUser)
-                    ? "Selesaikan pembayaran paket terlebih dahulu sebelum masuk ke dashboard"
+                    ? "Buka status langganan & aktivasi akun (menu operasional terkunci)"
                     : "Buka Dashboard / Workspace"
                 }
               >
@@ -788,7 +811,15 @@ export default function LandingPage() {
               {isMounted && currentUser ? (
                 <>
                   <Link
-                    href={isSuperAdminUnpaid(currentUser) ? "/#pricing" : getHomeRouteForRole(currentUser.role)}
+                    href={
+                      isSuperAdminUnpaid(currentUser)
+                        ? isSuperAdminSubscriptionExpired(currentUser) ||
+                          isSuperAdminPendingDemo(currentUser) ||
+                          isSuperAdminDemoRejected(currentUser)
+                          ? "/langganan"
+                          : "/#pricing"
+                        : getHomeRouteForRole(currentUser.role)
+                    }
                     onClick={handleBlockedDashboardClick}
                     className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-[#26455E] hover:bg-[#1b3245] text-white font-bold text-sm shadow-[0_4px_20px_rgba(38,69,94,0.3)] hover:shadow-[0_6px_25px_rgba(38,69,94,0.45)] hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center gap-2.5 group"
                   >
@@ -796,8 +827,7 @@ export default function LandingPage() {
                     <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                   </Link>
                   <Link
-                    href={isSuperAdminUnpaid(currentUser) ? "/#pricing" : "/langganan"}
-                    onClick={handleBlockedDashboardClick}
+                    href="/langganan"
                     className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm border border-slate-200/90 shadow-xs hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center gap-2"
                   >
                     <Sparkles className="w-4 h-4 text-amber-500" />
@@ -1401,233 +1431,172 @@ export default function LandingPage() {
           </div>
 
           {/* Pricing Cards Grid */}
-          <div className="mt-7 sm:mt-8 grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7 items-stretch max-w-5xl mx-auto">
-            {/* Card 1: Lite Plan */}
-            <div className="relative group rounded-[28px] p-px transition-all duration-500 hover:-translate-y-1.5 flex flex-col">
-              {/* Outer Glow & Gradient Border on Hover */}
-              <div className="absolute -inset-0.5 rounded-[30px] bg-gradient-to-b from-sky-400 via-blue-400 to-transparent opacity-0 group-hover:opacity-100 blur-sm transition-all duration-500 pointer-events-none" />
-              <div className="absolute inset-0 rounded-[28px] bg-gradient-to-b from-sky-400 via-blue-300 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+          <div className="mt-8 sm:mt-10 grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7 items-stretch max-w-5xl mx-auto">
+            {SUBSCRIPTION_PLANS_CATALOG.map((plan) => (
+              <div
+                key={plan.id}
+                className={`relative group rounded-[28px] p-px transition-all duration-500 flex flex-col ${
+                  plan.isPopular
+                    ? "hover:-translate-y-2 md:-translate-y-2"
+                    : "hover:-translate-y-1.5"
+                }`}
+              >
+                {/* Popular Floating Badge */}
+                {plan.isPopular && (
+                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-20 px-3.5 py-1 rounded-full bg-gradient-to-r from-[#26455E] to-sky-600 text-white text-[10px] font-extrabold uppercase tracking-wider shadow-md whitespace-nowrap">
+                    Paling Populer
+                  </div>
+                )}
 
-              {/* Card Container Inner */}
-              <div className="relative z-10 w-full h-full rounded-[27px] p-7 sm:p-8 bg-white border border-slate-200/90 group-hover:border-transparent shadow-sm group-hover:shadow-[0_16px_36px_rgba(56,189,248,0.18)] transition-all duration-500 flex flex-col justify-between overflow-hidden">
-                {/* Subtle Grid Mask Background Effect from 21st.dev/aymanch-03 */}
-                <div className="absolute inset-0 bg-[linear-gradient(to_right,#00000008_1px,transparent_1px),linear-gradient(to_bottom,#00000008_1px,transparent_1px)] bg-[size:28px_28px] opacity-70 [mask-image:radial-gradient(ellipse_80%_50%_at_50%_0%,#000_70%,transparent_110%)] pointer-events-none rounded-[27px]" />
+                {/* Outer Glow & Gradient Border on Hover */}
+                <div
+                  className={`absolute -inset-0.5 rounded-[30px] opacity-0 group-hover:opacity-100 blur-sm transition-all duration-500 pointer-events-none ${
+                    plan.isPopular
+                      ? "bg-gradient-to-b from-[#26455E] via-sky-400 to-blue-500 group-hover:blur-md"
+                      : plan.id === "enterprise"
+                      ? "bg-gradient-to-b from-blue-600 via-sky-400 to-transparent"
+                      : "bg-gradient-to-b from-sky-400 via-blue-400 to-transparent"
+                  }`}
+                />
+                <div
+                  className={`absolute inset-0 rounded-[28px] opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none ${
+                    plan.isPopular
+                      ? "bg-gradient-to-b from-[#26455E] via-sky-400 to-[#26455E]"
+                      : plan.id === "enterprise"
+                      ? "bg-gradient-to-b from-blue-600 via-sky-300 to-transparent"
+                      : "bg-gradient-to-b from-sky-400 via-blue-300 to-transparent"
+                  }`}
+                />
 
-                <div className="relative z-10">
-                  {/* Price Header */}
-                  <div className="mb-6">
-                    <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 group-hover:text-[#26455E] transition-colors duration-300">Lite Plan</h3>
-                    <div className="flex items-baseline gap-1.5">
-                      <NumberFlow
-                        value={isYearly ? 758400 : 79000}
-                        locales="id-ID"
-                        format={{
-                          style: "currency",
-                          currency: "IDR",
-                          maximumFractionDigits: 0,
-                        }}
-                        className="text-lg sm:text-xl lg:text-2xl font-extrabold text-slate-900 group-hover:text-[#26455E] tracking-tight transition-colors duration-300 tabular-nums"
-                      />
-                      <span className="text-sm font-semibold text-slate-500 whitespace-nowrap">
-                        {isYearly ? "/tahun" : "/bulan"}
+                {/* Card Container Inner */}
+                <div
+                  className={`relative z-10 w-full h-full rounded-[27px] p-7 sm:p-8 bg-white group-hover:border-transparent transition-all duration-500 flex flex-col justify-between overflow-hidden ${
+                    plan.isPopular
+                      ? "border-2 border-[#26455E]/35 shadow-md group-hover:shadow-[0_20px_45px_rgba(38,69,94,0.25)]"
+                      : "border border-slate-200/90 shadow-sm group-hover:shadow-[0_16px_36px_rgba(56,189,248,0.18)]"
+                  }`}
+                >
+                  {/* Subtle Grid Mask Background Effect */}
+                  <div className="absolute inset-0 bg-[linear-gradient(to_right,#00000008_1px,transparent_1px),linear-gradient(to_bottom,#00000008_1px,transparent_1px)] bg-[size:28px_28px] opacity-70 [mask-image:radial-gradient(ellipse_80%_50%_at_50%_0%,#000_70%,transparent_110%)] pointer-events-none rounded-[27px]" />
+
+                  <div className="relative z-10">
+                    {/* Title & Price Header */}
+                    <div className="mb-5">
+                      <span
+                        className={`inline-block text-[10px] font-bold uppercase tracking-widest mb-1.5 ${
+                          plan.isPopular
+                            ? "text-sky-600"
+                            : plan.id === "enterprise"
+                            ? "text-blue-700"
+                            : "text-slate-400"
+                        }`}
+                      >
+                        {plan.tag}
                       </span>
-                    </div>
-                    {isYearly && (
-                      <p className="text-sm text-slate-500 font-medium mt-2">
-                        Setara Rp 63.200/bln (Hemat Rp 189.600)
+                      <h3 className="text-2xl sm:text-[28px] font-black tracking-tight text-slate-900 group-hover:text-[#26455E] transition-colors duration-300 leading-tight">
+                        {plan.name}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                        {plan.description}
                       </p>
-                    )}
+
+                      <div className="mt-4 pt-4 border-t border-slate-100">
+                        <div className="flex items-baseline gap-1.5">
+                          <NumberFlow
+                            value={isYearly ? plan.yearlyPrice : plan.monthlyPrice}
+                            locales="id-ID"
+                            format={{
+                              style: "currency",
+                              currency: "IDR",
+                              maximumFractionDigits: 0,
+                            }}
+                            className="text-xl sm:text-2xl font-bold text-[#26455E] tracking-tight tabular-nums"
+                          />
+                          <span className="text-xs sm:text-sm font-medium text-slate-400 whitespace-nowrap">
+                            {isYearly ? "/tahun" : "/bulan"}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-500 font-medium mt-1">
+                          {isYearly ? plan.yearlySubtext : plan.monthlySubtext}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="h-px bg-slate-100 my-5" />
+
+                    {/* Features List */}
+                    <ul className="space-y-3 text-xs sm:text-[13px] text-slate-600">
+                      {plan.features.map((feat, idx) => (
+                        <li key={idx} className="flex items-start gap-2.5">
+                          <div
+                            className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 transition-colors duration-300 ${
+                              plan.isPopular
+                                ? "bg-sky-50 group-hover:bg-sky-100"
+                                : "bg-slate-100"
+                            }`}
+                          >
+                            <CheckCircle2
+                              className={`w-3.5 h-3.5 transition-colors duration-300 ${
+                                plan.isPopular
+                                  ? "text-sky-600"
+                                  : "text-slate-700"
+                              }`}
+                            />
+                          </div>
+                          <span
+                            className={`leading-snug ${
+                              idx < 2 ? "font-semibold text-slate-800" : ""
+                            }`}
+                          >
+                            {feat}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
 
-                  <div className="h-px bg-slate-100 my-6" />
-
-                  {/* Features List */}
-                  <ul className="space-y-4 text-xs sm:text-[13px] text-slate-600">
-                    <li className="flex items-center gap-3">
-                      <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-slate-700" />
-                      </div>
-                      <span className="font-medium text-slate-800">1 workspace</span>
-                    </li>
-                    <li className="flex items-center gap-3">
-                      <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-slate-700" />
-                      </div>
-                      <span>3 toko</span>
-                    </li>
-                  </ul>
-                </div>
-
-                {/* Bottom CTA Button with Expand Arrow */}
-                <div className="relative z-10 mt-8 pt-4">
-                  <Link
-                    href={getPackageActionUrl("Lite Plan", 79000, 758400)}
-                    onClick={() => handlePackageSelect("Lite Plan")}
-                    className="group/btn w-full py-3 px-4 rounded-full border-2 border-[#26455E] bg-blue-50/80 group-hover:bg-[#26455E] text-[#26455E] group-hover:text-white text-xs font-bold tracking-wide transition-all duration-300 text-center flex items-center justify-center gap-1.5 shadow-xs group-hover:shadow-[0_4px_18px_rgba(38,69,94,0.35)]"
-                  >
-                    <span>Pilih Paket Lite</span>
-                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover/btn:translate-x-1" />
-                  </Link>
-                </div>
-              </div>
-            </div>
-
-            {/* Card 2: Standard Plan (Middle Card - Highlighted & Popular from 21st.dev) */}
-            <div className="relative group rounded-[28px] p-px transition-all duration-500 hover:-translate-y-2 md:-translate-y-2 flex flex-col">
-              {/* Glowing Gradient Border (Only Visible on Hover) */}
-              <div className="absolute -inset-0.5 rounded-[30px] bg-gradient-to-b from-[#26455E] via-sky-400 to-blue-500 opacity-0 group-hover:opacity-100 blur-sm group-hover:blur-md transition-all duration-500 pointer-events-none" />
-              <div className="absolute inset-0 rounded-[28px] bg-gradient-to-b from-[#26455E] via-sky-400 to-[#26455E] opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
-
-              {/* Card Container Inner */}
-              <div className="relative z-10 w-full h-full rounded-[27px] p-7 sm:p-8 bg-white border border-slate-200/90 group-hover:border-transparent shadow-sm group-hover:shadow-[0_20px_45px_rgba(38,69,94,0.25)] transition-all duration-500 flex flex-col justify-between overflow-hidden">
-                {/* Subtle Grid Mask Background Effect from 21st.dev/aymanch-03 */}
-                <div className="absolute inset-0 bg-[linear-gradient(to_right,#00000008_1px,transparent_1px),linear-gradient(to_bottom,#00000008_1px,transparent_1px)] bg-[size:28px_28px] opacity-70 [mask-image:radial-gradient(ellipse_80%_50%_at_50%_0%,#000_70%,transparent_110%)] pointer-events-none rounded-[27px]" />
-
-                <div className="relative z-10">
-                  {/* Most Popular Badge from 21st.dev */}
-
-                  {/* Price Header */}
-                  <div className="mb-6">
-                    <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 group-hover:text-[#26455E] transition-colors duration-300">Standard Plan</h3>
-                    <div className="flex items-baseline gap-1.5">
-                      <NumberFlow
-                        value={isYearly ? 1910400 : 199000}
-                        locales="id-ID"
-                        format={{
-                          style: "currency",
-                          currency: "IDR",
-                          maximumFractionDigits: 0,
-                        }}
-                        className="text-lg sm:text-xl lg:text-2xl font-extrabold text-slate-900 group-hover:text-[#26455E] tracking-tight transition-colors duration-300 tabular-nums"
-                      />
-                      <span className="text-sm font-semibold text-slate-500 whitespace-nowrap">
-                        {isYearly ? "/tahun" : "/bulan"}
-                      </span>
-                    </div>
-                    {isYearly && (
-                      <p className="text-sm text-slate-500 font-medium mt-2">
-                        Setara Rp 159.200/bln (Hemat Rp 477.600)
-                      </p>
-                    )}
+                  {/* Bottom CTA Button */}
+                  <div className="relative z-10 mt-7 pt-4">
+                    <Link
+                      href={getPackageActionUrl(plan.name, plan.monthlyPrice, plan.yearlyPrice)}
+                      onClick={() => handlePackageSelect(plan.name)}
+                      className={`group/btn w-full py-3 px-4 rounded-full border-2 border-[#26455E] text-xs font-bold tracking-wide transition-all duration-300 text-center flex items-center justify-center gap-1.5 shadow-xs group-hover:shadow-[0_4px_18px_rgba(38,69,94,0.35)] ${
+                        plan.isPopular
+                          ? "bg-[#26455E] text-white hover:bg-[#1a3449]"
+                          : "bg-blue-50/80 group-hover:bg-[#26455E] text-[#26455E] group-hover:text-white"
+                      }`}
+                    >
+                      <span>{plan.ctaLabel}</span>
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover/btn:translate-x-1" />
+                    </Link>
                   </div>
-
-                  <div className="h-px bg-slate-100 my-6" />
-
-                  {/* Features List */}
-                  <ul className="space-y-4 text-xs sm:text-[13px] text-slate-600 group-hover:text-slate-700 transition-colors">
-                    <li className="flex items-center gap-3">
-                      <div className="w-5 h-5 rounded-full bg-slate-100 group-hover:bg-sky-50 flex items-center justify-center shrink-0 transition-colors duration-300">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-slate-700 group-hover:text-sky-600 transition-colors duration-300" />
-                      </div>
-                      <span className="font-medium text-slate-800">2 workspace</span>
-                    </li>
-                    <li className="flex items-center gap-3">
-                      <div className="w-5 h-5 rounded-full bg-slate-100 group-hover:bg-sky-50 flex items-center justify-center shrink-0 transition-colors duration-300">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-slate-700 group-hover:text-sky-600 transition-colors duration-300" />
-                      </div>
-                      <span>10 toko</span>
-                    </li>
-                    <li className="flex items-center gap-3">
-                      <div className="w-5 h-5 rounded-full bg-slate-100 group-hover:bg-sky-50 flex items-center justify-center shrink-0 transition-colors duration-300">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-slate-700 group-hover:text-sky-600 transition-colors duration-300" />
-                      </div>
-                      <span>AI 50 pertanyaan per workspace</span>
-                    </li>
-                  </ul>
-                </div>
-
-                {/* Bottom CTA Button with Expand Arrow */}
-                <div className="relative z-10 mt-8 pt-4">
-                  <Link
-                    href={getPackageActionUrl("Standard Plan", 199000, 1910400)}
-                    onClick={() => handlePackageSelect("Standard Plan")}
-                    className="group/btn w-full py-3 px-4 rounded-full border-2 border-[#26455E] bg-blue-50/80 group-hover:bg-[#26455E] text-[#26455E] group-hover:text-white text-xs font-bold tracking-wide transition-all duration-300 text-center flex items-center justify-center gap-1.5 shadow-xs group-hover:shadow-[0_4px_18px_rgba(38,69,94,0.35)]"
-                  >
-                    <span>Pilih Paket Standard</span>
-                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover/btn:translate-x-1" />
-                  </Link>
                 </div>
               </div>
-            </div>
+            ))}
+          </div>
 
-            {/* Card 3: Enterprise */}
-            <div className="relative group rounded-[28px] p-px transition-all duration-500 hover:-translate-y-1.5 flex flex-col">
-              {/* Outer Glow & Gradient Border on Hover */}
-              <div className="absolute -inset-0.5 rounded-[30px] bg-gradient-to-b from-blue-600 via-sky-400 to-transparent opacity-0 group-hover:opacity-100 blur-sm transition-all duration-500 pointer-events-none" />
-              <div className="absolute inset-0 rounded-[28px] bg-gradient-to-b from-blue-600 via-sky-300 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
-
-              {/* Card Container Inner */}
-              <div className="relative z-10 w-full h-full rounded-[27px] p-7 sm:p-8 bg-white border border-slate-200/90 group-hover:border-transparent shadow-sm group-hover:shadow-[0_16px_36px_rgba(37,99,235,0.18)] transition-all duration-500 flex flex-col justify-between overflow-hidden">
-                {/* Subtle Grid Mask Background Effect from 21st.dev/aymanch-03 */}
-                <div className="absolute inset-0 bg-[linear-gradient(to_right,#00000008_1px,transparent_1px),linear-gradient(to_bottom,#00000008_1px,transparent_1px)] bg-[size:28px_28px] opacity-70 [mask-image:radial-gradient(ellipse_80%_50%_at_50%_0%,#000_70%,transparent_110%)] pointer-events-none rounded-[27px]" />
-
-                <div className="relative z-10">
-                  {/* Price Header */}
-                  <div className="mb-6">
-                    <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 group-hover:text-[#26455E] transition-colors duration-300">Enterprise</h3>
-                    <div className="flex items-baseline gap-1.5">
-                      <NumberFlow
-                        value={isYearly ? 3830400 : 399000}
-                        locales="id-ID"
-                        format={{
-                          style: "currency",
-                          currency: "IDR",
-                          maximumFractionDigits: 0,
-                        }}
-                        className="text-lg sm:text-xl lg:text-2xl font-extrabold text-slate-900 group-hover:text-[#26455E] tracking-tight transition-colors duration-300 tabular-nums"
-                      />
-                      <span className="text-sm font-semibold text-slate-500 whitespace-nowrap">
-                        {isYearly ? "/tahun" : "/bulan"}
-                      </span>
-                    </div>
-                    {isYearly && (
-                      <p className="text-sm text-slate-500 font-medium mt-2">
-                        Setara Rp 319.200/bln (Hemat Rp 957.600)
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="h-px bg-slate-100 my-6" />
-
-                  {/* Features List */}
-                  <ul className="space-y-4 text-xs sm:text-[13px] text-slate-600">
-                    <li className="flex items-center gap-3">
-                      <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-slate-700" />
-                      </div>
-                      <span className="font-medium text-slate-800">3 workspace</span>
-
-                    </li>
-                    <li className="flex items-center gap-3">
-                      <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-slate-700" />
-                      </div>
-                      <span>20 toko</span>
-
-                    </li>
-                    <li className="flex items-center gap-3">
-                      <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-slate-700" />
-                      </div>
-
-                      <span>AI 100 pertanyaan per workspace</span>
-                    </li>
-                  </ul>
-                </div>
-
-                {/* Bottom CTA Button with Expand Arrow */}
-                <div className="relative z-10 mt-8 pt-4">
-                  <Link
-                    href={getPackageActionUrl("Enterprise", 399000, 3830400)}
-                    onClick={() => handlePackageSelect("Enterprise")}
-                    className="group/btn w-full py-3 px-4 rounded-full border-2 border-[#26455E] bg-blue-50/80 group-hover:bg-[#26455E] text-[#26455E] group-hover:text-white text-xs font-bold tracking-wide transition-all duration-300 text-center flex items-center justify-center gap-1.5 shadow-xs group-hover:shadow-[0_4px_18px_rgba(38,69,94,0.35)]"
-                  >
-                    <span>Pilih Paket Enterprise</span>
-                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover/btn:translate-x-1" />
-                  </Link>
-                </div>
+          {/* Info Strip: Demo 7 Hari & Free Tier (1/1) */}
+          <div className="mt-7 max-w-5xl mx-auto rounded-2xl border border-slate-200/90 bg-white/85 backdrop-blur-xs p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-200/80 text-[#26455E] flex items-center justify-center shrink-0">
+                <Sparkles className="w-4 h-4 text-sky-600" />
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-slate-900">
+                  Demo 7 Hari &amp; Masa Tenggang Free Tier (Kuota 1/1)
+                </h4>
+                <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                  Pengguna baru berhak mengajukan <strong>Demo 7 Hari</strong> (dengan persetujuan Divisi Teknis), dan pelanggan berbayar mendapat 1x masa tenggang <strong>Free Tier 7 Hari</strong> dengan kuota <strong>1 workspace &amp; 1 toko aktif (1/1)</strong> untuk fitur operasional inti (tanpa Tanya AI).
+                </p>
               </div>
             </div>
+            <Link
+              href={isMounted && currentUser ? "/langganan" : "/register"}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-[#26455E] text-[#26455E] hover:text-white text-xs font-bold transition-colors shrink-0 whitespace-nowrap"
+            >
+              <span>{isMounted && currentUser ? "Lihat Status Demo" : "Daftar & Ajukan Demo"}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
         </div>
       </section>
@@ -1734,72 +1703,147 @@ export default function LandingPage() {
       </section>
 
       {/* =========================================================================
-          9. FOOTER
+          9. FOOTER (Industry-Standard Multi-Column SaaS Layout)
          ========================================================================= */}
-      <footer className="bg-slate-900 text-white py-12 border-t border-slate-800">
+      <footer data-theme="dark" className="bg-slate-950 text-white pt-14 pb-10 border-t border-slate-800/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6 pb-8 border-b border-slate-800">
-            <div className="flex items-center gap-3">
-              <span className="text-lg font-bold tracking-tight text-white">
-                StoreAudit
-              </span> 
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 sm:gap-10 pb-10 border-b border-slate-800">
+            {/* Brand Column */}
+            <div className="lg:col-span-5 space-y-4">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#26455E] to-sky-600 flex items-center justify-center text-white shadow-xs border border-white/10">
+                  <ShieldCheck className="w-4 h-4" />
+                </div>
+                <span className="text-lg font-extrabold tracking-tight text-white">
+                  StoreAudit
+                </span>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-sm">
+                Platform audit checklist dan monitoring kepatuhan SOP operasional cabang toko dengan validasi GPS, enkripsi foto, dan laporan real-time.
+              </p>
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-[11px] font-medium text-slate-300">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span>Operasional Real-Time • Enkripsi End-to-End</span>
+              </div>
             </div>
 
-            <div className="flex items-center gap-6 text-xs text-slate-400">
-              <a
-                href="#home"
-                onClick={(e) => scrollToSection(e, "#home")}
-                className="hover:text-white transition-colors"
-              >
-                Home
-              </a>
-              <a
-                href="#fitur"
-                onClick={(e) => scrollToSection(e, "#fitur")}
-                className="hover:text-white transition-colors"
-              >
-                Fitur
-              </a>
-              <a
-                href="#alur"
-                onClick={(e) => scrollToSection(e, "#alur")}
-                className="hover:text-white transition-colors"
-              >
-                Alur Kerja
-              </a>
-              <a
-                href="#keunggulan"
-                onClick={(e) => scrollToSection(e, "#keunggulan")}
-                className="hover:text-white transition-colors"
-              >
-                Keunggulan
-              </a>
-              <a
-                href="#pricing"
-                onClick={(e) => scrollToSection(e, "#pricing")}
-                className="hover:text-white transition-colors"
-              >
-                Harga
-              </a>
-              <a
-                href="#faq"
-                onClick={(e) => scrollToSection(e, "#faq")}
-                className="hover:text-white transition-colors"
-              >
-                FAQ
-              </a>
-              <Link href="/login" className="hover:text-white transition-colors">
-                Portal Login
-              </Link>
-              <Link href="/register" className="hover:text-white transition-colors">
-                Registrasi
-              </Link>
+            {/* Produk / Navigasi */}
+            <div className="lg:col-span-2 space-y-3">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200">
+                Navigasi
+              </h4>
+              <ul className="space-y-2.5 text-xs text-slate-400">
+                <li>
+                  <a
+                    href="#home"
+                    onClick={(e) => scrollToSection(e, "#home")}
+                    className="hover:text-white transition-colors"
+                  >
+                    Home
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#fitur"
+                    onClick={(e) => scrollToSection(e, "#fitur")}
+                    className="hover:text-white transition-colors"
+                  >
+                    Fitur Utama
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#alur"
+                    onClick={(e) => scrollToSection(e, "#alur")}
+                    className="hover:text-white transition-colors"
+                  >
+                    Alur Kerja
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#keunggulan"
+                    onClick={(e) => scrollToSection(e, "#keunggulan")}
+                    className="hover:text-white transition-colors"
+                  >
+                    Keunggulan
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#pricing"
+                    onClick={(e) => scrollToSection(e, "#pricing")}
+                    className="hover:text-white transition-colors"
+                  >
+                    Harga Paket
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#faq"
+                    onClick={(e) => scrollToSection(e, "#faq")}
+                    className="hover:text-white transition-colors"
+                  >
+                    FAQ
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            {/* Kapabilitas Sistem */}
+            <div className="lg:col-span-3 space-y-3">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200">
+                Kapabilitas Platform
+              </h4>
+              <ul className="space-y-2.5 text-xs text-slate-400">
+                <li>Checklist SOP &amp; Jadwal Shift</li>
+                <li>Validasi Geotagging GPS &amp; Kamera</li>
+                <li>Dashboard Monitoring Real-Time</li>
+                <li>Ekspor Laporan PDF, Excel &amp; ZIP</li>
+                <li>AI Audit Assistant (Standard+)</li>
+              </ul>
+            </div>
+
+            {/* Akses & Mulai */}
+            <div className="lg:col-span-2 space-y-3">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-200">
+                Akses &amp; Akun
+              </h4>
+              <ul className="space-y-2.5 text-xs text-slate-400">
+                <li>
+                  <Link href="/login" className="hover:text-white transition-colors">
+                    Portal Login
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/register" className="hover:text-white transition-colors">
+                    Registrasi Akun
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href={isMounted && currentUser ? "/langganan" : "/register"}
+                    className="hover:text-white transition-colors"
+                  >
+                    Ajukan Demo 7 Hari
+                  </Link>
+                </li>
+                <li>
+                  <a
+                    href="#pricing"
+                    onClick={(e) => scrollToSection(e, "#pricing")}
+                    className="hover:text-white transition-colors"
+                  >
+                    Bandingkan Paket
+                  </a>
+                </li>
+              </ul>
             </div>
           </div>
 
-          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-3">
-            <p>© 2026 Audit Pro Enterprise Monitor. All rights reserved.</p>
-            <p>Platform Monitoring &amp; Audit Toko Terintegrasi</p>
+          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-3 text-center sm:text-left">
+            <p>© 2026 StoreAudit • Audit Pro Enterprise Monitor. All rights reserved.</p>
+            <p>Platform Monitoring &amp; Audit Operasional Toko (WIB / WITA / WIT)</p>
           </div>
         </div>
       </footer>

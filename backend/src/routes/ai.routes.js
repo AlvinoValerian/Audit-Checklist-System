@@ -2,8 +2,13 @@ const express = require('express');
 const router = express.Router();
 const AIController = require('../controllers/ai.controller');
 const { requireAuth, requireRole } = require('../middlewares/auth.middleware');
+const { requireActiveSubscription } = require('../middlewares/subscriptionGuard.middleware');
 
-router.use(requireAuth, requireRole('Super Admin', 'Admin', 'Area Admin', 'Divisi Teknis', 'Teknis'));
+router.use(
+  requireAuth,
+  requireRole('Super Admin', 'Admin', 'Area Admin', 'Divisi Teknis', 'Teknis'),
+  requireActiveSubscription({ requireAiAccess: true })
+);
 
 // Route untuk mengambil sesi chat aktif pengguna
 router.get('/session', AIController.getActiveSession);

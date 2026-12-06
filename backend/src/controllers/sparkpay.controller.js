@@ -8,6 +8,14 @@ const {
   resolveSuperAdminSubscription,
   syncExpiredSuperAdmins,
 } = require('../utils/subscriptionStatus');
+const {
+  PLAN_QUOTAS,
+  DEMO_DURATION_DAYS,
+  ensureDemoColumns,
+  normalizePlanKey,
+  attachDemoMetaToSuperAdmins,
+  evaluateDemoEligibility,
+} = require('../utils/planLimits');
 
 
 // In-memory store untuk mencatat event webhook terbaru (maksimal 50 event)
@@ -431,22 +439,28 @@ exports.getUserSubscriptions = async (req, res) => {
         data: {
           users: [],
           totalNominal: 0,
-          totalSuperAdmins: 0
+          totalSuperAdmins: 0,
+          pendingDemoCount: 0,
         }
       });
     }
 
+    await attachDemoMetaToSuperAdmins(superAdmins);
     await syncExpiredSuperAdmins(superAdmins);
 
     const subscriptions = [];
+    let pendingDemoCount = 0;
 
     // Loop setiap Super Admin yang terdaftar di database
     superAdmins.forEach((sa) => {
       const sub = resolveSuperAdminSubscription(sa);
       const isPaid = sub.isPaid;
       const status = sub.paymentStatus;
+      if (sub.isPendingDemoApproval) {
+        pendingDemoCount += 1;
+      }
 
-      let expiryDateStr = '20 Nov 2026';
+      let expiryDateStr = '-';
       if (sa.expiry_date) {
         expiryDateStr = new Date(sa.expiry_date).toLocaleDateString('id-ID', {
           day: 'numeric',
@@ -466,30 +480,45 @@ exports.getUserSubscriptions = async (req, res) => {
           hour: '2-digit',
           minute: '2-digit'
         }) + ' WIB';
-      } else if (isPaid) {
+      } else if (sub.isPendingDemoApproval && sa.demo_requested_at) {
+        lastPaymentDateStr = new Date(sa.demo_requested_at).toLocaleString('id-ID', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        }) + ' WIB';
+      } else if (isPaid && !sub.isDemo) {
         lastPaymentDateStr = '15 Nov 2026, 09:30 WIB';
       }
 
       const paymentMethod = isPaid ? (sa.payment_method || 'QRIS SparkPay') : undefined;
 
+      const resolveRowPackageAndNominal = () => {
+        if (sub.isDemo) {
+          return { packageName: 'Demo 7 Hari', nominal: 0 };
+        }
+        if (sub.isFreeTier) {
+          return { packageName: 'Free Tier', nominal: 0 };
+        }
+        const rawPkg = sa.payment_package || 'Starter';
+        const lowerPkg = rawPkg.toLowerCase();
+        if (lowerPkg === 'starter' && status === 'Menunggu Bayar') {
+          return { packageName: 'Starter', nominal: 0 };
+        }
+        const planKey = normalizePlanKey(rawPkg);
+        const planMeta = PLAN_QUOTAS[planKey] || PLAN_QUOTAS.standard;
+        const unitPrice = sub.billingCycle === 'Tahunan' ? planMeta.yearly : planMeta.monthly;
+        return {
+          packageName: planMeta.displayName,
+          nominal: status === 'Lunas' || status === 'Kadaluarsa' ? unitPrice : unitPrice,
+        };
+      };
+
+      const { packageName, nominal } = resolveRowPackageAndNominal();
+
       if (sa.workspace && sa.workspace.length > 0) {
-        sa.workspace.forEach((w, idx) => {
-          const storeCount = w.store?.length || 0;
-          const adminCount = w.admin?.length || 0;
-
-          let packageName = sa.payment_package || 'Starter';
-          let nominal = 99000;
-          if (sub.isFreeTier) {
-            packageName = 'Free Tier';
-            nominal = 0;
-          } else if (packageName === 'Enterprise' || storeCount >= 3) {
-            packageName = 'Enterprise';
-            nominal = 799000;
-          } else if (packageName === 'Pro' || storeCount >= 1 || adminCount >= 1) {
-            packageName = 'Pro';
-            nominal = 299000;
-          }
-
+        sa.workspace.forEach((w) => {
           subscriptions.push({
             id: `SUB-${sa.super_admin_id}-${w.workspace_id}`,
             superAdminId: sa.super_admin_id.toString(),
@@ -499,26 +528,23 @@ exports.getUserSubscriptions = async (req, res) => {
             company: sa.company_name || w.company_name || 'Perusahaan Retail',
             phone: sa.phone_number || '081234567890',
             workspaceName: w.company_name,
-            packageName: packageName,
-            nominal: nominal,
+            packageName,
+            nominal,
             billingCycle: sub.billingCycle,
-            status: status,
-            paymentMethod: paymentMethod,
+            status,
+            paymentMethod,
             expiryDate: expiryDateStr,
             invoiceNumber: `INV-2026-11-${sa.super_admin_id.toString().padStart(2, '0')}${w.workspace_id.toString().padStart(2, '0')}`,
             lastPaymentDate: lastPaymentDateStr,
-            proportion: 20.0
+            proportion: 20.0,
+            hasUsedDemo: Boolean(sa.has_used_demo),
+            isPendingDemoApproval: sub.isPendingDemoApproval,
+            demoRequestedAt: sa.demo_requested_at || null,
+            demoStoreEstimate: sa.demo_store_estimate || null,
+            demoNotes: sa.demo_notes || null,
           });
         });
       } else {
-        // Super Admin baru yang belum memiliki workspace tambahan
-        const nominal = sub.isFreeTier
-          ? 0
-          : sa.payment_package === 'Enterprise'
-            ? 799000
-            : sa.payment_package === 'Pro'
-              ? 299000
-              : 99000;
         subscriptions.push({
           id: `SUB-${sa.super_admin_id}-default`,
           superAdminId: sa.super_admin_id.toString(),
@@ -528,15 +554,20 @@ exports.getUserSubscriptions = async (req, res) => {
           company: sa.company_name || 'Perusahaan Retail',
           phone: sa.phone_number || '081234567890',
           workspaceName: sa.company_name || `${sa.name}'s Workspace`,
-          packageName: sa.payment_package || 'Starter',
-          nominal: nominal,
+          packageName,
+          nominal,
           billingCycle: sub.billingCycle,
-          status: status,
-          paymentMethod: paymentMethod,
+          status,
+          paymentMethod,
           expiryDate: expiryDateStr,
           invoiceNumber: `INV-2026-11-${sa.super_admin_id.toString().padStart(4, '0')}`,
           lastPaymentDate: lastPaymentDateStr,
-          proportion: 10.0
+          proportion: 10.0,
+          hasUsedDemo: Boolean(sa.has_used_demo),
+          isPendingDemoApproval: sub.isPendingDemoApproval,
+          demoRequestedAt: sa.demo_requested_at || null,
+          demoStoreEstimate: sa.demo_store_estimate || null,
+          demoNotes: sa.demo_notes || null,
         });
       }
     });
@@ -563,7 +594,8 @@ exports.getUserSubscriptions = async (req, res) => {
         users: subscriptions,
         totalNominal: totalNominal,
         totalSuperAdmins: superAdmins.length,
-        totalSubscriptions: subscriptions.length
+        totalSubscriptions: subscriptions.length,
+        pendingDemoCount,
       }
     });
   } catch (err) {
@@ -601,12 +633,16 @@ exports.activateFreeTier = async (req, res) => {
       });
     }
 
+    await attachDemoMetaToSuperAdmins([sa]);
     await syncExpiredSuperAdmins([sa]);
     const sub = resolveSuperAdminSubscription(sa);
 
     if (!sub.canClaimFreeTier) {
       let reasonMessage = 'Akun ini belum memenuhi syarat aktivasi Free Tier 7 hari.';
-      if (sub.isFreeTier && sub.isExpired) {
+      if (sub.isDemo && sub.isExpired) {
+        reasonMessage =
+          'Masa Demo 7 Hari telah berakhir. Jatah Free Tier 7 hari hanya tersedia sebagai masa tenggang setelah Anda berlangganan paket berbayar.';
+      } else if (sub.isFreeTier && sub.isExpired) {
         reasonMessage =
           'Jatah Free Tier 7 hari untuk siklus ini sudah digunakan. Silakan perpanjang paket berbayar (Bulanan atau Tahunan) untuk kembali mengakses dan membuka jatah Free Tier siklus berikutnya.';
       } else if (!sub.hasPaidBefore) {
@@ -667,6 +703,220 @@ exports.activateFreeTier = async (req, res) => {
     });
   } catch (err) {
     return sendSafeError(res, err, 'Gagal mengaktifkan Free Tier 7 hari.');
+  }
+};
+
+/**
+ * Helper: cari record super_admin berdasarkan superAdminId atau email (untuk Teknis ACC/Tolak Demo)
+ */
+async function resolveTargetSuperAdmin({ superAdminId, email }) {
+  if (superAdminId !== undefined && superAdminId !== null) {
+    const cleanId = String(superAdminId).replace(/^sa-/, '').trim();
+    if (/^\d+$/.test(cleanId)) {
+      const byId = await prisma.super_admin.findUnique({
+        where: { super_admin_id: BigInt(cleanId) },
+      });
+      if (byId) return byId;
+    }
+  }
+  if (email && typeof email === 'string' && email.trim()) {
+    return prisma.super_admin.findUnique({
+      where: { email: email.trim().toLowerCase() },
+    });
+  }
+  return null;
+}
+
+/**
+ * POST /api/sparkpay/request-demo
+ * Mengajukan permintaan akun Demo 7 Hari (khusus Super Admin baru yang belum pernah berlangganan/demo).
+ */
+exports.requestDemo = async (req, res) => {
+  try {
+    const authUser = req.user;
+    if (!authUser || !isSuperAdminRole(authUser) || !authUser.rawId) {
+      return res.status(403).json({
+        status: 'error',
+        message: 'Hanya Super Admin baru yang dapat mengajukan akun Demo 7 Hari.',
+      });
+    }
+
+    await ensureDemoColumns();
+    const saId = BigInt(String(authUser.rawId).replace(/^sa-/, ''));
+    const sa = await prisma.super_admin.findUnique({
+      where: { super_admin_id: saId },
+    });
+
+    const eligibility = await evaluateDemoEligibility(prisma, sa);
+    if (!eligibility.eligible) {
+      return res.status(403).json({
+        status: 'error',
+        code: 'DEMO_NOT_ELIGIBLE',
+        message: eligibility.reason,
+      });
+    }
+
+    const rawEstimate = req.body?.storeEstimate || req.body?.demoStoreEstimate || '';
+    const rawNotes = req.body?.notes || req.body?.demoNotes || req.body?.reason || '';
+    const storeEstimate = String(rawEstimate).trim().slice(0, 50) || null;
+    const notes = String(rawNotes).trim().slice(0, 300) || null;
+
+    const updatedCount = await prisma.$executeRawUnsafe(
+      `UPDATE super_admin
+       SET payment_status = 'Menunggu ACC Demo',
+           payment_package = 'Demo 7 Hari',
+           demo_requested_at = NOW(),
+           demo_store_estimate = $2,
+           demo_notes = $3,
+           updated_at = NOW()
+       WHERE super_admin_id = $1
+         AND payment_status = 'Menunggu Bayar'
+         AND paid_at IS NULL
+         AND COALESCE(has_used_demo, false) = false`,
+      sa.super_admin_id,
+      storeEstimate,
+      notes
+    );
+
+    if (!updatedCount) {
+      return res.status(409).json({
+        status: 'error',
+        code: 'DEMO_NOT_ELIGIBLE',
+        message: 'Status akun Anda telah berubah dan tidak dapat mengajukan Demo ulang.',
+      });
+    }
+
+    return res.status(200).json({
+      status: 'success',
+      message: 'Pengajuan Demo 7 Hari berhasil dikirim! Menunggu persetujuan Divisi Teknis.',
+      data: {
+        paymentStatus: 'Menunggu ACC Demo',
+        paymentPackage: 'Demo 7 Hari',
+        canRequestDemo: false,
+        isPendingDemoApproval: true,
+        demoStoreEstimate: storeEstimate,
+        demoNotes: notes,
+      },
+    });
+  } catch (err) {
+    return sendSafeError(res, err, 'Gagal mengajukan permintaan Demo 7 Hari.');
+  }
+};
+
+/**
+ * POST /api/sparkpay/approve-demo
+ * Menyetujui pengajuan Demo 7 Hari oleh Divisi Teknis (kuota efektif 1 workspace, 1 toko selama 7 hari).
+ */
+exports.approveDemo = async (req, res) => {
+  try {
+    await ensureDemoColumns();
+    const target = await resolveTargetSuperAdmin(req.body || {});
+    if (!target) {
+      return res.status(404).json({
+        status: 'error',
+        message: 'Akun Super Admin pengaju demo tidak ditemukan.',
+      });
+    }
+
+    await attachDemoMetaToSuperAdmins(target);
+    const sub = resolveSuperAdminSubscription(target);
+
+    if (sub.hasPaidBefore || target.paid_at) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Akun ini sudah pernah berlangganan berbayar sebelumnya dan tidak dapat diaktifkan sebagai Demo.',
+      });
+    }
+
+    if (target.payment_status !== 'Menunggu ACC Demo') {
+      return res.status(400).json({
+        status: 'error',
+        message: `Pengajuan Demo tidak dalam status Menunggu ACC Demo (status saat ini: ${target.payment_status || 'Menunggu Bayar'}).`,
+      });
+    }
+
+    const now = new Date();
+    const expiryDate = new Date(now.getTime() + DEMO_DURATION_DAYS * 24 * 60 * 60 * 1000);
+
+    await prisma.$executeRawUnsafe(
+      `UPDATE super_admin
+       SET payment_status = 'Lunas',
+           payment_package = 'Demo 7 Hari',
+           payment_method = 'Demo 7 Hari (ACC Teknis)',
+           expiry_date = $2,
+           has_used_demo = true,
+           demo_rejected_at = NULL,
+           updated_at = NOW()
+       WHERE super_admin_id = $1`,
+      target.super_admin_id,
+      expiryDate
+    );
+
+    return res.status(200).json({
+      status: 'success',
+      message: `Demo 7 Hari untuk ${target.name} berhasil disetujui dan aktif hingga ${expiryDate.toLocaleDateString('id-ID')}.`,
+      data: {
+        superAdminId: target.super_admin_id.toString(),
+        email: target.email,
+        paymentStatus: 'Lunas',
+        paymentPackage: 'Demo 7 Hari',
+        expiryDate,
+        hasUsedDemo: true,
+      },
+    });
+  } catch (err) {
+    return sendSafeError(res, err, 'Gagal menyetujui pengajuan Demo 7 Hari.');
+  }
+};
+
+/**
+ * POST /api/sparkpay/reject-demo
+ * Menolak pengajuan Demo 7 Hari oleh Divisi Teknis (menandai has_used_demo agar tidak diajukan berulang).
+ */
+exports.rejectDemo = async (req, res) => {
+  try {
+    await ensureDemoColumns();
+    const target = await resolveTargetSuperAdmin(req.body || {});
+    if (!target) {
+      return res.status(404).json({
+        status: 'error',
+        message: 'Akun Super Admin pengaju demo tidak ditemukan.',
+      });
+    }
+
+    if (target.payment_status !== 'Menunggu ACC Demo') {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Hanya pengajuan berstatus Menunggu ACC Demo yang dapat ditolak.',
+      });
+    }
+
+    const rejectReason = String(req.body?.reason || '').trim().slice(0, 300);
+
+    await prisma.$executeRawUnsafe(
+      `UPDATE super_admin
+       SET payment_status = 'Demo Ditolak',
+           has_used_demo = true,
+           demo_rejected_at = NOW(),
+           demo_notes = COALESCE(NULLIF($2, ''), demo_notes),
+           updated_at = NOW()
+       WHERE super_admin_id = $1`,
+      target.super_admin_id,
+      rejectReason
+    );
+
+    return res.status(200).json({
+      status: 'success',
+      message: `Pengajuan Demo 7 Hari untuk ${target.name} telah ditolak.`,
+      data: {
+        superAdminId: target.super_admin_id.toString(),
+        email: target.email,
+        paymentStatus: 'Demo Ditolak',
+        hasUsedDemo: true,
+      },
+    });
+  } catch (err) {
+    return sendSafeError(res, err, 'Gagal menolak pengajuan Demo 7 Hari.');
   }
 };
 
