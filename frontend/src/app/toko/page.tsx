@@ -38,7 +38,7 @@ const EditStoreModal = dynamic(() => import("./components/EditStoreModal"), { ss
 const DetailStoreModal = dynamic(() => import("./components/DetailStoreModal"), { ssr: false });
 const SoftDeleteModal = dynamic(() => import("./components/SoftDeleteModal"), { ssr: false });
 const RestoreStoreModal = dynamic(() => import("./components/RestoreStoreModal"), { ssr: false });
-
+  
 export default function TokoPage() {
   const router = useRouter();
   const [stores, setStores] = useState<StoreItem[]>([]);
