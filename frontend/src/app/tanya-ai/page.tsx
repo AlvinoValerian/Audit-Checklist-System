@@ -2,7 +2,6 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useRouter } from "next/navigation";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import {
   Sparkles,
@@ -15,10 +14,8 @@ import {
   HelpCircle,
   Square,
   ArrowRight,
-  ArrowRight,
 } from "lucide-react";
 import { AIService, getQuickPromptSuggestions } from "@/services/ai.service";
-import { WorkspaceService } from "@/services/workspace.service";
 import { WorkspaceService } from "@/services/workspace.service";
 import { AuthService } from "@/lib/auth";
 import { ChatMessage } from "@/types/ai";
@@ -42,7 +39,6 @@ const stripLeadingHashes = (content: React.ReactNode): React.ReactNode => {
 
 export default function TanyaAIPage() {
   // Saat awal-awal default kosongan (tidak ada datanya)
-  const router = useRouter();
   const router = useRouter();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputPrompt, setInputPrompt] = useState("");
@@ -99,7 +95,6 @@ export default function TanyaAIPage() {
     isMountedRef.current = true;
     setRenderStage("ready");
 
-    const loadActiveSession = async () => {
     const loadActiveSession = async () => {
       const loadSeq = ++sessionLoadSeqRef.current;
       // Reset messages agar tidak ada sisa riwayat dari akun/workspace sebelumnya
@@ -547,17 +542,6 @@ export default function TanyaAIPage() {
                 </span>
               </div>
 
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handleCopyEntireHistory}
-                  disabled={messages.length === 0 || isGenerating}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                  title="Salin seluruh riwayat obrolan"
-                >
-                  <Copy className="w-3 h-3 text-slate-400" />
-                  <span className="hidden sm:inline">Salin Riwayat</span>
-                </button>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
