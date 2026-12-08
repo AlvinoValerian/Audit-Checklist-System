@@ -46,7 +46,9 @@ export default function TanyaAIPage() {
   const [streamingMessageId, setStreamingMessageId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [userRole, setUserRole] = useState<string>("");
+
   const [isCheckingAccess, setIsCheckingAccess] = useState<boolean>(true);
+
   const [aiRestriction, setAiRestriction] = useState<{
     restricted: boolean;
     planLabel: string;
@@ -119,20 +121,24 @@ export default function TanyaAIPage() {
             restricted: true,
             planLabel,
             message: isSA
+
               ? `Fitur Tanya AI tidak tersedia pada paket ${planLabel}. Upgrade ke Standard Plan atau Enterprise untuk mulai menggunakan Audit Assistant AI.`
               : `Fitur Tanya AI tidak tersedia pada paket ${planLabel}. Hubungi Super Admin/Owner perusahaan untuk upgrade ke Standard Plan atau Enterprise.`,
           });
           setMessages([]);
           setIsCheckingAccess(false);
+
           return;
         }
         setAiRestriction(null);
       } catch {
         // Biarkan pengecekan backend berjalan jika snapshot gagal diambil
+
       } finally {
         if (isMountedRef.current && loadSeq === sessionLoadSeqRef.current) {
           setIsCheckingAccess(false);
         }
+
       }
 
       AIService.getActiveSession()
@@ -487,6 +493,7 @@ export default function TanyaAIPage() {
                 </div>
               </div>
 
+
               <div className="rounded-xl bg-slate-50/80 border border-slate-100 p-3.5 space-y-2">
                 {[
                   "Analisa kepatuhan & skor audit cabang per workspace",
@@ -526,6 +533,7 @@ export default function TanyaAIPage() {
                 )}
               </div>
             </div>
+
           </div>
         ) : (
           /* Main Chat Card Canvas (hanya tampil saat fitur AI aktif) */
@@ -566,8 +574,10 @@ export default function TanyaAIPage() {
               </div>
             </div>
 
+
             {/* Canvas Tengah: Kolom Chat Messages Stream & ChatGPT-style Skeleton Placeholder */}
             <div className="relative flex-1 min-h-0 overflow-hidden flex flex-col">
+
             {/* ChatGPT-style Loading Skeleton Placeholder saat Awal Buka Halaman (Tahap input-only) */}
             {renderStage === "input-only" && (
               <div className="absolute inset-0 p-6 flex flex-col items-center justify-center max-w-lg mx-auto bg-white z-10 animate-pulse">
@@ -875,8 +885,10 @@ export default function TanyaAIPage() {
               Audit Pro Assistant memproses data audit retail internal secara aman dan terenkripsi.
             </p>
           </div>
+
           </div>
         )}
+
       </div>
     </DashboardLayout>
   );
