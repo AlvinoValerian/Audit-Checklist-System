@@ -88,6 +88,8 @@ const syncExpiredSchedulesToDb = async ({ storeId, workspaceId, staffId, force =
           selected_days: true,
           status: true,
           notes: true,
+          created_at: true,
+          updated_at: true,
           store: {
             select: {
               store_id: true,
@@ -163,6 +165,8 @@ const syncExpiredSchedulesToDb = async ({ storeId, workspaceId, staffId, force =
 
       const scheduleStartDateStr = formatDateString(s.start_date, storeTz.iana);
       const scheduleEndDateStr = s.end_date ? formatDateString(s.end_date, storeTz.iana) : null;
+      const createdParts = s.created_at ? getStoreDateParts(s.created_at, storeTz.iana) : null;
+      const updatedParts = s.updated_at ? getStoreDateParts(s.updated_at, storeTz.iana) : null;
       const rtLower = (s.repeat_time || '').toLowerCase();
       const recurrence = rtLower === 'daily' || rtLower === 'setiap hari'
         ? 'Setiap Hari'
@@ -251,11 +255,27 @@ const syncExpiredSchedulesToDb = async ({ storeId, workspaceId, staffId, force =
         // Cek toleransi
         if (occ.isToday) {
           if (curLocalMinutes <= toleranceMinutes) {
-            // Masih dalam jendela pengerjaan hari ini, jangan auto-submit
+            // Masih dalam jendela pengerjaan hari ini, jangan auto-submit (laporan Tidak Patuh lama tetap utuh)
             continue;
           }
         } else if (occ.dateStr > todayStr) {
           // Tanggal di masa depan, jangan diproses
+          continue;
+        }
+
+        // Jangan hukum sebagai Tidak Mengerjakan pada hari pembuatan / revisi jika jadwal dibuat/diedit setelah jam toleransi hari itu lewat
+        if (
+          createdParts &&
+          occ.dateStr === createdParts.dateStr &&
+          createdParts.currentMinutes > toleranceMinutes
+        ) {
+          continue;
+        }
+        if (
+          updatedParts &&
+          occ.dateStr === updatedParts.dateStr &&
+          updatedParts.currentMinutes > toleranceMinutes
+        ) {
           continue;
         }
 
@@ -320,11 +340,26 @@ const syncExpiredSchedulesToDb = async ({ storeId, workspaceId, staffId, force =
           continue;
         }
 
-        // 3. IDEMPOTENT GUARD: Pastikan belum ada report untuk jadwal ini pada tanggal target
+        // 3. IDEMPOTENT GUARD: Pastikan belum ada report untuk jadwal/versi shift ini pada tanggal target
+        const isEditedOnOccDate = Boolean(updatedParts && updatedParts.dateStr === occ.dateStr && s.updated_at);
         const existingReport = (s.checklist_report || []).find(r => {
-          if (isRecurring) {
-            const rDate = formatDateString(r.completed_at || r.created_at || r.submitted_at || r.started_at, storeTz.iana);
-            return rDate === occ.dateStr;
+          const rDate = isRecurring
+            ? formatDateString(r.completed_at || r.created_at || r.submitted_at || r.started_at, storeTz.iana)
+            : occ.dateStr;
+          if (rDate !== occ.dateStr) return false;
+
+          const isFinished =
+            r.status === 'submitted' ||
+            r.status === 'completed' ||
+            r.status === 'terlambat' ||
+            r.status === 'late' ||
+            r.status === 'submitted_late';
+          if (isFinished) return true;
+
+          // Jika jadwal direvisi pada tanggal ini, laporan Tidak Patuh lama tetap disimpan dan tidak menghalangi pencatatan shift hasil revisi
+          if (isEditedOnOccDate) {
+            const repCreatedMs = r.created_at ? new Date(r.created_at).getTime() : 0;
+            return repCreatedMs >= new Date(s.updated_at).getTime();
           }
           return true;
         });

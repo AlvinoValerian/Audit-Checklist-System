@@ -945,7 +945,9 @@ exports.updateSchedule = async (req, res) => {
       }
     }
 
-    const updateData = {};
+    const updateData = {
+      updated_at: new Date(),
+    };
 
     if (body.scheduleName || body.title) {
       updateData.title = (body.scheduleName || body.title).trim();
