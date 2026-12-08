@@ -531,6 +531,7 @@ export default function TanyaAIPage() {
                 )}
               </div>
             </div>
+
           </div>
         ) : (
           /* Main Chat Card Canvas (hanya tampil saat fitur AI aktif) */
