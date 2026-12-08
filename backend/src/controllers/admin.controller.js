@@ -16,6 +16,7 @@ const {
   isSuperAdminRole,
   sendSafeError,
 } = require('../utils/tenantScope');
+const { findEmailConflict } = require('../utils/emailUniqueness');
 
 /**
  * Helper untuk menyelesaikan Super Admin ID yang valid berdasarkan user / request
