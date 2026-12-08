@@ -2,6 +2,7 @@ const axios = require('axios');
 const { isTeknisRole } = require('../utils/tenantScope');
 const {
   resolveServerSubscriptionOrder,
+  extractWebhookSignature,
   verifyWebhookSignature,
   markSuperAdminAsPaid,
 } = require('../utils/sparkpayBilling');
@@ -277,7 +278,7 @@ exports.createPaymentLink = async (req, res) => {
  */
 exports.handleWebhookCallback = async (req, res) => {
   try {
-    const signatureHeader = req.headers['x-sparkpay-signature'];
+    const { headerName: signatureHeaderName, value: signatureHeader } = extractWebhookSignature(req);
     const webhookSecret = (process.env.SPARKPAY_WEBHOOK_SECRET || '').trim();
 
     if (!webhookSecret) {
@@ -299,7 +300,9 @@ exports.handleWebhookCallback = async (req, res) => {
     const isValid = verifyWebhookSignature(rawBody, signatureHeader, webhookSecret);
 
     console.log('📥 [SparkPay Webhook Callback Received]:', {
+      signatureHeaderName,
       signatureHeader: signatureHeader ? '[PRESENT]' : null,
+      headerNames: !isValid ? Object.keys(req.headers || {}) : undefined,
       isValid,
       event: body.event || 'UNKNOWN',
     });
