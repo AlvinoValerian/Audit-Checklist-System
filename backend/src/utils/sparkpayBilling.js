@@ -48,12 +48,19 @@ function verifyWebhookSignature(rawBody, signatureHeader, webhookSecret) {
     return false;
   }
 
-  const expectedSignature =
-    'sha256=' + crypto.createHmac('sha256', webhookSecret).update(rawBody || '{}').digest('hex');
+  const normalizedReceived = signatureHeader.trim().replace(/^sha256=/i, '').toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(normalizedReceived)) {
+    return false;
+  }
+
+  const expectedHex = crypto
+    .createHmac('sha256', webhookSecret)
+    .update(rawBody || '{}')
+    .digest('hex');
 
   try {
-    const sigBuf = Buffer.from(signatureHeader);
-    const expBuf = Buffer.from(expectedSignature);
+    const sigBuf = Buffer.from(normalizedReceived, 'hex');
+    const expBuf = Buffer.from(expectedHex, 'hex');
     if (sigBuf.length !== expBuf.length) return false;
     return crypto.timingSafeEqual(sigBuf, expBuf);
   } catch {
