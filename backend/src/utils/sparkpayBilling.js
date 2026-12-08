@@ -40,6 +40,29 @@ function resolveServerSubscriptionOrder({ packageName, billingCycle, title, prod
   };
 }
 
+const WEBHOOK_SIGNATURE_HEADERS = [
+  'x-sparkpay-signature',
+  'x-spark-signature',
+  'x-webhook-signature',
+  'x-callback-signature',
+  'x-signature',
+  'signature',
+];
+
+/**
+ * Ambil header signature webhook (mendukung beberapa variasi nama header gateway)
+ */
+function extractWebhookSignature(req) {
+  const headers = req?.headers || {};
+  for (const key of WEBHOOK_SIGNATURE_HEADERS) {
+    const val = headers[key];
+    if (typeof val === 'string' && val.trim()) {
+      return { headerName: key, value: val.trim() };
+    }
+  }
+  return { headerName: null, value: null };
+}
+
 /**
  * Verifikasi tanda tangan digital HMAC SHA-256 sesuai Step 3 pada .md
  */
@@ -161,6 +184,7 @@ async function markSuperAdminAsPaid({
 module.exports = {
   SUBSCRIPTION_PLANS,
   resolveServerSubscriptionOrder,
+  extractWebhookSignature,
   verifyWebhookSignature,
   markSuperAdminAsPaid,
 };

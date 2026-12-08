@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const https = require('https');
 const prisma = require('../config/prisma');
 const { isSuperAdminRole, isTeknisRole, sendSafeError } = require('../utils/tenantScope');
-const { verifyWebhookSignature, markSuperAdminAsPaid } = require('../utils/sparkpayBilling');
+const { extractWebhookSignature, verifyWebhookSignature, markSuperAdminAsPaid } = require('../utils/sparkpayBilling');
 
 const {
   resolveSuperAdminSubscription,
@@ -131,7 +131,7 @@ exports.handleWebhookCallback = async (req, res) => {
       });
     }
 
-    const signatureHeader = req.headers['x-sparkpay-signature'];
+    const { headerName: signatureHeaderName, value: signatureHeader } = extractWebhookSignature(req);
     // Ambil raw body yang ditangkap express.json verify hook (atau fallback JSON stringify)
     const rawBody = req.rawBody || JSON.stringify(req.body || {});
     const isVerified = verifyWebhookSignature(rawBody, signatureHeader, webhookSecret);
@@ -145,14 +145,14 @@ exports.handleWebhookCallback = async (req, res) => {
       amount: req.body?.amount || null,
       currency: req.body?.currency || 'IDR',
       signature_valid: isVerified,
-      signature_header: signatureHeader ? '[PRESENT]' : null,
+      signature_header: signatureHeader ? `[PRESENT:${signatureHeaderName}]` : null,
       payload: req.body
     };
 
     recentWebhookEvents.unshift(eventRecord);
     if (recentWebhookEvents.length > 50) recentWebhookEvents.pop();
 
-    console.log(`[SparkPay Webhook] Event: ${eventRecord.event} | Ref: ${eventRecord.external_reference} | Verified: ${isVerified}`);
+    console.log(`[SparkPay Webhook] Event: ${eventRecord.event} | Ref: ${eventRecord.external_reference} | Verified: ${isVerified}`, !isVerified ? { headerNames: Object.keys(req.headers || {}) } : '');
 
     if (!isVerified) {
       return res.status(401).json({
