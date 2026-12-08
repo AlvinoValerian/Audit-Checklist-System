@@ -2,7 +2,9 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import dynamic from "next/dynamic";
+
 import { useRouter } from "next/navigation";
+
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import Header from "@/components/layout/Header";
 import {
@@ -30,6 +32,12 @@ import TableSkeleton from "@/components/ui/TableSkeleton";
 import EmptyStateTable from "@/components/ui/EmptyStateTable";
 import DecryptedImage from "@/components/DecryptedImage";
 import Modal from "@/components/ui/Modal";
+
+const CreateStoreModal = dynamic(() => import("./components/CreateStoreModal"), { ssr: false });
+const EditStoreModal = dynamic(() => import("./components/EditStoreModal"), { ssr: false });
+const DetailStoreModal = dynamic(() => import("./components/DetailStoreModal"), { ssr: false });
+const SoftDeleteModal = dynamic(() => import("./components/SoftDeleteModal"), { ssr: false });
+const RestoreStoreModal = dynamic(() => import("./components/RestoreStoreModal"), { ssr: false });
 
 const CreateStoreModal = dynamic(() => import("./components/CreateStoreModal"), { ssr: false });
 const EditStoreModal = dynamic(() => import("./components/EditStoreModal"), { ssr: false });
