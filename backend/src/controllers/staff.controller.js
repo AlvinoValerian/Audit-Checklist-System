@@ -1587,7 +1587,7 @@ exports.getMySchedules = async (req, res) => {
         unlockText = `Terbuka Pukul ${startTimeStr} ${storeTz.abbr}`;
         isLocked = true;
         canStart = false;
-      } else if (uncompletedReport || currentMinutes > toleranceMinutes) {
+      } else if (currentMinutes > toleranceMinutes) {
         // Melewati batas toleransi keterlambatan 1 jam: Ditutup otomatis sebagai Tidak Patuh
         status = 'Kedaluwarsa';
         statusBadge = 'Tidak Patuh';
@@ -1615,7 +1615,7 @@ exports.getMySchedules = async (req, res) => {
         }
       }
 
-      const activeReport = completedReport || uncompletedReport;
+      const activeReport = completedReport || (isExpired ? uncompletedReport : null);
 
       return {
         id: s.schedule_id.toString(),
@@ -2012,7 +2012,7 @@ exports.getStaffScheduleDetail = async (req, res) => {
     const isHoliday = holidayEval.isHoliday;
     const isNotScheduledToday = !appliesToday;
     const isLocked = !completedReport && !isHoliday && !isNotScheduledToday && currentMinutes < startMinutes;
-    const isExpired = !completedReport && !isHoliday && !isNotScheduledToday && (Boolean(uncompletedReport) || currentMinutes > toleranceMinutes);
+    const isExpired = !completedReport && !isHoliday && !isNotScheduledToday && currentMinutes > toleranceMinutes;
     const isLate = !completedReport && !isHoliday && !isNotScheduledToday && !isExpired && currentMinutes > endMinutes;
     const canStart = !completedReport && !isHoliday && !isNotScheduledToday && !isLocked && !isExpired;
 
@@ -2039,7 +2039,7 @@ exports.getStaffScheduleDetail = async (req, res) => {
       scheduleBadge = 'Terkunci';
     }
 
-    const activeReport = completedReport || uncompletedReport;
+    const activeReport = completedReport || (isExpired ? uncompletedReport : null);
     const completedSig = completedReport?.attachment?.find((a) => a.file_type === 'signature' || a.signer_name);
     const scheduleNotes =
       typeof currentSchedule.notes === 'string' ? currentSchedule.notes.trim() : '';
@@ -2306,7 +2306,14 @@ exports.submitStaffAudit = async (req, res) => {
       return true;
     });
 
-    if (existingNonCompliant) {
+    const isNonCompliantForCurrentSchedule = Boolean(
+      existingNonCompliant &&
+        (!schedule.updated_at ||
+          !existingNonCompliant.created_at ||
+          new Date(existingNonCompliant.created_at).getTime() >= new Date(schedule.updated_at).getTime())
+    );
+
+    if (isNonCompliantForCurrentSchedule) {
       return res.status(400).json({
         status: 'error',
         message: 'Jadwal audit ini telah ditutup otomatis sebagai Tidak Patuh dan tidak dapat diserahkan.',

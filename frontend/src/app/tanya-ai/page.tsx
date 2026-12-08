@@ -46,6 +46,9 @@ export default function TanyaAIPage() {
   const [streamingMessageId, setStreamingMessageId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [userRole, setUserRole] = useState<string>("");
+
+  const [isCheckingAccess, setIsCheckingAccess] = useState<boolean>(true);
+
   const [aiRestriction, setAiRestriction] = useState<{
     restricted: boolean;
     planLabel: string;
@@ -118,15 +121,24 @@ export default function TanyaAIPage() {
             restricted: true,
             planLabel,
             message: isSA
-              ? `Fitur Tanya AI tidak tersedia pada paket ${planLabel}. Upgrade ke Standard Plan atau Enterprise untuk menggunakan Audit Assistant AI.`
+
+              ? `Fitur Tanya AI tidak tersedia pada paket ${planLabel}. Upgrade ke Standard Plan atau Enterprise untuk mulai menggunakan Audit Assistant AI.`
               : `Fitur Tanya AI tidak tersedia pada paket ${planLabel}. Hubungi Super Admin/Owner perusahaan untuk upgrade ke Standard Plan atau Enterprise.`,
           });
           setMessages([]);
+          setIsCheckingAccess(false);
+
           return;
         }
         setAiRestriction(null);
       } catch {
         // Biarkan pengecekan backend berjalan jika snapshot gagal diambil
+
+      } finally {
+        if (isMountedRef.current && loadSeq === sessionLoadSeqRef.current) {
+          setIsCheckingAccess(false);
+        }
+
       }
 
       AIService.getActiveSession()
@@ -453,20 +465,90 @@ export default function TanyaAIPage() {
   return (
     <DashboardLayout contentClassName="flex-1 overflow-hidden px-3.5 pt-2 pb-3 sm:px-6 sm:pt-2.5 sm:pb-3.5 w-full mx-auto max-w-7xl flex flex-col min-h-0">
       <div className="max-w-3xl mx-auto w-full flex-1 min-h-0 flex flex-col">
-        {/* Main Card Canvas */}
-        <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden flex flex-col flex-1 min-h-0">
-          {/* Card Header Bar */}
-          <div className="px-4 py-2.5 border-b border-slate-100 bg-white flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="font-bold text-slate-900 text-xs">Sesi Aktif</span>
-              <span className="text-slate-300">•</span>
-              <span className="text-slate-500 text-[11px]">
-                Audit Pro Assistant AI
-              </span>
+        {isCheckingAccess ? (
+          <div className="flex-1 flex items-center justify-center p-6">
+            <div className="w-full max-w-sm space-y-3 animate-pulse">
+              <div className="w-10 h-10 rounded-xl bg-slate-200/70 mx-auto" />
+              <div className="h-4 w-48 bg-slate-200/70 rounded mx-auto" />
+              <div className="h-3 w-64 bg-slate-200/50 rounded mx-auto" />
+            </div>
+          </div>
+        ) : aiRestriction?.restricted ? (
+          <div className="flex-1 flex items-center justify-center p-4 sm:p-6">
+            <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 sm:p-7 space-y-5">
+              <div className="flex items-start gap-3.5">
+                <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-600 flex items-center justify-center shrink-0">
+                  <Lock className="w-4.5 h-4.5" />
+                </div>
+                <div className="min-w-0">
+                  <span className="inline-block text-[10px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+                    Paket Saat Ini: {aiRestriction.planLabel}
+                  </span>
+                  <h2 className="text-base font-bold text-slate-900 mt-1.5 leading-snug">
+                    Tanya AI Khusus Standard &amp; Enterprise
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                    {aiRestriction.message}
+                  </p>
+                </div>
+              </div>
+
+
+              <div className="rounded-xl bg-slate-50/80 border border-slate-100 p-3.5 space-y-2">
+                {[
+                  "Analisa kepatuhan & skor audit cabang per workspace",
+                  "Ringkasan temuan prioritas lintas toko secara instan",
+                  "Penyusunan draf memo & tindak lanjut perbaikan SOP",
+                ].map((benefit) => (
+                  <div key={benefit} className="flex items-center gap-2 text-xs text-slate-600">
+                    <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span>{benefit}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => router.push("/dashboard-monitoring")}
+                  className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  Kembali ke Dashboard
+                </button>
+                {userRole === "Super Admin" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      try {
+                        localStorage.setItem("checkout_return_url", "/tanya-ai");
+                      } catch {}
+                      router.push("/#pricing");
+                    }}
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#193f53] hover:bg-[#123040] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                    <span>Upgrade Paket</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
 
-            {!aiRestriction?.restricted && (
+          </div>
+        ) : (
+          /* Main Chat Card Canvas (hanya tampil saat fitur AI aktif) */
+          <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden flex flex-col flex-1 min-h-0">
+            {/* Card Header Bar */}
+            <div className="px-4 py-2.5 border-b border-slate-100 bg-white flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="font-bold text-slate-900 text-xs">Sesi Aktif</span>
+                <span className="text-slate-300">•</span>
+                <span className="text-slate-500 text-[11px]">
+                  Audit Pro Assistant AI
+                </span>
+              </div>
+
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
@@ -490,52 +572,12 @@ export default function TanyaAIPage() {
                   <span>Reset Sesi</span>
                 </button>
               </div>
-            )}
-          </div>
-
-          {aiRestriction?.restricted ? (
-            <div className="flex-1 flex items-center justify-center p-6 sm:p-10 bg-slate-50/40">
-              <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 sm:p-7 text-center space-y-4">
-                <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200/80 text-amber-600 flex items-center justify-center mx-auto">
-                  <Lock className="w-5 h-5" />
-                </div>
-
-                <div className="space-y-1.5">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600 border border-slate-200">
-                    Paket Saat Ini: {aiRestriction.planLabel}
-                  </span>
-                  <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
-                    Tanya AI Khusus Paket Standard &amp; Enterprise
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    {aiRestriction.message}
-                  </p>
-                </div>
-
-                {userRole === "Super Admin" && (
-                  <div className="pt-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        try {
-                          localStorage.setItem("checkout_return_url", "/tanya-ai");
-                        } catch {}
-                        router.push("/#pricing");
-                      }}
-                      className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#193f53] hover:bg-[#123040] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
-                    >
-                      <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                      <span>Upgrade Paket</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                )}
-              </div>
             </div>
-          ) : (
-            <>
-              {/* Canvas Tengah: Kolom Chat Messages Stream & ChatGPT-style Skeleton Placeholder */}
-              <div className="relative flex-1 min-h-0 overflow-hidden flex flex-col">
+
+
+            {/* Canvas Tengah: Kolom Chat Messages Stream & ChatGPT-style Skeleton Placeholder */}
+            <div className="relative flex-1 min-h-0 overflow-hidden flex flex-col">
+
             {/* ChatGPT-style Loading Skeleton Placeholder saat Awal Buka Halaman (Tahap input-only) */}
             {renderStage === "input-only" && (
               <div className="absolute inset-0 p-6 flex flex-col items-center justify-center max-w-lg mx-auto bg-white z-10 animate-pulse">
@@ -843,9 +885,10 @@ export default function TanyaAIPage() {
               Audit Pro Assistant memproses data audit retail internal secara aman dan terenkripsi.
             </p>
           </div>
-            </>
-          )}
-        </div>
+
+          </div>
+        )}
+
       </div>
     </DashboardLayout>
   );
