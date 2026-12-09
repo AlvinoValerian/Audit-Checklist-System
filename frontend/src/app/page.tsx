@@ -1560,11 +1560,7 @@ export default function LandingPage() {
                     <Link
                       href={getPackageActionUrl(plan.name, plan.monthlyPrice, plan.yearlyPrice)}
                       onClick={() => handlePackageSelect(plan.name)}
-                      className={`group/btn w-full py-3 px-4 rounded-full border-2 border-[#26455E] text-xs font-bold tracking-wide transition-all duration-300 text-center flex items-center justify-center gap-1.5 shadow-xs group-hover:shadow-[0_4px_18px_rgba(38,69,94,0.35)] ${
-                        plan.isPopular
-                          ? "bg-[#26455E] text-white hover:bg-[#1a3449]"
-                          : "bg-blue-50/80 group-hover:bg-[#26455E] text-[#26455E] group-hover:text-white"
-                      }`}
+                      className="group/btn w-full py-3 px-4 rounded-full border-2 border-[#26455E] text-xs font-bold tracking-wide transition-all duration-300 text-center flex items-center justify-center gap-1.5 shadow-xs group-hover:shadow-[0_4px_18px_rgba(38,69,94,0.35)] bg-white group-hover:bg-[#26455E] text-[#26455E] group-hover:text-white"
                     >
                       <span>{plan.ctaLabel}</span>
                       <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover/btn:translate-x-1" />

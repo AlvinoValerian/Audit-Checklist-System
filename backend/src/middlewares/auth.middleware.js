@@ -332,6 +332,13 @@ const requireAuth = async (req, res, next) => {
       });
     }
 
+    console.warn('🔒 [requireAuth 401]:', {
+      path: req.originalUrl,
+      code: req._authError || 'UNAUTHORIZED',
+      hasBearer: Boolean(req.headers?.authorization?.startsWith('Bearer ')),
+      hasCookie: Boolean(req.cookies?.[AUTH_COOKIE_NAME]),
+    });
+
     return res.status(401).json({
       success: false,
       status: 'error',

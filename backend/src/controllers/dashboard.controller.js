@@ -385,15 +385,13 @@ exports.getMonitoringStats = async (req, res) => {
       weekBuckets[weekIdx].scores.push(score);
     });
 
-    // Default skor rata-rata mingguan jika tidak ada audit pada minggu tersebut
-    let prevScore = 80;
+    // Jika belum ada audit pada minggu tersebut, tampilkan 0% (bukan default statis 80%)
     const weeklyTrend = weekBuckets.map((wb) => {
       if (wb.scores.length > 0) {
         const avg = Math.round((wb.scores.reduce((a, b) => a + b, 0) / wb.scores.length) * 10) / 10;
-        prevScore = avg;
         return { week: wb.week, score: avg };
       }
-      return { week: wb.week, score: prevScore };
+      return { week: wb.week, score: 0 };
     });
 
     // 11. Susun Objek Metrik Ringkasan Utama
