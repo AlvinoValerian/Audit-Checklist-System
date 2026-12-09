@@ -210,7 +210,7 @@ function LoginContent() {
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#dce7f0] hover:bg-[#cfdce8] border border-[#c6d6e4] text-xs font-semibold text-[#193f53] transition-colors shadow-2xs group"
             >
               <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
-              <span>Kembali ke Beranda</span>
+              <span>Landing Page</span>
             </Link>
           </div>
 
