@@ -181,10 +181,47 @@ async function markSuperAdminAsPaid({
   return null;
 }
 
+/**
+ * Menyusun URL Webhook SparkPay secara dinamis sesuai environment Railway/server aktif.
+ */
+function resolvePublicWebhookUrl(req) {
+  const explicit = (process.env.SPARKPAY_WEBHOOK_URL || '').trim();
+  if (explicit) return explicit;
+
+  const backendBase = (process.env.BACKEND_URL || process.env.PUBLIC_BACKEND_URL || '').trim();
+  if (backendBase) {
+    return `${backendBase.replace(/\/+$/, '')}/api/payment-callback`;
+  }
+
+  const railwayDomain = (
+    process.env.RAILWAY_PUBLIC_DOMAIN ||
+    process.env.RAILWAY_STATIC_URL ||
+    ''
+  ).trim();
+  if (railwayDomain) {
+    const normalized = railwayDomain.startsWith('http')
+      ? railwayDomain
+      : `https://${railwayDomain}`;
+    return `${normalized.replace(/\/+$/, '')}/api/payment-callback`;
+  }
+
+  const host = req?.get?.('x-forwarded-host') || req?.get?.('host');
+  if (host) {
+    const proto =
+      req?.get?.('x-forwarded-proto')?.split(',')[0]?.trim() ||
+      req?.protocol ||
+      'https';
+    return `${proto}://${host}/api/payment-callback`;
+  }
+
+  return 'http://localhost:5000/api/payment-callback';
+}
+
 module.exports = {
   SUBSCRIPTION_PLANS,
   resolveServerSubscriptionOrder,
   extractWebhookSignature,
   verifyWebhookSignature,
   markSuperAdminAsPaid,
+  resolvePublicWebhookUrl,
 };

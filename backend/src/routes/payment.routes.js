@@ -25,7 +25,7 @@ const handleWebhookGet = (req, res) => {
     status: 'online',
     message: 'SparkPay Webhook Callback endpoint aktif & siap menerima kiriman data POST dari server SparkPay.',
     expected_method: 'POST',
-    url: 'https://audit-checklist-system-production-adb18fe2.up.railway.app/api/payment-callback',
+    url: 'https://audit-checklist-system-production-1ec4140f.up.railway.app/api/payment-callback',
     timestamp: new Date().toISOString()
   });
 };

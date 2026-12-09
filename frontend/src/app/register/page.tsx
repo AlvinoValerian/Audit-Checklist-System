@@ -2,8 +2,8 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
-  Monitor,
   User,
   Mail,
   Phone,
@@ -448,8 +448,15 @@ export default function RegisterPage() {
       <section className="w-full lg:w-1/2 bg-[#193f53] text-white flex flex-col justify-between p-6 sm:p-10 lg:p-16 xl:p-20 lg:h-full relative shrink-0">
         {/* Top: Logo & Brand Name */}
         <div className="flex items-center gap-3 z-10">
-          <div className="w-9 h-9 rounded-xl border border-white/20 flex items-center justify-center bg-white/[0.06]">
-            <Monitor className="w-4.5 h-4.5 text-white stroke-[2.2]" />
+          <div className="w-9 h-9 rounded-xl border border-white/25 overflow-hidden flex items-center justify-center bg-[#0a2342] shrink-0 shadow-xs">
+            <Image
+              src="/audit-pro-logo.jpg"
+              alt="Logo Audit Pro"
+              width={44}
+              height={49}
+              unoptimized
+              className="w-full h-full object-cover object-[50%_46%] scale-[1.22]"
+            />
           </div>
           <span className="text-xl font-bold tracking-tight text-white">
             Audit Pro

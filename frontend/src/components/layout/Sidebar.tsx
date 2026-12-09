@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import NextImage from "next/image";
 import { usePathname } from "next/navigation";
 import {
   BookOpen,
@@ -9,7 +10,6 @@ import {
   LogOut,
   Menu,
   X,
-  Monitor,
   LayoutGrid,
   Store,
   CheckCircle2,
@@ -391,8 +391,15 @@ export default function Sidebar() {
       {/* Mobile Top Header Bar (Shown only on < md) */}
       <div className="md:hidden w-full bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
         <Link href={portalHref} className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#193f53] text-white flex items-center justify-center font-bold text-sm shadow-xs">
-            <Monitor className="w-4 h-4" />
+          <div className="w-8 h-8 rounded-lg bg-[#0a2342] overflow-hidden flex items-center justify-center shrink-0 shadow-xs ring-1 ring-slate-900/10">
+            <NextImage
+              src="/audit-pro-logo.jpg"
+              alt="Logo Audit Pro"
+              width={40}
+              height={45}
+              unoptimized
+              className="w-full h-full object-cover object-[50%_46%] scale-[1.22]"
+            />
           </div>
           <div>
             <h1 className="text-base font-bold text-slate-900 leading-tight">
@@ -492,8 +499,15 @@ export default function Sidebar() {
         <div>
           {/* Brand Header */}
           <div className="mb-6 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#193f53] text-white flex items-center justify-center shrink-0 shadow-xs">
-              <Monitor className="w-5 h-5 stroke-[2.2]" />
+            <div className="w-9 h-9 rounded-xl bg-[#0a2342] overflow-hidden flex items-center justify-center shrink-0 shadow-xs ring-1 ring-slate-900/10">
+              <NextImage
+                src="/audit-pro-logo.jpg"
+                alt="Logo Audit Pro"
+                width={44}
+                height={49}
+                unoptimized
+                className="w-full h-full object-cover object-[50%_46%] scale-[1.22]"
+              />
             </div>
             <div>
               <Link href={portalHref}>

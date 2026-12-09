@@ -2,28 +2,35 @@
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { motion, AnimatePresence } from "motion/react";
 import NumberFlow from "@number-flow/react";
 import {
-  Monitor,
   CheckCircle2,
   ShieldCheck,
   MapPin,
   FileSpreadsheet,
   AlertCircle,
-  Clock,
   ChevronRight,
   ChevronDown,
   ArrowRight,
   ArrowUp,
   Layers,
-  Store,
   BarChart3,
   Sparkles,
   Check,
-  Lock,
   Camera,
   Calendar,
+  Wifi,
+  Plane,
+  Store,
+  Sun,
+  Clock,
+  RefreshCw,
+  ListChecks,
+  ClipboardCheck,
+  User,
+  Megaphone,
 } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import {
@@ -44,6 +51,309 @@ import {
   isSuperAdminUnpaid,
 } from "@/lib/subscription";
 import ExpiredSubscriptionModal from "@/components/subscription/ExpiredSubscriptionModal";
+import SuperAdminWelcomeToast from "@/components/auth/SuperAdminWelcomeToast";
+
+interface PhoneFrameProps {
+  children: React.ReactNode;
+  elevated?: boolean;
+  className?: string;
+}
+
+/**
+ * Bingkai smartphone realistis untuk tampilan pratinjau aplikasi mobile
+ */
+function PhoneFrame({ children, elevated = false, className = "" }: PhoneFrameProps) {
+  return (
+    <div
+      className={`relative w-[240px] sm:w-[270px] rounded-[42px] bg-gradient-to-b from-[#353d49] via-[#1d222b] to-[#11151b] p-[9px] select-none shrink-0 transition-all duration-500 ${
+        elevated
+          ? "scale-[1.03] hover:scale-[1.05] shadow-[-3px_4px_0_#202630,-6px_8px_0_#12161c,-28px_42px_65px_rgba(15,23,42,0.36),-8px_16px_30px_rgba(38,69,94,0.2)] ring-1 ring-white/30 z-20"
+          : "opacity-85 hover:opacity-100 shadow-[-3px_4px_0_#202630,-6px_8px_0_#12161c,-16px_24px_38px_rgba(15,23,42,0.22)] ring-1 ring-white/15"
+      } ${className}`}
+    >
+      {/* Tombol Samping Dekoratif */}
+      <div className="absolute -left-[2px] top-24 w-[2px] h-8 bg-[#374151] rounded-l" />
+      <div className="absolute -left-[2px] top-36 w-[2px] h-10 bg-[#374151] rounded-l" />
+      <div className="absolute -right-[2px] top-28 w-[2px] h-12 bg-[#374151] rounded-r" />
+
+      {/* Layar Smartphone */}
+      <div className="relative rounded-[32px] bg-[#f4f7fb] overflow-hidden border border-slate-900/10 flex flex-col h-[505px] sm:h-[540px]">
+        {/* Pantulan Kaca Layar Halus */}
+        <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/10 to-white/20 pointer-events-none z-10" />
+
+        {/* Notch / Speaker Atas */}
+        <div className="absolute top-2 left-1/2 -translate-x-1/2 w-20 h-3.5 rounded-full bg-[#161b22] z-20 flex items-center justify-center">
+          <div className="w-8 h-1 rounded-full bg-slate-700/70" />
+        </div>
+
+        {children}
+
+        {/* Home Indicator Bawah */}
+        <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 w-24 h-1 rounded-full bg-slate-400/60 z-20 pointer-events-none" />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Layar Utama Aplikasi Staff (Sesuai Screenshot Aplikasi Mobile)
+ */
+function StaffChecklistHomeScreen() {
+  return (
+    <div className="flex flex-col h-full bg-[#f4f7fb] text-slate-900">
+      {/* Status Bar */}
+      <div className="flex items-center justify-between px-5 pt-2.5 pb-1.5 text-[10px] font-bold text-slate-900 bg-white">
+        <span>15.55</span>
+        <div className="flex items-center gap-1.5">
+          <Wifi className="w-2.5 h-2.5 text-slate-800" />
+          <Plane className="w-2.5 h-2.5 text-slate-800" />
+          <span className="px-1 py-0.2 rounded bg-slate-800 text-white text-[8px] font-extrabold leading-tight">
+            64
+          </span>
+        </div>
+      </div>
+
+      {/* Store Header */}
+      <div className="px-3.5 pt-1.5 pb-2 bg-white border-b border-slate-100 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200/80 flex items-center justify-center text-[#163a63] shrink-0">
+            <Store className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] font-extrabold text-[#163a63] leading-tight truncate">
+              naratel
+            </p>
+            <p className="text-[8.5px] text-slate-400 leading-tight truncate">
+              Jalan Puncak Borobudur, Mojolangu, Kota Malang...
+            </p>
+          </div>
+        </div>
+        <div className="relative w-7 h-7 rounded-full bg-gradient-to-br from-slate-700 to-slate-900 text-white text-[9px] font-bold flex items-center justify-center shrink-0">
+          RP
+          <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white" />
+        </div>
+      </div>
+
+      {/* Konten Utama */}
+      <div className="flex-1 px-3.5 py-2.5 space-y-2.5 overflow-hidden">
+        {/* Banner Status Database */}
+        <div className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[8.5px] font-semibold flex items-center gap-1.5 truncate">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+          <span className="truncate">
+            Terhubung Database • audit-checklist-system-production-...
+          </span>
+        </div>
+
+        {/* Greeting & Shift Progress Card */}
+        <div className="rounded-2xl bg-white p-3 border border-slate-200/80 shadow-2xs">
+          <p className="text-[13px] font-extrabold text-[#163a63] leading-tight">
+            Halo, Rizky Pratama
+          </p>
+          <p className="text-[9px] text-slate-500 mt-1 flex items-center gap-1">
+            <Sun className="w-3 h-3 text-amber-500 shrink-0" />
+            <span>Auditor Lapangan • Rabu, 9 Desember 2026</span>
+          </p>
+          <div className="mt-2.5">
+            <p className="text-[8px] font-bold uppercase tracking-wider text-slate-400">
+              PROGRES SHIFT
+            </p>
+            <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-sky-50 text-[#1d4ed8] text-[9px] font-bold">
+              0 dari 2 Tugas Selesai
+            </span>
+            <div className="mt-1.5 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+              <div className="h-full w-1/12 rounded-full bg-[#163a63]" />
+            </div>
+          </div>
+        </div>
+
+        {/* Section Header: Jadwal Hari Ini */}
+        <div className="flex items-center justify-between pt-0.5">
+          <div>
+            <p className="text-[11px] font-extrabold text-[#163a63]">Jadwal Hari Ini</p>
+            <p className="text-[8.5px] text-slate-400">
+              Daftar audit &amp; checklist operasional shift Anda
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1 text-[9px] font-bold text-[#2563eb]">
+            <RefreshCw className="w-2.5 h-2.5" />
+            Refresh
+          </span>
+        </div>
+
+        {/* Jadwal Card 1 */}
+        <div className="rounded-2xl bg-white p-3 border border-slate-300/80 shadow-xs space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1 text-[9px] font-semibold text-slate-500">
+              <Clock className="w-2.5 h-2.5" />
+              14:00 - 18:00 WIB
+            </span>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200/80 text-amber-800 text-[8.5px] font-bold">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
+              Siap Dimulai
+            </span>
+          </div>
+
+          <div>
+            <p className="text-[12px] font-extrabold text-[#163a63] leading-tight">
+              Opening Store
+            </p>
+            <p className="text-[8.5px] text-slate-500 mt-1 flex items-start gap-1 leading-snug">
+              <Camera className="w-2.5 h-2.5 text-slate-400 shrink-0 mt-0.5" />
+              <span>5 Item Checklist • Checklist Pembukaan Toko &amp; Persiapan Operasional</span>
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-amber-50 border border-amber-200/90 px-2.5 py-1.5 flex items-start gap-1.5">
+            <Megaphone className="w-3 h-3 text-amber-700 shrink-0 mt-0.5" />
+            <div className="text-[8.5px] leading-snug">
+              <p className="font-bold text-amber-900">Instruksi Khusus Admin</p>
+              <p className="text-amber-800">cek kondisi toko</p>
+            </div>
+          </div>
+
+          <div className="w-full py-2 rounded-xl bg-[#163a63] text-white text-[10px] font-bold flex items-center justify-center gap-1.5 shadow-xs">
+            <span>Kerjakan Checklist</span>
+            <ArrowRight className="w-3 h-3" />
+          </div>
+        </div>
+
+        {/* Jadwal Card 2 (Preview Terpotong Bawah) */}
+        <div className="rounded-2xl bg-white p-2.5 border border-slate-200/90 shadow-2xs space-y-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1 text-[8.5px] font-semibold text-slate-500">
+              <Clock className="w-2.5 h-2.5" />
+              15:00 - 18:00 WIB
+            </span>
+            <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[8px] font-bold">
+              Siap Dimulai
+            </span>
+          </div>
+          <p className="text-[11px] font-extrabold text-[#163a63]">Persiapan Kasir</p>
+        </div>
+      </div>
+
+      {/* Bottom Navigation Bar */}
+      <div className="bg-white border-t border-slate-200/80 px-5 py-2 pb-4 flex items-center justify-between text-[8.5px] font-semibold text-slate-400">
+        <div className="flex flex-col items-center gap-0.5 text-[#163a63] font-bold">
+          <div className="px-3 py-1 rounded-lg bg-[#163a63] text-white">
+            <ListChecks className="w-3 h-3" />
+          </div>
+          <span>Checklist</span>
+        </div>
+        <div className="flex flex-col items-center gap-0.5">
+          <div className="px-3 py-1">
+            <ClipboardCheck className="w-3 h-3" />
+          </div>
+          <span>Riwayat</span>
+        </div>
+        <div className="flex flex-col items-center gap-0.5">
+          <div className="px-3 py-1">
+            <User className="w-3 h-3" />
+          </div>
+          <span>Profile</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Layar Pendamping 1: Pengerjaan Checklist & Validasi GPS + Kamera
+ */
+function StaffExecutionScreen() {
+  return (
+    <div className="flex flex-col h-full bg-[#f4f7fb] text-slate-900">
+      <div className="px-4 pt-7 pb-2.5 bg-white border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <p className="text-[11px] font-extrabold text-[#163a63]">Opening Store</p>
+          <p className="text-[8.5px] text-slate-400">Item 2 dari 5 • Area Kasir &amp; Display</p>
+        </div>
+        <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[8px] font-bold flex items-center gap-1">
+          <MapPin className="w-2.5 h-2.5" /> GPS 12m
+        </span>
+      </div>
+
+      <div className="flex-1 p-3.5 space-y-2.5 overflow-hidden">
+        <div className="rounded-2xl bg-white p-3 border border-slate-200/90 space-y-2">
+          <p className="text-[10.5px] font-bold text-slate-800 leading-snug">
+            Kebersihan Meja Kasir &amp; Area Antrean Pelanggan
+          </p>
+          <div className="flex gap-1.5">
+            <span className="flex-1 py-1.5 rounded-lg bg-emerald-600 text-white text-[9px] font-bold text-center">
+              Sesuai SOP
+            </span>
+            <span className="flex-1 py-1.5 rounded-lg bg-slate-100 text-slate-500 text-[9px] font-semibold text-center">
+              Ada Temuan
+            </span>
+          </div>
+          <div className="rounded-xl border border-dashed border-sky-300 bg-sky-50/70 p-3 flex flex-col items-center justify-center text-center gap-1">
+            <div className="w-8 h-8 rounded-full bg-sky-100 text-[#163a63] flex items-center justify-center">
+              <Camera className="w-4 h-4" />
+            </div>
+            <p className="text-[9px] font-bold text-[#163a63]">Foto Bukti Kamera Langsung</p>
+            <p className="text-[8px] text-slate-500">Terenkripsi + Geotag Otomatis</p>
+          </div>
+        </div>
+
+        <div className="rounded-2xl bg-white p-3 border border-slate-200/90 space-y-1.5">
+          <div className="flex items-center justify-between text-[9px]">
+            <span className="font-bold text-[#163a63]">Validasi Lokasi Toko</span>
+            <span className="text-emerald-600 font-bold">Dalam Radius ✓</span>
+          </div>
+          <p className="text-[8.5px] font-mono text-slate-500 bg-slate-50 px-2 py-1 rounded">
+            -7.9432, 112.6158 • Presisi ±4m
+          </p>
+        </div>
+
+        <div className="w-full py-2 rounded-xl bg-[#163a63] text-white text-[10px] font-bold text-center">
+          Simpan &amp; Lanjut Item Berikutnya
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Layar Pendamping 2: Riwayat Audit Shift Tersinkron
+ */
+function StaffHistoryScreen() {
+  return (
+    <div className="flex flex-col h-full bg-[#f4f7fb] text-slate-900">
+      <div className="px-4 pt-7 pb-2.5 bg-white border-b border-slate-100">
+        <p className="text-[11px] font-extrabold text-[#163a63]">Riwayat Audit</p>
+        <p className="text-[8.5px] text-slate-400">Laporan tersinkron otomatis ke Dashboard Admin</p>
+      </div>
+
+      <div className="flex-1 p-3.5 space-y-2.5 overflow-hidden">
+        {[
+          { title: "Opening Store", time: "08:15 WIB", score: "100%", items: "5/5 Item" },
+          { title: "Persiapan Kasir", time: "10:05 WIB", score: "96%", items: "5/5 Item" },
+          { title: "Kebersihan Dapur", time: "Kemarin", score: "94%", items: "8/8 Item" },
+        ].map((item, idx) => (
+          <div
+            key={idx}
+            className="rounded-2xl bg-white p-3 border border-slate-200/90 flex items-center justify-between gap-2"
+          >
+            <div className="flex items-center gap-2.5">
+              <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="text-[10.5px] font-extrabold text-[#163a63]">{item.title}</p>
+                <p className="text-[8.5px] text-slate-400">
+                  {item.time} • {item.items}
+                </p>
+              </div>
+            </div>
+            <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[9px] font-extrabold">
+              {item.score}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function getInitials(name?: string): string {
   if (!name || name === "Admin Utama" || name === "Admin") return "SA";
@@ -581,10 +891,17 @@ export default function LandingPage() {
               className="flex items-center gap-2.5 cursor-pointer group select-none"
             >
               <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform ${isOverDark ? "bg-white text-[#26455E]" : "bg-[#26455E] text-white"
+                className={`w-8 h-8 rounded-full overflow-hidden flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform bg-[#0a2342] ${isOverDark ? "ring-1 ring-white/40" : "ring-1 ring-slate-900/10"
                   }`}
               >
-                <Monitor className="w-4 h-4 stroke-[2.2]" />
+                <Image
+                  src="/audit-pro-logo.jpg"
+                  alt="Logo Audit Pro"
+                  width={40}
+                  height={45}
+                  unoptimized
+                  className="w-full h-full object-cover object-[50%_46%] scale-[1.22]"
+                />
               </div>
               <span
                 className={`text-sm sm:text-base font-bold tracking-tight transition-colors duration-300 ${isOverDark ? "text-white" : "text-slate-900"
@@ -871,230 +1188,55 @@ export default function LandingPage() {
           </div>
 
           {/* =========================================================================
-              HERO VISUAL: Modern macOS Bento-Grid App Window
+              HERO VISUAL: Centered Editorial Header + Large Dashboard Preview
              ========================================================================= */}
-          <div className="mt-14 sm:mt-16 max-w-5xl mx-auto">
-            {/* Outer Frosted Glass Floating Frame */}
-            <div className="p-2 sm:p-3 rounded-[28px] bg-white/70 backdrop-blur-2xl border border-white/80 shadow-[0_25px_60px_-15px_rgba(38,69,94,0.2)] ring-1 ring-slate-900/5">
-              {/* Inner App Window */}
-              <div className="rounded-[22px] bg-white border border-slate-200/90 overflow-hidden shadow-xs">
-                {/* macOS Window Title Bar */}
-                <div className="flex items-center justify-between px-4 sm:px-6 py-3 bg-slate-50/90 border-b border-slate-100 select-none">
-                  {/* Traffic Light Dots */}
-                  <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded-full bg-[#ff5f56] border border-[#e0443e]/50" />
-                    <div className="w-3 h-3 rounded-full bg-[#ffbd2e] border border-[#dea123]/50" />
-                    <div className="w-3 h-3 rounded-full bg-[#27c93f] border border-[#1aab29]/50" />
-                  </div>
+          <div className="mt-16 sm:mt-20 max-w-5xl mx-auto">
+            {/* Centered Headline & Short Explanation Above Image */}
+            <div className="max-w-3xl mx-auto text-center mb-8 sm:mb-10 px-2">
+              <h2 className="text-2xl sm:text-4xl lg:text-[40px] font-extrabold text-[#142636] tracking-tight leading-[1.2]">
+                Satu Pusat Kendali untuk Audit &amp; Kepatuhan Seluruh Cabang
+              </h2>
+              <p className="mt-4 text-sm sm:text-base text-slate-600 leading-relaxed">
+                <span className="font-semibold text-[#0284c7] underline decoration-[#0284c7]/40 underline-offset-4">
+                  Dashboard Monitoring Audit Pro
+                </span>{" "}
+                merangkum seluruh aktivitas inspeksi lapangan secara real-time. Dari progres penyelesaian jadwal, tren kepatuhan mingguan, peringkat skor gerai, hingga prioritas temuan — semua tersaji untuk keputusan bisnis yang lebih cepat dan terukur.
+              </p>
 
-                  {/* Centered Secure URL Bar */}
-                  <div className="hidden sm:flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-slate-200/80 text-[11px] text-slate-500 font-mono shadow-2xs max-w-xs w-full justify-center">
-                    <Lock className="w-3 h-3 text-emerald-600 shrink-0" />
-                    <span className="truncate">app.storeaudit.id/cabang/sudirman-042/live</span>
-                  </div>
+              {/* Variasi Sorotan Fitur Dashboard */}
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs font-medium text-slate-600">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/80 border border-slate-200/80 shadow-2xs">
+                  <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
+                  Filter Tanggal &amp; Workspace
+                </span>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/80 border border-slate-200/80 shadow-2xs">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  Status &amp; Tren Mingguan
+                </span>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/80 border border-slate-200/80 shadow-2xs">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#26455E]" />
+                  Skor Performa per Toko
+                </span>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/80 border border-slate-200/80 shadow-2xs">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                  Analisis Prioritas Temuan
+                </span>
+              </div>
+            </div>
 
-                  {/* Live Status Indicator */}
-                  <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200/60">
-                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    <span>Live Audit Aktif</span>
-                  </div>
-                </div>
-
-                {/* Dashboard Body */}
-                <div className="p-4 sm:p-6 lg:p-7 space-y-5">
-                  {/* Store Header Banner */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-5 border-b border-slate-100 gap-3">
-                    <div className="flex items-center gap-3.5">
-                      <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#26455E] to-sky-700 flex items-center justify-center text-white shadow-md shadow-[#26455E]/20 shrink-0">
-                        <Store className="w-6 h-6" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="font-extrabold text-slate-900 text-base sm:text-lg tracking-tight">
-                            Cabang Sudirman #042 — Jakarta Pusat
-                          </h3>
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-sky-100 text-sky-800">
-                            Audit Reguler
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
-                          <span>Auditor: <strong className="text-slate-700">Rian Hidayat</strong> (Lead Area 1)</span>
-                          <span>•</span>
-                          <span className="text-emerald-700 font-medium">Terverifikasi GPS (Radius 15m)</span>
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-100 self-start sm:self-auto shadow-2xs">
-                      <Clock className="w-4 h-4 text-[#26455E]" />
-                      <span>Kamis, 17 Sept 2026 • 14:30 WIB</span>
-                    </div>
-                  </div>
-
-                  {/* 4 Bento Metrics Cards */}
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 sm:gap-4">
-                    {/* Bento 1: Skor Kepatuhan */}
-                    <div className="p-4 rounded-2xl bg-gradient-to-br from-slate-50 to-white border border-slate-200/80 shadow-2xs hover:border-[#26455E]/30 transition-colors">
-                      <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
-                        <span>Skor Kepatuhan</span>
-                        <span className="p-1 rounded-md bg-[#26455E]/10 text-[#26455E]">
-                          <BarChart3 className="w-3.5 h-3.5" />
-                        </span>
-                      </div>
-                      <div className="flex items-baseline gap-2 mt-2">
-                        <span className="text-2xl sm:text-3xl font-black text-[#26455E] tracking-tight">
-                          96.8%
-                        </span>
-                        <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">
-                          +3.4%
-                        </span>
-                      </div>
-                      <div className="mt-2.5 w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                        <div className="bg-[#26455E] h-full rounded-full" style={{ width: "96.8%" }} />
-                      </div>
-                      <span className="text-[10px] text-slate-400 mt-1.5 block">Target minimal: 90%</span>
-                    </div>
-
-                    {/* Bento 2: Checklist Progress */}
-                    <div className="p-4 rounded-2xl bg-gradient-to-br from-slate-50 to-white border border-slate-200/80 shadow-2xs hover:border-emerald-300 transition-colors">
-                      <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
-                        <span>Checklist Selesai</span>
-                        <span className="p-1 rounded-md bg-emerald-100 text-emerald-700">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                        </span>
-                      </div>
-                      <div className="flex items-baseline gap-2 mt-2">
-                        <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                          48 <span className="text-lg font-bold text-slate-400">/ 50</span>
-                        </span>
-                      </div>
-                      <div className="mt-2.5 w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
-                        <div className="bg-emerald-500 h-full rounded-full" style={{ width: "96%" }} />
-                      </div>
-                      <span className="text-[10px] font-bold text-emerald-600 mt-1.5 block">96% selesai diisi</span>
-                    </div>
-
-                    {/* Bento 3: Deviasi Temuan */}
-                    <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-50/50 to-white border border-amber-200/70 shadow-2xs">
-                      <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
-                        <span>Temuan Deviasi</span>
-                        <span className="p-1 rounded-md bg-amber-100 text-amber-700">
-                          <AlertCircle className="w-3.5 h-3.5" />
-                        </span>
-                      </div>
-                      <div className="flex items-baseline gap-2 mt-2">
-                        <span className="text-2xl sm:text-3xl font-black text-amber-600 tracking-tight">
-                          2 Minor
-                        </span>
-                      </div>
-                      <div className="mt-2.5 flex items-center gap-1.5">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-100 text-emerald-800">
-                          0 Isu Kritis
-                        </span>
-                      </div>
-                      <span className="text-[10px] text-slate-400 mt-1.5 block">Tiket CAPA terbit otomatis</span>
-                    </div>
-
-                    {/* Bento 4: Geotag Status */}
-                    <div className="p-4 rounded-2xl bg-gradient-to-br from-slate-50 to-white border border-slate-200/80 shadow-2xs hover:border-sky-300 transition-colors">
-                      <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
-                        <span>Status Geotag</span>
-                        <span className="p-1 rounded-md bg-sky-100 text-sky-700">
-                          <MapPin className="w-3.5 h-3.5" />
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 mt-2">
-                        <span className="flex h-2.5 w-2.5 relative">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-                        </span>
-                        <span className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                          Terkunci
-                        </span>
-                      </div>
-                      <span className="text-[10px] font-mono text-slate-500 mt-2 block bg-slate-100 px-2 py-0.5 rounded">
-                        -6.2088, 106.8456
-                      </span>
-                      <span className="text-[10px] text-slate-400 mt-1 block">Presisi: ±4 meter</span>
-                    </div>
-                  </div>
-
-                  {/* Real-time Checklist Inspection Stream */}
-                  <div className="space-y-2.5 pt-1">
-                    <div className="flex items-center justify-between text-xs font-bold text-slate-400 uppercase tracking-wider px-1">
-                      <span>Pratinjau Checklist Terkini</span>
-                      <span>Status Validasi</span>
-                    </div>
-
-                    {/* Item 1 */}
-                    <div className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200/80 bg-white hover:border-slate-300 transition-all shadow-2xs">
-                      <div className="flex items-center gap-3.5">
-                        <div className="w-8 h-8 rounded-lg bg-emerald-100/70 text-emerald-700 flex items-center justify-center shrink-0">
-                          <CheckCircle2 className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <p className="text-xs sm:text-sm font-bold text-slate-800">
-                            Kebersihan &amp; Kerapihan Display Gondola Utama
-                          </p>
-                          <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-400">
-                            <span>Area: Food &amp; Beverage</span>
-                            <span>•</span>
-                            <span className="flex items-center gap-1 text-slate-500">
-                              <Camera className="w-3 h-3 text-sky-600" /> 2 Foto Bukti Terlampir
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                      <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
-                        Sesuai SOP
-                      </span>
-                    </div>
-
-                    {/* Item 2 */}
-                    <div className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200/80 bg-white hover:border-slate-300 transition-all shadow-2xs">
-                      <div className="flex items-center gap-3.5">
-                        <div className="w-8 h-8 rounded-lg bg-emerald-100/70 text-emerald-700 flex items-center justify-center shrink-0">
-                          <CheckCircle2 className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <p className="text-xs sm:text-sm font-bold text-slate-800">
-                            Kesiapan APAR &amp; Jalur Evakuasi Bebas Halangan
-                          </p>
-                          <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-400">
-                            <span>Area: Keselamatan K3</span>
-                            <span>•</span>
-                            <span className="text-slate-500">Masa Berlaku APAR: Des 2026</span>
-                          </div>
-                        </div>
-                      </div>
-                      <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
-                        Sesuai SOP
-                      </span>
-                    </div>
-
-                    {/* Item 3 (Deviation with CAPA ticket alert) */}
-                    <div className="flex items-center justify-between p-3.5 rounded-xl border border-amber-300/80 bg-amber-50/50 hover:bg-amber-50/70 transition-all shadow-2xs">
-                      <div className="flex items-center gap-3.5">
-                        <div className="w-8 h-8 rounded-lg bg-amber-200/70 text-amber-800 flex items-center justify-center shrink-0">
-                          <AlertCircle className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <p className="text-xs sm:text-sm font-bold text-slate-800">
-                            Suhu Chiller Minuman (Terukur 5.5°C — Standar SOP ≤ 4.0°C)
-                          </p>
-                          <div className="flex items-center gap-2 mt-0.5 text-[11px] text-amber-800">
-                            <span className="font-semibold">Tiket CAPA #310 Terbit untuk Store Manager</span>
-                            <span>•</span>
-                            <span className="font-bold text-amber-900 bg-amber-200/60 px-1.5 py-0.5 rounded">SLA: 2 Jam</span>
-                          </div>
-                        </div>
-                      </div>
-                      <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300/70">
-                        Perlu Perbaikan
-                      </span>
-                    </div>
-                  </div>
-                </div>
+            {/* Large Centered Dashboard Screenshot */}
+            <div className="p-2 sm:p-3 rounded-[26px] bg-white/85 backdrop-blur-2xl border border-white/95 shadow-[0_25px_65px_-15px_rgba(38,69,94,0.2)] ring-1 ring-slate-900/5">
+              <div className="rounded-[18px] bg-white border border-slate-200/90 overflow-hidden shadow-xs">
+                <Image
+                  src="/Dashboard Monitoring.jpeg"
+                  alt="Tampilan Dashboard Monitoring Admin Audit Pro"
+                  width={2464}
+                  height={1690}
+                  quality={100}
+                  unoptimized
+                  priority
+                  className="w-full h-auto block"
+                />
               </div>
             </div>
           </div>
@@ -1525,7 +1667,7 @@ export default function LandingPage() {
                     <div className="h-px bg-slate-100 my-5" />
 
                     {/* Features List */}
-                    <ul className="space-y-3 text-xs sm:text-[13px] text-slate-600">
+                    <ul className="space-y-2.5 text-xs sm:text-[13px] text-slate-600">
                       {plan.features.map((feat, idx) => (
                         <li key={idx} className="flex items-start gap-2.5">
                           <div
@@ -1593,6 +1735,97 @@ export default function LandingPage() {
               <span>{isMounted && currentUser ? "Lihat Status Demo" : "Daftar & Ajukan Demo"}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* =========================================================================
+          6.5. MOBILE APP SHOWCASE SECTION (Di antara Harga dan FAQ)
+         ========================================================================= */}
+      <section
+        id="mobile-app"
+        className="py-16 sm:py-24 bg-transparent scroll-mt-0 relative overflow-hidden border-t border-slate-300/40"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          {/* Centered Header */}
+          <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-sky-700 bg-sky-50 border border-sky-200/80 px-3 py-1 rounded-full mb-3">
+              Tampilan Aplikasi Mobile Auditor
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
+              Eksekusi Audit Langsung dari Genggaman Staf Toko
+            </h2>
+            <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
+              Staf lapangan cukup membuka jadwal shift di ponsel, membaca instruksi khusus admin, memotret bukti kondisi toko secara real-time, dan mengirimkan laporan tervalidasi GPS.
+            </p>
+
+            {/* Sorotan Kemampuan Aplikasi Mobile */}
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs font-medium text-slate-600">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/85 border border-slate-200/80 shadow-2xs">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                Validasi Radius GPS
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/85 border border-slate-200/80 shadow-2xs">
+                <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
+                Foto Bukti Real-Time
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/85 border border-slate-200/80 shadow-2xs">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                Instruksi Shift Harian
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/85 border border-slate-200/80 shadow-2xs">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#26455E]" />
+                Riwayat Tersinkron
+              </span>
+            </div>
+          </div>
+
+          {/* Showcase Mockup HP 3D Isometric Tanpa Card Belakang */}
+          <div className="relative w-full h-[430px] sm:h-[520px] lg:h-[600px] flex items-center justify-center overflow-hidden [mask-image:radial-gradient(ellipse_94%_90%_at_50%_50%,#000_72%,transparent_100%)]">
+            {/* Sorotan Halus di Belakang HP Utama */}
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_55%_55%_at_50%_50%,rgba(255,255,255,0.85),transparent_75%)] pointer-events-none" />
+
+            {/* Grid HP 3D Isometric (Sudut & Perspektif Menyerupai Referensi) */}
+            <div
+              className="relative flex items-center justify-center gap-6 sm:gap-9 scale-[0.68] sm:scale-[0.88] lg:scale-100"
+              style={{
+                transform: "perspective(1500px) rotateX(42deg) rotateY(-8deg) rotateZ(-36deg)",
+                transformStyle: "preserve-3d",
+              }}
+            >
+              {/* Kolom Kiri */}
+              <div className="hidden sm:flex flex-col gap-7 -translate-y-20">
+                <PhoneFrame>
+                  <StaffHistoryScreen />
+                </PhoneFrame>
+                <PhoneFrame>
+                  <StaffExecutionScreen />
+                </PhoneFrame>
+              </div>
+
+              {/* Kolom Tengah (HP Utama di Tengah) */}
+              <div className="flex flex-col gap-7">
+                <PhoneFrame className="hidden md:block">
+                  <StaffExecutionScreen />
+                </PhoneFrame>
+                <PhoneFrame elevated>
+                  <StaffChecklistHomeScreen />
+                </PhoneFrame>
+                <PhoneFrame className="hidden md:block">
+                  <StaffHistoryScreen />
+                </PhoneFrame>
+              </div>
+
+              {/* Kolom Kanan */}
+              <div className="hidden sm:flex flex-col gap-7 translate-y-16">
+                <PhoneFrame>
+                  <StaffExecutionScreen />
+                </PhoneFrame>
+                <PhoneFrame>
+                  <StaffHistoryScreen />
+                </PhoneFrame>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -1843,6 +2076,9 @@ export default function LandingPage() {
           </div>
         </div>
       </footer>
+
+      {/* Card Sambutan Slide-Down Setelah Login Super Admin */}
+      <SuperAdminWelcomeToast />
 
       {/* Modal Pemberitahuan Paket Langganan Telah Berakhir */}
       <ExpiredSubscriptionModal

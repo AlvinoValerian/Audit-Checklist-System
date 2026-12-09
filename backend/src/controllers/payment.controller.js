@@ -308,6 +308,21 @@ exports.handleWebhookCallback = async (req, res) => {
     });
 
     if (!isValid) {
+      // Izinkan ping verifikasi URL dari tombol "Test" Dashboard SparkPay tanpa mutasi status/DB
+      const isTestPing =
+        String(body.event || '').toUpperCase() === 'TEST' && !signatureHeader;
+      if (isTestPing) {
+        return res.status(200).json({
+          status: 'success',
+          message: 'Webhook test ping diterima oleh server.',
+          verified: false,
+          data: {
+            event: 'TEST',
+            processed_at: new Date().toISOString(),
+          },
+        });
+      }
+
       return res.status(401).json({
         status: 'error',
         verified: false,

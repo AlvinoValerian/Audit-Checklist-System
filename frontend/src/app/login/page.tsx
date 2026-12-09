@@ -2,14 +2,16 @@
 
 import React, { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useSearchParams } from "next/navigation";
-import { Mail, Lock, Eye, EyeOff, Loader2, AlertCircle, Monitor } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, Loader2, AlertCircle, ArrowLeft } from "lucide-react";
 import { Toaster, toast } from "sonner";
 
 import { ApiAuthService } from "@/services/auth.service";
 import { AuthService } from "@/lib/auth";
 import { resolvePostLoginRedirect } from "@/lib/routes-acl";
 import AuthVerificationLoading from "@/components/auth/AuthVerificationLoading";
+import { SUPERADMIN_LOGIN_WELCOME_KEY } from "@/components/auth/SuperAdminWelcomeToast";
 
 const REASON_MESSAGES: Record<string, { text: string; tone: "warning" | "error" | "info" }> = {
   timeout: {
@@ -99,13 +101,17 @@ function LoginContent() {
 
         if (isStaff) {
           window.location.href = "/jadwal-staff";
-        } else if (user && user.role === "Admin") {
+        } else if (user && (user.role === "Admin" || user.role === "Area Admin")) {
+          try {
+            localStorage.setItem(SUPERADMIN_LOGIN_WELCOME_KEY, String(Date.now()));
+          } catch {}
           window.location.href = "/dashboard-monitoring";
         } else if (user && (user.role === "Divisi Teknis" || user.role === "Teknis")) {
           window.location.href = "/divisi-teknis";
         } else {
           // Super Admin: Jika sudah lunas masuk ke workspace; jika belum lunas arahkan ke landing page menu Harga untuk memilih paket
           try {
+            localStorage.setItem(SUPERADMIN_LOGIN_WELCOME_KEY, String(Date.now()));
             const isUserPaid =
               (user as any)?.isPaid === true ||
               (user as any)?.paymentStatus === "Lunas";
@@ -158,8 +164,15 @@ function LoginContent() {
       <section className="w-full lg:w-1/2 bg-[#193f53] text-white flex flex-col justify-between p-6 sm:p-10 lg:p-16 xl:p-20 lg:min-h-screen relative select-none">
         {/* Top: Logo & App Name */}
         <div className="flex items-center gap-3 z-10">
-          <div className="w-9 h-9 rounded-xl border border-white/20 flex items-center justify-center bg-white/[0.06]">
-            <Monitor className="w-4.5 h-4.5 text-white stroke-[2.2]" />
+          <div className="w-9 h-9 rounded-xl border border-white/25 overflow-hidden flex items-center justify-center bg-[#0a2342] shrink-0 shadow-xs">
+            <Image
+              src="/audit-pro-logo.jpg"
+              alt="Logo Audit Pro"
+              width={44}
+              height={49}
+              unoptimized
+              className="w-full h-full object-cover object-[50%_46%] scale-[1.22]"
+            />
           </div>
           <span className="text-xl font-bold tracking-tight text-white">
             Audit Pro
@@ -190,6 +203,17 @@ function LoginContent() {
       {/* kanan */}
       <main className="w-full lg:w-1/2 flex-1 bg-white flex items-center justify-center p-6 sm:p-12 lg:p-16">
         <div className="w-full max-w-[420px] mx-auto">
+          {/* Back to Landing Page */}
+          <div className="mb-6">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#dce7f0] hover:bg-[#cfdce8] border border-[#c6d6e4] text-xs font-semibold text-[#193f53] transition-colors shadow-2xs group"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
+              <span>Kembali ke Beranda</span>
+            </Link>
+          </div>
+
           {/* Form Header */}
           <div className="mb-8">
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
