@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Script from "next/script";
 import {
   ArrowLeft,
+  ArrowRight,
   Tag,
   Check,
   Receipt,
@@ -12,10 +13,12 @@ import {
   CheckCircle2,
   Loader2,
   Clock,
+  CreditCard,
 } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import { AuthService } from "@/lib/auth";
 import { apiFetch } from "@/lib/api-client";
+import { SUBSCRIPTION_PLANS_CATALOG } from "@/lib/subscription";
 
 const DEFAULT_SNAP_SCRIPT_URL = "https://snap.sandbox.sparkpay.id/snap/snap.js";
 
@@ -160,6 +163,12 @@ function CheckoutContent() {
   // State SparkPay Snap.js (Step 2 .md)
   const [isProcessing, setIsProcessing] = useState(false);
   const [snapScriptUrl, setSnapScriptUrl] = useState<string>(DEFAULT_SNAP_SCRIPT_URL);
+  const [pendingSession, setPendingSession] = useState<{
+    slug: string;
+    invoice: string;
+    env: string;
+  } | null>(null);
+  const [isConfirmingPending, setIsConfirmingPending] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -255,13 +264,17 @@ function CheckoutContent() {
 
   const monthlyPrice = Math.round(totalNominal / (durationMultiplier || 1));
 
-  // Features list sesuai gambar
-  const features = [
-    "Akses penuh semua fitur paket",
-    "Onboarding & pelatihan tim",
-    "Dukungan teknis prioritas",
-    "Update fitur gratis selama berlangganan",
-  ];
+  // Sesuaikan deskripsi & daftar manfaat berdasarkan paket yang dipilih
+  const pkgLower = packageName.toLowerCase();
+  const matchedPlan =
+    SUBSCRIPTION_PLANS_CATALOG.find((item) => {
+      if (pkgLower.includes("lite")) return item.id === "lite";
+      if (pkgLower.includes("enterprise") || pkgLower.includes("pro")) return item.id === "enterprise";
+      return item.id === "standard";
+    }) || SUBSCRIPTION_PLANS_CATALOG[1];
+
+  const planDescription = matchedPlan.description;
+  const features = matchedPlan.features;
 
   // Trigger Pembuatan Token Checkout di Backend (Step 1) -> Buka Resmi Snap.pay(token) (Step 2 .md)
   const handlePayNow = async () => {
@@ -330,15 +343,12 @@ function CheckoutContent() {
       const snap = await ensureSnapJsLoaded(targetScriptUrl);
 
       let paymentHandled = false;
-      let sandboxAutoTimer: ReturnType<typeof setTimeout> | null = null;
+      let pendingCount = 0;
 
       const triggerSuccessOnce = (result?: SparkPaySnapResult) => {
         if (paymentHandled) return;
         paymentHandled = true;
-        if (sandboxAutoTimer) {
-          clearTimeout(sandboxAutoTimer);
-          sandboxAutoTimer = null;
-        }
+        setPendingSession(null);
         setIsProcessing(false);
         handlePaymentSuccess(
           {
@@ -355,44 +365,107 @@ function CheckoutContent() {
           onSuccess: (result) => {
             triggerSuccessOnce(result);
           },
-          onPending: () => {
+          onPending: (result) => {
+            pendingCount += 1;
             setIsProcessing(false);
-            toast.info("Transaksi sedang menunggu pembayaran di gateway SparkPay.");
+            const sessionPayload = {
+              slug: result?.slug || slugToken,
+              invoice: result?.external_reference || activeInvoice,
+              env: activeEnv,
+            };
+            setPendingSession(sessionPayload);
+
+            if (activeEnv === "sandbox" && pendingCount >= 2) {
+              triggerSuccessOnce({
+                ...(result || {}),
+                slug: sessionPayload.slug,
+                external_reference: sessionPayload.invoice,
+                paymentMethod:
+                  result?.paymentMethod ||
+                  result?.payment_method ||
+                  result?.method ||
+                  "SparkPay Sandbox",
+              });
+              return;
+            }
+            toast.info("Transaksi menunggu pembayaran di gateway SparkPay.");
           },
           onError: (err) => {
-            if (sandboxAutoTimer) {
-              clearTimeout(sandboxAutoTimer);
-              sandboxAutoTimer = null;
-            }
             setIsProcessing(false);
             toast.error(`Terjadi kendala checkout: ${err?.message || "Pembayaran gagal diproses."}`);
           },
           onClose: () => {
-            if (sandboxAutoTimer) {
-              clearTimeout(sandboxAutoTimer);
-              sandboxAutoTimer = null;
-            }
             setIsProcessing(false);
+            if (!paymentHandled && activeEnv === "sandbox") {
+              setPendingSession({
+                slug: slugToken,
+                invoice: activeInvoice,
+                env: activeEnv,
+              });
+            }
           },
         }
       );
-
-      // Sementara pada mode Sandbox: setelah memasuki popup metode pembayaran SparkPay, langsung aktifkan & masuk dashboard
-      if (activeEnv === "sandbox") {
-        sandboxAutoTimer = setTimeout(() => {
-          triggerSuccessOnce({
-            slug: slugToken,
-            external_reference: activeInvoice,
-            paymentMethod: "SparkPay Sandbox",
-          });
-        }, 2000);
-      }
     } catch (err: unknown) {
       console.error("Gagal memproses checkout SparkPay Snap.js:", err);
       toast.error(
         err instanceof Error ? err.message : "Gagal terhubung ke gateway SparkPay."
       );
       setIsProcessing(false);
+    }
+  };
+
+  const handleConfirmPending = async () => {
+    if (!pendingSession || isConfirmingPending) return;
+    setIsConfirmingPending(true);
+    try {
+      if (pendingSession.env === "sandbox") {
+        await handlePaymentSuccess(
+          {
+            slug: pendingSession.slug,
+            external_reference: pendingSession.invoice,
+            paymentMethod: "SparkPay Sandbox",
+          },
+          pendingSession.invoice
+        );
+        return;
+      }
+
+      const res = await apiFetch("/api/sparkpay/confirm-payment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          superAdminId,
+          email: customerEmail,
+          invoiceNumber: pendingSession.invoice,
+          slug: pendingSession.slug,
+          packageName,
+          nominal: totalNominal,
+          paymentMethod: "SparkPay",
+          billingCycle:
+            billingDuration.toLowerCase().includes("tahun") || durationMultiplier === 12
+              ? "Tahunan"
+              : "Bulanan",
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        toast.error(json?.message || "Pembayaran belum terkonfirmasi lunas di SparkPay.");
+        setIsConfirmingPending(false);
+        return;
+      }
+
+      await handlePaymentSuccess(
+        {
+          slug: pendingSession.slug,
+          external_reference: pendingSession.invoice,
+          paymentMethod: json?.data?.payment_method || "SparkPay",
+        },
+        pendingSession.invoice
+      );
+    } catch {
+      toast.error("Gagal memeriksa status pembayaran ke server.");
+      setIsConfirmingPending(false);
     }
   };
 
@@ -475,16 +548,26 @@ function CheckoutContent() {
     }
   };
 
+  const lowerPkg = packageName.toLowerCase();
+  const tierQuotaSummary = lowerPkg.includes("lite")
+    ? "1 Workspace • Maks. 3 Toko"
+    : lowerPkg.includes("enterprise") || lowerPkg.includes("pro")
+      ? "3 Workspace • Maks. 20 Toko • AI 100 Pertanyaan"
+      : "2 Workspace • Maks. 10 Toko • AI 50 Pertanyaan";
+
   return (
     <>
       <Toaster position="top-right" richColors />
       {/* Muat Script Resmi SparkPay Snap.js (.md Step 2) */}
       <Script id="sparkpay-snap-js" src={snapScriptUrl} strategy="afterInteractive" />
-      <div className="min-h-screen bg-[#fafbfc] text-slate-800 font-sans pb-16">
-      {/* Header Container */}
-      <div className="max-w-5xl mx-auto pt-8 sm:pt-12 px-4 sm:px-6">
-        {/* Tombol Kembali ke Harga */}
-        <div className="mb-6">
+
+      <div className="min-h-screen w-full bg-gradient-to-br from-[#eaf3fb] via-[#f6fafe] to-[#dfeefb] text-slate-800 font-sans flex flex-col items-center justify-center px-4 py-8 sm:py-12 relative overflow-hidden">
+        {/* Soft Blue Ambient Backdrop */}
+        <div className="absolute -top-28 right-1/4 w-96 h-96 rounded-full bg-sky-300/20 blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-28 left-1/4 w-96 h-96 rounded-full bg-[#26455E]/10 blur-3xl pointer-events-none" />
+
+        {/* Bar Navigasi Ringkas di Atas Kartu */}
+        <div className="relative z-10 w-full max-w-5xl mb-5 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => {
@@ -500,175 +583,240 @@ function CheckoutContent() {
               }
               router.push("/langganan");
             }}
-            className="inline-flex items-center gap-2 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors group cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/85 backdrop-blur-xs border border-sky-100 text-xs font-semibold text-slate-600 hover:text-[#26455E] shadow-2xs transition-all group cursor-pointer"
           >
-            <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-1 text-slate-600" />
+            <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5 text-[#0284c7]" />
             <span>Kembali ke Harga</span>
           </button>
         </div>
 
-        {/* Judul & Subtitle Checkout */}
-        <div className="mb-8 sm:mb-10">
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Checkout
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Tinjau pesanan Anda sebelum melanjutkan pembayaran.
-          </p>
-        </div>
+        {/* ============================================================== */}
+        {/* 2 KARTU TERPISAH DENGAN GAYA BIRU TERPUSAT                     */}
+        {/* ============================================================== */}
+        <main className="relative z-10 w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* KARTU KIRI (7 Kolom): Detail Paket, Manfaat & Tagihan */}
+          <div className="lg:col-span-7 bg-white rounded-3xl border border-sky-100/90 shadow-[0_24px_60px_-15px_rgba(38,69,94,0.16)] overflow-hidden">
+            {/* Header Biru Paket & Harga */}
+            <div className="relative bg-gradient-to-r from-[#26455E] via-[#1f567f] to-[#0284c7] p-6 sm:p-7 text-white overflow-hidden">
+              <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff0e_1px,transparent_1px),linear-gradient(to_bottom,#ffffff0e_1px,transparent_1px)] bg-[size:26px_26px] opacity-40 pointer-events-none" />
 
-        {/* Grid 2 Kolom Sesuai Gambar User */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* ============================================================== */}
-            {/* KOLOM KIRI (7 Kolom): Rincian Paket & Manfaat                 */}
-            {/* ============================================================== */}
-            <div className="lg:col-span-7 space-y-6">
-              {/* Card 1: Paket Terpilih */}
-              <div className="bg-emerald-50/40 border border-emerald-200/90 rounded-2xl p-5 sm:p-6 flex items-start gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-100/90 text-emerald-600 flex items-center justify-center shrink-0 shadow-2xs">
-                  <Tag className="w-6 h-6 stroke-[2.2]" />
-                </div>
-                <div>
-                  <span className="text-[11px] font-extrabold text-emerald-600 tracking-wider uppercase">
-                    PAKET TERPILIH
-                  </span>
-                  <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-0.5">
-                    {packageName}
-                  </h2>
-                  <p className="text-xs font-mono text-slate-400 mt-0.5">
-                    {packageSlug}
-                  </p>
-                </div>
+              <div className="relative z-10 flex items-center justify-between gap-2 mb-3">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-[10px] font-bold tracking-wider uppercase text-sky-100">
+                  <Tag className="w-3 h-3" />
+                  <span>Paket Terpilih</span>
+                </span>
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/15 border border-white/20 text-[11px] font-semibold text-white">
+                  {durationMultiplier === 12 ? "Tahunan · Hemat 20%" : "Bulanan"}
+                </span>
               </div>
 
-              {/* Card 2: Yang Anda dapatkan */}
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
-                <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                  Yang Anda dapatkan
-                </h3>
-                <ul className="space-y-3">
+              <div className="relative z-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+                <div>
+                  <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                    {packageName}
+                  </h1>
+                  <p className="text-xs text-sky-100/85 mt-1">
+                    {tierQuotaSummary} · <span className="font-mono">{packageSlug}</span>
+                  </p>
+                </div>
+
+                <div className="sm:text-right">
+                  <div className="text-2xl sm:text-3xl font-black text-white tracking-tight tabular-nums">
+                    {formatRupiah(totalNominal)}
+                  </div>
+                  <span className="text-[11px] text-sky-100/80 font-medium">
+                    per {durationMultiplier === 12 ? "tahun" : "bulan"}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Isi Kartu Kiri */}
+            <div className="p-6 sm:p-7 space-y-5">
+              {/* Benefit Sesuai Paket Terpilih */}
+              <div className="space-y-3">
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900">
+                    Yang Anda dapatkan
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {planDescription}
+                  </p>
+                </div>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {features.map((feat, idx) => (
-                    <li key={idx} className="flex items-center gap-3 text-xs sm:text-sm text-slate-700">
-                      <div className="w-5 h-5 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                        <Check className="w-3.5 h-3.5 stroke-[2.8]" />
+                    <li key={idx} className="flex items-start gap-2 text-xs text-slate-700">
+                      <div className="w-4.5 h-4.5 rounded-full bg-sky-50 border border-sky-100 text-[#0284c7] flex items-center justify-center shrink-0 mt-0.5">
+                        <Check className="w-2.5 h-2.5 stroke-[3]" />
                       </div>
-                      <span className="leading-relaxed">{feat}</span>
+                      <span className="leading-snug">{feat}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              {/* Card 3: Rincian Tagihan */}
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
-                <div className="flex items-center gap-2">
-                  <Receipt className="w-4 h-4 text-slate-800" />
-                  <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                    Rincian Tagihan
-                  </h3>
+              {/* Rincian Tagihan */}
+              <div className="rounded-2xl bg-slate-50/85 border border-slate-200/75 p-4 sm:p-5 space-y-2.5 text-xs sm:text-sm">
+                <div className="flex items-center gap-1.5 pb-1.5 border-b border-slate-200/70 font-bold text-slate-900">
+                  <Receipt className="w-4 h-4 text-[#26455E]" />
+                  <span>Rincian Tagihan</span>
                 </div>
 
-                <div className="space-y-3 text-xs sm:text-sm">
-                  <div className="flex items-center justify-between text-slate-600">
-                    <span className="text-slate-500 inline-flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-slate-400" />
-                      Durasi
-                    </span>
-                    <span className="font-semibold text-slate-800">{billingDuration}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-slate-600">
-                    <span className="text-slate-500">Harga per bulan</span>
-                    <span className="font-semibold text-slate-800">{formatRupiah(monthlyPrice)}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-slate-600">
-                    <span className="text-slate-500">
-                      Subtotal ({durationMultiplier}&times;)
-                    </span>
-                    <span className="font-semibold text-slate-800">{formatRupiah(totalNominal)}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-slate-600">
-                    <span className="text-slate-500">Diskon</span>
-                    <span className="font-semibold text-emerald-600">Rp 0</span>
-                  </div>
-
-                  <hr className="border-slate-100 my-2" />
-
-                  <div className="flex items-center justify-between pt-1">
-                    <span className="font-bold text-slate-900 text-sm sm:text-base">Total</span>
-                    <span className="text-base sm:text-lg font-black text-emerald-600">
-                      {formatRupiah(totalNominal)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* ============================================================== */}
-            {/* KOLOM KANAN (5 Kolom): Konfirmasi Pembayaran Sticky           */}
-            {/* ============================================================== */}
-            <div className="lg:col-span-5 sticky top-8 space-y-4">
-              <div className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-7 shadow-xs space-y-5">
-                <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                  Konfirmasi Pembayaran
-                </h3>
-
-                {/* Box Nilai Total Pembayaran */}
-                <div className="bg-slate-50/90 border border-slate-100 rounded-2xl p-6 text-center space-y-1">
-                  <span className="text-[10px] sm:text-[11px] font-extrabold text-slate-400 uppercase tracking-widest">
-                    TOTAL PEMBAYARAN
+                <div className="flex items-center justify-between gap-3 pt-0.5">
+                  <span className="text-slate-500 inline-flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5 text-[#0284c7]" />
+                    Durasi
                   </span>
-                  <div className="text-3xl sm:text-4xl font-black text-emerald-600 tracking-tight py-1">
+                  <span className="font-semibold text-slate-800">{billingDuration}</span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-slate-500">Harga per bulan</span>
+                  <span className="font-semibold text-slate-800 tabular-nums">
+                    {formatRupiah(monthlyPrice)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-slate-500">Subtotal ({durationMultiplier}&times;)</span>
+                  <span className="font-semibold text-slate-800 tabular-nums">
                     {formatRupiah(totalNominal)}
-                  </div>
-                  <p className="text-xs text-slate-500 font-medium">
-                    {billingDuration} · {packageName}
-                  </p>
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-slate-500">Diskon</span>
+                  <span className="font-semibold text-[#0284c7] tabular-nums">
+                    {durationMultiplier === 12 ? "Hemat 20%" : "Rp 0"}
+                  </span>
                 </div>
 
-                {/* Tombol Bayar Sekarang */}
-                <button
-                  type="button"
-                  onClick={handlePayNow}
-                  disabled={isProcessing}
-                  className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                >
-                  {isProcessing ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Menyiapkan Gateway SparkPay...</span>
-                    </>
-                  ) : (
-                    <span>Bayar Sekarang</span>
-                  )}
-                </button>
-
-                {/* Poin Keamanan */}
-                <div className="space-y-2 pt-1 text-xs text-slate-600">
-                  <div className="flex items-center gap-2.5">
-                    <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 stroke-[2.2]" />
-                    <span>Pembayaran aman &amp; terenkripsi via SparkPay</span>
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 stroke-[2.2]" />
-                    <span>Akses langsung aktif setelah pembayaran berhasil</span>
-                  </div>
+                <div className="border-t border-slate-200/80 pt-3 mt-1 flex items-center justify-between">
+                  <span className="font-bold text-slate-900">Total</span>
+                  <span className="text-lg font-black text-[#26455E] tabular-nums">
+                    {formatRupiah(totalNominal)}
+                  </span>
                 </div>
-
-                {/* Footnote Persetujuan */}
-                <p className="text-[11px] text-slate-400 text-center leading-relaxed pt-2">
-                  Dengan melanjutkan, Anda menyetujui{" "}
-                  <a href="#" className="underline hover:text-slate-600 transition-colors">
-                    Syarat &amp; Ketentuan
-                  </a>{" "}
-                  dan{" "}
-                  <a href="#" className="underline hover:text-slate-600 transition-colors">
-                    Kebijakan Privasi
-                  </a>{" "}
-                  Audit Pro
-                </p>
               </div>
             </div>
           </div>
-      </div>
+
+          {/* KARTU KANAN (5 Kolom): Konfirmasi Pembayaran */}
+          <div className="lg:col-span-5 lg:sticky lg:top-8 bg-white rounded-3xl border border-sky-100/90 shadow-[0_24px_60px_-15px_rgba(38,69,94,0.16)] p-6 sm:p-7 space-y-5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-slate-900">
+                Konfirmasi Pembayaran
+              </h2>
+            </div>
+
+            {/* Info Akun Ringkas */}
+            <div className="rounded-2xl bg-slate-50/85 border border-slate-200/75 px-4 py-3.5 space-y-1.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500">Akun</span>
+                <span className="font-semibold text-slate-800 truncate">{customerName}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500">Email</span>
+                <span className="text-slate-600 truncate">{customerEmail}</span>
+              </div>
+            </div>
+
+            {/* Box Total Pembayaran */}
+            <div className="rounded-2xl bg-gradient-to-br from-[#eaf4fc] to-[#f4f9fe] border border-sky-100 p-5 text-center space-y-1">
+              <span className="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-widest">
+                Total Pembayaran
+              </span>
+              <div className="text-3xl sm:text-4xl font-black text-[#26455E] tracking-tight py-0.5 tabular-nums">
+                {formatRupiah(totalNominal)}
+              </div>
+              <p className="text-xs text-slate-500 font-medium">
+                {billingDuration} · {packageName}
+              </p>
+            </div>
+
+            {pendingSession && (
+              <div className="rounded-2xl bg-sky-50/85 border border-sky-200/80 p-4 space-y-3">
+                <div className="flex items-start gap-2.5">
+                  <Clock className="w-4 h-4 text-[#0284c7] shrink-0 mt-0.5" />
+                  <div className="text-xs text-slate-700 leading-relaxed">
+                    <p className="font-bold text-[#26455E]">
+                      Menunggu Penyelesaian Pembayaran
+                    </p>
+                    <p className="text-slate-600 mt-0.5">
+                      {pendingSession.env === "sandbox"
+                        ? "Setelah selesai melihat/memilih metode di SparkPay, klik tombol di bawah untuk menyelesaikan simulasi sandbox dan masuk ke dashboard."
+                        : "Jika Anda sudah melakukan transfer ke Virtual Account, klik tombol di bawah untuk memverifikasi status pembayaran."}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleConfirmPending}
+                  disabled={isConfirmingPending}
+                  className="w-full py-2.5 px-4 bg-[#26455E] hover:bg-[#1b3245] text-white font-semibold text-xs rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                >
+                  {isConfirmingPending ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Memverifikasi Pembayaran...</span>
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>
+                        {pendingSession.env === "sandbox"
+                          ? "Selesaikan Pembayaran (Sandbox) & Masuk Dashboard"
+                          : "Cek Status Pembayaran"}
+                      </span>
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+
+            {/* Tombol Bayar Sekarang */}
+            <button
+              type="button"
+              onClick={handlePayNow}
+              disabled={isProcessing}
+              className="w-full py-3.5 px-5 bg-gradient-to-r from-[#26455E] to-[#0284c7] hover:brightness-110 active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-md shadow-[#26455E]/20 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+            >
+              {isProcessing ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Menyiapkan Gateway SparkPay...</span>
+                </>
+              ) : (
+                <>
+                  <CreditCard className="w-4 h-4" />
+                  <span>Bayar Sekarang</span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
+            </button>
+
+            {/* Trust Badges & Legal */}
+            <div className="space-y-2 pt-1 text-xs text-slate-600">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-[#0284c7] shrink-0 stroke-[2.2]" />
+                <span>Pembayaran aman &amp; terenkripsi via SparkPay</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-[#0284c7] shrink-0 stroke-[2.2]" />
+                <span>Akses langsung aktif setelah pembayaran berhasil</span>
+              </div>
+            </div>
+
+            <p className="text-[11px] text-slate-400 text-center leading-relaxed pt-3 border-t border-slate-100">
+              Dengan melanjutkan, Anda menyetujui{" "}
+              <a href="#" className="underline hover:text-[#26455E] transition-colors">
+                Syarat &amp; Ketentuan
+              </a>{" "}
+              dan{" "}
+              <a href="#" className="underline hover:text-[#26455E] transition-colors">
+                Kebijakan Privasi
+              </a>{" "}
+              Audit Pro
+            </p>
+          </div>
+        </main>
       </div>
     </>
   );
@@ -678,9 +826,9 @@ export default function CheckoutPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="min-h-screen flex items-center justify-center bg-[#eef5fb]">
           <div className="flex items-center gap-3 text-slate-500 font-semibold text-sm">
-            <Loader2 className="w-5 h-5 animate-spin text-emerald-600" />
+            <Loader2 className="w-5 h-5 animate-spin text-[#0284c7]" />
             <span>Memuat halaman checkout...</span>
           </div>
         </div>

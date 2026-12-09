@@ -8,6 +8,7 @@ import { Toaster } from "sonner";
 import Sidebar from "./Sidebar";
 import TopBar from "./TopBar";
 import SessionManager from "@/components/auth/SessionManager";
+import SuperAdminWelcomeToast from "@/components/auth/SuperAdminWelcomeToast";
 import { AuthService } from "@/lib/auth";
 import { ApiAuthService } from "@/services/auth.service";
 import {
@@ -228,6 +229,7 @@ export default function DashboardLayout({ children, contentClassName }: Dashboar
           </main>
         </div>
       </div>
+      <SuperAdminWelcomeToast />
     </SessionManager>
   );
 }
