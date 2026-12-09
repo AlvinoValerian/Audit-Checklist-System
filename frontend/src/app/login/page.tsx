@@ -162,21 +162,33 @@ function LoginContent() {
 
       {/* Tampilan Login sebelah kiri */}
       <section className="w-full lg:w-1/2 bg-[#193f53] text-white flex flex-col justify-between p-6 sm:p-10 lg:p-16 xl:p-20 lg:min-h-screen relative select-none">
-        {/* Top: Logo & App Name */}
-        <div className="flex items-center gap-3 z-10">
-          <div className="w-9 h-9 rounded-xl border border-white/25 overflow-hidden flex items-center justify-center bg-[#0a2342] shrink-0 shadow-xs">
-            <Image
-              src="/audit-pro-logo.jpg"
-              alt="Logo Audit Pro"
-              width={44}
-              height={49}
-              unoptimized
-              className="w-full h-full object-cover object-[50%_46%] scale-[1.22]"
-            />
+        {/* Top: Back to Landing Page + Logo & App Name */}
+        <div className="space-y-4 z-10">
+          <div>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#dce7f0] hover:bg-[#cfdce8] border border-[#c6d6e4] text-xs font-semibold text-[#193f53] transition-colors shadow-2xs group"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
+              <span>Landing Page</span>
+            </Link>
           </div>
-          <span className="text-xl font-bold tracking-tight text-white">
-            Audit Pro
-          </span>
+
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl border border-white/25 overflow-hidden flex items-center justify-center bg-[#0a2342] shrink-0 shadow-xs">
+              <Image
+                src="/audit-pro-logo.jpg"
+                alt="Logo Audit Pro"
+                width={44}
+                height={49}
+                unoptimized
+                className="w-full h-full object-cover object-[50%_46%] scale-[1.22]"
+              />
+            </div>
+            <span className="text-xl font-bold tracking-tight text-white">
+              Audit Pro
+            </span>
+          </div>
         </div>
 
         {/* Center: Main Headline & Description */}
