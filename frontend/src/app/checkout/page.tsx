@@ -570,19 +570,7 @@ function CheckoutContent() {
         <div className="relative z-10 w-full max-w-5xl mb-5 flex items-center justify-between gap-3">
           <button
             type="button"
-            onClick={() => {
-              if (typeof window !== "undefined") {
-                if (document.referrer.includes("/register")) {
-                  router.push("/#pricing");
-                  return;
-                }
-                if (window.history.length > 1) {
-                  router.back();
-                  return;
-                }
-              }
-              router.push("/langganan");
-            }}
+            onClick={() => router.push("/#pricing")}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/85 backdrop-blur-xs border border-sky-100 text-xs font-semibold text-slate-600 hover:text-[#26455E] shadow-2xs transition-all group cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5 text-[#0284c7]" />

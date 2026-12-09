@@ -309,6 +309,28 @@ function StaffExecutionScreen() {
           Simpan &amp; Lanjut Item Berikutnya
         </div>
       </div>
+
+      {/* Bottom Bar */}
+      <div className="bg-white border-t border-slate-200/80 px-5 py-2 pb-4 flex items-center justify-between text-[8.5px] font-semibold text-slate-400">
+        <div className="flex flex-col items-center gap-0.5 text-[#163a63] font-bold">
+          <div className="px-3 py-1 rounded-lg bg-[#163a63] text-white">
+            <ListChecks className="w-3 h-3" />
+          </div>
+          <span>Checklist</span>
+        </div>
+        <div className="flex flex-col items-center gap-0.5">
+          <div className="px-3 py-1">
+            <ClipboardCheck className="w-3 h-3" />
+          </div>
+          <span>Riwayat</span>
+        </div>
+        <div className="flex flex-col items-center gap-0.5">
+          <div className="px-3 py-1">
+            <User className="w-3 h-3" />
+          </div>
+          <span>Profile</span>
+        </div>
+      </div>
     </div>
   );
 }
@@ -329,6 +351,8 @@ function StaffHistoryScreen() {
           { title: "Opening Store", time: "08:15 WIB", score: "100%", items: "5/5 Item" },
           { title: "Persiapan Kasir", time: "10:05 WIB", score: "96%", items: "5/5 Item" },
           { title: "Kebersihan Dapur", time: "Kemarin", score: "94%", items: "8/8 Item" },
+          { title: "Closing Store", time: "2 Hari Lalu", score: "98%", items: "6/6 Item" },
+          { title: "Stok Chiller Harian", time: "3 Hari Lalu", score: "95%", items: "4/4 Item" },
         ].map((item, idx) => (
           <div
             key={idx}
@@ -350,6 +374,28 @@ function StaffHistoryScreen() {
             </span>
           </div>
         ))}
+      </div>
+
+      {/* Bottom Bar */}
+      <div className="bg-white border-t border-slate-200/80 px-5 py-2 pb-4 flex items-center justify-between text-[8.5px] font-semibold text-slate-400">
+        <div className="flex flex-col items-center gap-0.5">
+          <div className="px-3 py-1">
+            <ListChecks className="w-3 h-3" />
+          </div>
+          <span>Checklist</span>
+        </div>
+        <div className="flex flex-col items-center gap-0.5 text-[#163a63] font-bold">
+          <div className="px-3 py-1 rounded-lg bg-[#163a63] text-white">
+            <ClipboardCheck className="w-3 h-3" />
+          </div>
+          <span>Riwayat</span>
+        </div>
+        <div className="flex flex-col items-center gap-0.5">
+          <div className="px-3 py-1">
+            <User className="w-3 h-3" />
+          </div>
+          <span>Profile</span>
+        </div>
       </div>
     </div>
   );
@@ -1779,53 +1825,136 @@ export default function LandingPage() {
               </span>
             </div>
           </div>
+        </div>
 
-          {/* Showcase Mockup HP 3D Isometric Tanpa Card Belakang */}
-          <div className="relative w-full h-[430px] sm:h-[520px] lg:h-[600px] flex items-center justify-center overflow-hidden [mask-image:radial-gradient(ellipse_94%_90%_at_50%_50%,#000_72%,transparent_100%)]">
-            {/* Sorotan Halus di Belakang HP Utama */}
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_55%_55%_at_50%_50%,rgba(255,255,255,0.85),transparent_75%)] pointer-events-none" />
+        {/* Showcase Mockup HP 3D Isometric Full-Width (Sedikit Mepet ke Pinggir, Tanpa Card Belakang) */}
+        <div className="relative w-full h-[460px] sm:h-[580px] lg:h-[680px] flex items-center justify-center overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_7%,black_93%,transparent)]">
+          {/* Sorotan Halus di Belakang HP Utama */}
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_55%_55%_at_50%_50%,rgba(255,255,255,0.85),transparent_75%)] pointer-events-none" />
 
-            {/* Grid HP 3D Isometric (Sudut & Perspektif Menyerupai Referensi) */}
-            <div
-              className="relative flex items-center justify-center gap-6 sm:gap-9 scale-[0.68] sm:scale-[0.88] lg:scale-100"
-              style={{
-                transform: "perspective(1500px) rotateX(42deg) rotateY(-8deg) rotateZ(-36deg)",
-                transformStyle: "preserve-3d",
-              }}
-            >
-              {/* Kolom Kiri */}
-              <div className="hidden sm:flex flex-col gap-7 -translate-y-20">
-                <PhoneFrame>
-                  <StaffHistoryScreen />
-                </PhoneFrame>
-                <PhoneFrame>
-                  <StaffExecutionScreen />
-                </PhoneFrame>
-              </div>
-
-              {/* Kolom Tengah (HP Utama di Tengah) */}
-              <div className="flex flex-col gap-7">
-                <PhoneFrame className="hidden md:block">
-                  <StaffExecutionScreen />
-                </PhoneFrame>
-                <PhoneFrame elevated>
-                  <StaffChecklistHomeScreen />
-                </PhoneFrame>
-                <PhoneFrame className="hidden md:block">
-                  <StaffHistoryScreen />
-                </PhoneFrame>
-              </div>
-
-              {/* Kolom Kanan */}
-              <div className="hidden sm:flex flex-col gap-7 translate-y-16">
-                <PhoneFrame>
-                  <StaffExecutionScreen />
-                </PhoneFrame>
-                <PhoneFrame>
-                  <StaffHistoryScreen />
-                </PhoneFrame>
-              </div>
+          {/* Grid HP 3D Isometric (Diperbesar & Mepet ke Pinggir) */}
+          <div
+            className="relative flex items-center justify-center gap-6 sm:gap-9 lg:gap-11 scale-[0.76] sm:scale-[0.98] lg:scale-[1.12] xl:scale-[1.18]"
+            style={{
+              transform: "perspective(1500px) rotateX(42deg) rotateY(-8deg) rotateZ(-36deg)",
+              transformStyle: "preserve-3d",
+            }}
+          >
+            {/* Kolom Kiri */}
+            <div className="hidden sm:flex flex-col gap-7 -translate-y-20">
+              <PhoneFrame>
+                <StaffHistoryScreen />
+              </PhoneFrame>
+              <PhoneFrame>
+                <StaffExecutionScreen />
+              </PhoneFrame>
             </div>
+
+            {/* Kolom Tengah (HP Utama di Tengah) */}
+            <div className="flex flex-col gap-7">
+              <PhoneFrame className="hidden md:block">
+                <StaffExecutionScreen />
+              </PhoneFrame>
+              <PhoneFrame elevated>
+                <StaffChecklistHomeScreen />
+              </PhoneFrame>
+              <PhoneFrame className="hidden md:block">
+                <StaffHistoryScreen />
+              </PhoneFrame>
+            </div>
+
+            {/* Kolom Kanan */}
+            <div className="hidden sm:flex flex-col gap-7 translate-y-16">
+              <PhoneFrame>
+                <StaffExecutionScreen />
+              </PhoneFrame>
+              <PhoneFrame>
+                <StaffHistoryScreen />
+              </PhoneFrame>
+            </div>
+          </div>
+        </div>
+
+        {/* Tombol Store (Google Play & App Store) + Barcode / QR Code di Bawah Mockup HP */}
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-10 relative z-10 flex flex-col items-center gap-5 text-center">
+          {/* Ajakan Khusus Staff untuk Download Aplikasi */}
+          <div className="max-w-xl">
+            <h3 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">
+              Khusus Staff &amp; Auditor Toko — Download Aplikasi di Sini
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+              Staff lapangan dapat langsung mengunduh aplikasi melalui Google Play, App Store, atau scan QR Code di bawah ini untuk mulai mengerjakan jadwal audit toko.
+            </p>
+          </div>
+
+          {/* 2 Badge Aplikasi */}
+          <div className="flex flex-wrap items-center justify-center gap-3.5 sm:gap-4">
+            {/* Google Play Badge */}
+            <button
+              type="button"
+              onClick={() =>
+                toast.info("Aplikasi Android Audit Pro tersedia melalui unduhan resmi perusahaan.")
+              }
+              className="group inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-black hover:bg-slate-900 border border-slate-700/90 text-white shadow-md hover:-translate-y-0.5 transition-all cursor-pointer min-w-[172px]"
+            >
+              <svg viewBox="0 0 24 24" className="w-7 h-7 shrink-0" aria-hidden="true">
+                <path fill="#32BBFF" d="M3.6 1.8C3.2 2.2 3 2.8 3 3.6v16.8c0 .8.2 1.4.6 1.8l.1.1 9.4-9.4v-.2L3.7 1.7l-.1.1z" />
+                <path fill="#32DE84" d="M16.2 15.1l-3.1-3.1v-.2l3.1-3.1.1.1 3.7 2.1c1 .6 1 1.6 0 2.2l-3.7 2-.1 0z" />
+                <path fill="#FF3A44" d="M16.3 15.1L13.1 12 3.6 21.5c.4.4 1 .4 1.7 0l11-6.4z" />
+                <path fill="#FFD000" d="M16.3 8.9L5.3 2.5C4.6 2.1 4 2.1 3.6 2.5L13.1 12l3.2-3.1z" />
+              </svg>
+              <div className="text-left leading-tight">
+                <span className="block text-[9px] font-medium uppercase tracking-wider text-slate-300">
+                  GET IT ON
+                </span>
+                <span className="block text-[15px] font-semibold tracking-tight text-white">
+                  Google Play
+                </span>
+              </div>
+            </button>
+
+            {/* App Store Badge */}
+            <button
+              type="button"
+              onClick={() =>
+                toast.info("Aplikasi iOS Audit Pro tersedia melalui unduhan resmi perusahaan.")
+              }
+              className="group inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-black hover:bg-slate-900 border border-slate-700/90 text-white shadow-md hover:-translate-y-0.5 transition-all cursor-pointer min-w-[172px]"
+            >
+              <span className="w-7 h-7 rounded-lg bg-[#0095ff] flex items-center justify-center shrink-0">
+                <svg viewBox="0 0 24 24" className="w-5 h-5 text-white" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 4.5L6.5 16.5" />
+                  <path d="M12 4.5l5.5 12" />
+                  <path d="M5 14h14" />
+                </svg>
+              </span>
+              <div className="text-left leading-tight">
+                <span className="block text-[9px] font-medium tracking-tight text-slate-300">
+                  Download on the
+                </span>
+                <span className="block text-[15px] font-semibold tracking-tight text-white">
+                  App Store
+                </span>
+              </div>
+            </button>
+          </div>
+
+          {/* QR Code / Barcode Download Resmi Staff */}
+          <div className="flex flex-col items-center gap-2.5">
+            <div className="p-3.5 rounded-2xl bg-white border border-slate-200/90 shadow-md">
+              <Image
+                src="/staff-app-qr.png"
+                alt="QR Code Unduh Aplikasi Staff Audit Pro"
+                width={1024}
+                height={1024}
+                quality={100}
+                unoptimized
+                className="w-32 h-32 sm:w-36 sm:h-36 block"
+              />
+            </div>
+            <p className="text-xs font-semibold text-slate-600">
+              Scan QR Code untuk mengunduh aplikasi Staff (Android &amp; iOS)
+            </p>
           </div>
         </div>
       </section>
