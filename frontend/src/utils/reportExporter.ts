@@ -1948,7 +1948,7 @@ function printHtmlDocument(htmlDoc: string, pdfTitle: string): void {
 /**
  * Helper terisolasi untuk memuat gambar menjadi data URL base64 yang aman untuk jsPDF
  */
-async function loadBase64Image(
+export async function loadBase64Image(
   src?: string
 ): Promise<{ dataUrl: string; format: "JPEG" | "PNG"; width: number; height: number } | null> {
   if (!src) return null;
@@ -2000,7 +2000,7 @@ async function loadBase64Image(
  * Membersihkan karakter di luar WinAnsi (seperti ✓/✕) agar jsPDF Helvetica tidak menghasilkan glyph rusak
  * atau salah menghitung lebar teks.
  */
-function sanitizePdfText(val: unknown): string {
+export function sanitizePdfText(val: unknown): string {
   if (val === null || val === undefined) return "-";
   return String(val)
     .replace(/[\u2713\u2714]/g, "")

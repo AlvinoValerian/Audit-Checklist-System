@@ -14,11 +14,13 @@ import {
   HelpCircle,
   Square,
   ArrowRight,
+  Download,
 } from "lucide-react";
 import { AIService, getQuickPromptSuggestions } from "@/services/ai.service";
 import { WorkspaceService } from "@/services/workspace.service";
 import { AuthService } from "@/lib/auth";
-import { ChatMessage } from "@/types/ai";
+import { ChatMessage, NoFindingsReport } from "@/types/ai";
+import { generateNoFindingsPdfBlob } from "@/utils/noFindingsPdf";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -37,12 +39,21 @@ const stripLeadingHashes = (content: React.ReactNode): React.ReactNode => {
   return content;
 };
 
+/** Deteksi permintaan laporan temuan jawaban 'NO' dari teks pertanyaan user. */
+const isNoFindingsRequest = (text: string): boolean => {
+  const t = text.toLowerCase();
+  const asksReport = /(laporan|temuan|rekap|checklist|audit|pdf|dokumentasi)/.test(t);
+  const asksNo = /(\bno\b|tidak sesuai|ketidaksesuaian|temuan no|jawaban no)/.test(t);
+  return asksReport && asksNo;
+};
+
 export default function TanyaAIPage() {
   // Saat awal-awal default kosongan (tidak ada datanya)
   const router = useRouter();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputPrompt, setInputPrompt] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
+  const [downloadingMessageId, setDownloadingMessageId] = useState<string | null>(null);
   const [streamingMessageId, setStreamingMessageId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [userRole, setUserRole] = useState<string>("");
@@ -69,6 +80,11 @@ export default function TanyaAIPage() {
   const streamingDisplayedLenRef = useRef<number>(0);
   const sessionLoadSeqRef = useRef<number>(0);
   const MAX_QUESTION_LENGTH = 1500;
+
+  // Snapshot laporan temuan 'NO' per pesan chat, dipakai hanya bila data terbaru gagal diambil
+  const noFindingsSnapshotsRef = useRef<Map<string, NoFindingsReport>>(new Map());
+  // Pertanyaan user per pesan, agar PDF mengikuti bulan & toko yang diminta di chat itu
+  const noFindingsQueriesRef = useRef<Map<string, string>>(new Map());
 
   // Scroll HANYA untuk container internal pesan obrolan (tidak menggulung halaman luar)
   const scrollToBottom = (behavior: ScrollBehavior = "smooth") => {
@@ -216,6 +232,8 @@ export default function TanyaAIPage() {
       return;
     }
 
+    const wantsNoFindingsReport = isNoFindingsRequest(promptToSend);
+
     const now = new Date();
     const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(
       now.getMinutes()
@@ -232,6 +250,9 @@ export default function TanyaAIPage() {
     const MIN_LOADING_MS = 1500;
     const loadingStartedAt = performance.now();
     const tempAiId = `ai-stream-${Date.now()}`;
+    if (wantsNoFindingsReport) {
+      noFindingsQueriesRef.current.set(tempAiId, promptToSend.trim());
+    }
     let hasInsertedAiBubble = false;
     let canRevealBubble = false;
     let streamFinished = false;
@@ -257,9 +278,13 @@ export default function TanyaAIPage() {
         setMessages((prev) => {
           const exists = prev.some((m) => m.id === tempAiId);
           if (exists) {
-            return prev.map((m) => (m.id === tempAiId ? { ...settledMsg, id: tempAiId } : m));
+            return prev.map((m) =>
+              m.id === tempAiId
+                ? { ...settledMsg, id: tempAiId, hasNoFindingsReport: wantsNoFindingsReport }
+                : m
+            );
           }
-          return [...prev, { ...settledMsg, id: tempAiId }];
+          return [...prev, { ...settledMsg, id: tempAiId, hasNoFindingsReport: wantsNoFindingsReport }];
         });
       }
 
@@ -395,6 +420,13 @@ export default function TanyaAIPage() {
       streamFinished = true;
       scheduleOrReveal();
 
+      // Simpan snapshot laporan temuan 'NO' untuk pesan ini (sesuai bulan & toko di pertanyaan)
+      if (wantsNoFindingsReport) {
+        AIService.getNoFindingsReport(promptToSend.trim()).then((snapshot) => {
+          if (snapshot) noFindingsSnapshotsRef.current.set(tempAiId, snapshot);
+        });
+      }
+
       // Hanya finalize langsung jika waktu minimal loading terpenuhi dan seluruh teks selesai diketik
       if (canRevealBubble && streamingDisplayedLenRef.current >= streamingTargetRef.current.length) {
         finalizeStreamingUi();
@@ -431,6 +463,9 @@ export default function TanyaAIPage() {
     } catch (e) {
       console.warn("Gagal reset sesi backend:", e);
     }
+    noFindingsSnapshotsRef.current.clear();
+    noFindingsQueriesRef.current.clear();
+    setDownloadingMessageId(null);
     setMessages([]);
     setInputPrompt("");
     toast.info("Sesi tanya jawab AI telah diatur ulang.");
@@ -438,6 +473,53 @@ export default function TanyaAIPage() {
       scrollContainerRef.current.scrollTo({ top: 0, behavior: "smooth" });
     }
     textareaRef.current?.focus({ preventScroll: true });
+  };
+
+  // Unduh rekap temuan jawaban 'NO' (dikelompokkan per toko) sebagai satu PDF.
+  // Data selalu diambil ulang dari server saat tombol diklik agar tidak memakai data lama.
+  // Snapshot chat hanya dipakai jika pengambilan data terbaru gagal.
+  const handleDownloadNoFindingsPdf = async (messageId: string) => {
+    if (downloadingMessageId || isGenerating) return;
+    setDownloadingMessageId(messageId);
+    try {
+      const reportQuery = noFindingsQueriesRef.current.get(messageId) || "";
+      let reportData: NoFindingsReport | null = null;
+      try {
+        reportData = await AIService.getNoFindingsReport(reportQuery);
+      } catch (err) {
+        console.warn("Gagal mengambil data temuan NO terbaru:", err);
+      }
+      if (!reportData) {
+        reportData = noFindingsSnapshotsRef.current.get(messageId) || null;
+      }
+      if (!reportData) {
+        toast.error("Gagal mengambil data temuan 'NO'. Silakan coba lagi.");
+        return;
+      }
+      if (reportData.totalFindings === 0) {
+        toast.info(`Tidak ada temuan jawaban 'NO' pada periode ${reportData.monthLabel}.`);
+        return;
+      }
+
+      const { blob, fileName } = await generateNoFindingsPdfBlob(reportData);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+      toast.success(
+        `PDF ${reportData.totalFindings} temuan dari ${reportData.totalStores} toko (${reportData.monthLabel}) berhasil diunduh.`
+      );
+    } catch (err) {
+      console.warn("Gagal membuat PDF temuan NO:", err);
+      toast.error("Gagal membuat PDF temuan 'NO'.");
+    } finally {
+      setDownloadingMessageId(null);
+    }
   };
 
   // Copy entire conversation history
@@ -729,24 +811,47 @@ export default function TanyaAIPage() {
 
                               {/* Message Action Footer */}
                               {streamingMessageId !== msg.id && (
-                                <div className="pt-2.5 mt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => handleCopyMessage(msg.id, msg.content)}
-                                    className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
-                                  >
-                                    {copiedId === msg.id ? (
-                                      <>
-                                        <Check className="w-3 h-3 text-emerald-600" />
-                                        <span className="text-emerald-600">Tersalin</span>
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Copy className="w-3 h-3" />
-                                        <span>Salin Jawaban</span>
-                                      </>
+                                <div className="pt-2.5 mt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleCopyMessage(msg.id, msg.content)}
+                                      className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+                                    >
+                                      {copiedId === msg.id ? (
+                                        <>
+                                          <Check className="w-3 h-3 text-emerald-600" />
+                                          <span className="text-emerald-600">Tersalin</span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Copy className="w-3 h-3" />
+                                          <span>Salin Jawaban</span>
+                                        </>
+                                      )}
+                                    </button>
+
+                                    {msg.hasNoFindingsReport && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDownloadNoFindingsPdf(msg.id)}
+                                        disabled={downloadingMessageId !== null || isGenerating}
+                                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#193f53]/25 bg-[#193f53] hover:bg-[#143343] text-white text-[10.5px] font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                        title="Unduh PDF temuan jawaban NO bulan ini (dikelompokkan per toko)"
+                                      >
+                                        <Download
+                                          className={`w-3 h-3 ${
+                                            downloadingMessageId === msg.id ? "animate-bounce" : ""
+                                          }`}
+                                        />
+                                        <span>
+                                          {downloadingMessageId === msg.id
+                                            ? "Menyiapkan PDF..."
+                                            : "Unduh PDF Temuan NO"}
+                                        </span>
+                                      </button>
                                     )}
-                                  </button>
+                                  </div>
 
                                   {msg.isDraft && (
                                     <span className="inline-flex items-center gap-1 text-[9.5px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">

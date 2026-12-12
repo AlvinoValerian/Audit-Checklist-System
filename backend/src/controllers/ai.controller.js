@@ -13,6 +13,145 @@ const {
 const MAX_QUESTION_LENGTH = 1500;
 const MAX_CONTEXT_LENGTH = 1000;
 
+const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+const MONTH_NAMES_ID = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+];
+const SHORT_MONTH_NAMES_ID = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+  'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+];
+
+/**
+ * Menentukan rentang bulan (default: bulan berjalan WIB) untuk laporan temuan 'NO'.
+ */
+const resolveMonthRange = (monthParam) => {
+  const nowWib = new Date(Date.now() + WIB_OFFSET_MS);
+  const currentKey = `${nowWib.getUTCFullYear()}-${String(nowWib.getUTCMonth() + 1).padStart(2, '0')}`;
+  const raw = String(monthParam || '').trim();
+  const key = /^\d{4}-(0[1-9]|1[0-2])$/.test(raw) ? raw : currentKey;
+
+  const year = Number(key.slice(0, 4));
+  const month = Number(key.slice(5, 7));
+  const start = new Date(`${key}-01T00:00:00+07:00`);
+
+  const nextIndex = new Date(Date.UTC(year, month, 1));
+  const nextKey = `${nextIndex.getUTCFullYear()}-${String(nextIndex.getUTCMonth() + 1).padStart(2, '0')}`;
+  const end = new Date(`${nextKey}-01T00:00:00+07:00`);
+
+  return { key, label: `${MONTH_NAMES_ID[month - 1]} ${year}`, start, end };
+};
+
+const MONTH_INDEX_BY_WORD = (() => {
+  const map = {};
+  MONTH_NAMES_ID.forEach((name, index) => {
+    map[name.toLowerCase()] = index + 1;
+  });
+  SHORT_MONTH_NAMES_ID.forEach((name, index) => {
+    map[name.toLowerCase()] = index + 1;
+  });
+  Object.assign(map, { agt: 8, sept: 9, des: 12, nop: 11 });
+  return map;
+})();
+
+// Kata yang tidak dipakai untuk mencocokkan nama toko dari pertanyaan user
+const STORE_STOPWORDS = new Set([
+  'toko', 'cabang', 'outlet', 'store', 'kota', 'kec', 'kel', 'jalan', 'jl', 'dan', 'untuk',
+  'bulan', 'temuan', 'laporan', 'data', 'semua', 'seluruh', 'periode', 'tanggal', 'dari',
+  'yang', 'dengan', 'pada', 'ini', 'saja', 'tolong', 'minta', 'tampilkan', 'buatkan', 'pdf',
+  'checklist', 'audit', 'no', 'tidak', 'sesuai', 'ketidaksesuaian', 'rekap', 'dokumentasi',
+]);
+
+/** Normalisasi teks untuk pencocokan nama toko. */
+const normalizeText = (value) =>
+  String(value || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+/** Ambil daftar kunci bulan (YYYY-MM) yang disebut dalam pertanyaan user. */
+const parseMonthKeysFromText = (text) => {
+  const raw = normalizeText(text);
+  if (!raw) return [];
+
+  const nowWib = new Date(Date.now() + WIB_OFFSET_MS);
+  const yearMatch = raw.match(/\b(20\d{2})\b/);
+  const year = yearMatch ? Number(yearMatch[1]) : nowWib.getUTCFullYear();
+
+  const found = [];
+  Object.entries(MONTH_INDEX_BY_WORD).forEach(([word, monthIndex]) => {
+    const position = raw.search(new RegExp(`(^|\\s)${word}(\\s|$)`));
+    if (position >= 0) found.push({ monthIndex, position });
+  });
+  found.sort((a, b) => a.position - b.position);
+
+  const keys = [];
+  found.forEach(({ monthIndex }) => {
+    const key = `${year}-${String(monthIndex).padStart(2, '0')}`;
+    if (!keys.includes(key)) keys.push(key);
+  });
+  return keys;
+};
+
+/** Cari nama toko yang disebut dalam pertanyaan user dari daftar toko workspace. */
+const matchStoreNamesFromText = (text, stores) => {
+  const questionWords = new Set(
+    normalizeText(text)
+      .split(' ')
+      .filter((word) => word.length > 2 && !STORE_STOPWORDS.has(word))
+  );
+  if (!questionWords.size || !Array.isArray(stores) || stores.length === 0) return [];
+
+  const scored = [];
+  for (const store of stores) {
+    const nameWords = Array.from(
+      new Set(
+        normalizeText(store.store_name)
+          .split(' ')
+          .filter((word) => word.length > 2 && !STORE_STOPWORDS.has(word))
+      )
+    );
+    if (!nameWords.length) continue;
+
+    const hits = nameWords.filter((word) => questionWords.has(word)).length;
+    const need = Math.min(2, nameWords.length);
+    if (hits < need) continue;
+
+    scored.push({ name: store.store_name, hits, ratio: hits / nameWords.length });
+  }
+
+  if (!scored.length) return [];
+  scored.sort((a, b) => b.ratio - a.ratio || b.hits - a.hits);
+
+  const exact = scored.filter((item) => item.ratio === 1);
+  if (exact.length >= 2) return exact.map((item) => item.name);
+
+  const top = scored[0];
+  const runnerUp = scored[1];
+  if (runnerUp && runnerUp.ratio === top.ratio && runnerUp.hits === top.hits) return [];
+  return [top.name];
+};
+
+/**
+ * Format tanggal & jam ke WIB dari nilai timestamp database.
+ */
+const formatWibDateTime = (value) => {
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) return { date: '-', time: '-' };
+
+  const wib = new Date(date.getTime() + WIB_OFFSET_MS);
+  const day = String(wib.getUTCDate()).padStart(2, '0');
+  const monthName = SHORT_MONTH_NAMES_ID[wib.getUTCMonth()];
+  const hour = String(wib.getUTCHours()).padStart(2, '0');
+  const minute = String(wib.getUTCMinutes()).padStart(2, '0');
+
+  return {
+    date: `${day} ${monthName} ${wib.getUTCFullYear()}`,
+    time: `${hour}:${minute} WIB`,
+  };
+};
+
 /**
  * Self-healing: Buat tabel ai_chat_session jika belum ada
  * Dilengkapi kolom user_role untuk isolasi penuh Super Admin, Admin, dan Divisi Teknis
@@ -517,6 +656,203 @@ const AIController = {
         res.write(`data: ${JSON.stringify({ type: 'error', message: 'Terjadi kesalahan saat memproses respon AI.' })}\n\n`);
         res.end();
       }
+    }
+  },
+
+  /**
+   * GET /api/ai/no-findings-report?month=YYYY-MM
+   * Menarik semua temuan jawaban 'NO' lalu mengelompokkannya per nama toko
+   * untuk diekspor menjadi satu PDF.
+   * Tanpa bulan di pertanyaan = temuan terbaru semua periode (sama dengan konteks chat AI).
+   */
+  async getNoFindingsReport(req, res) {
+    try {
+      const user = await resolveCanonicalUser(req);
+      if (!user) {
+        return res.status(401).json({ status: 'error', message: 'Autentikasi diperlukan.' });
+      }
+
+      const wsScope = await resolveAIWorkspaceScope(req, user);
+      if (!wsScope.ok) {
+        return res.status(wsScope.status).json({ status: 'error', message: wsScope.message });
+      }
+
+      const wsIds = Array.isArray(wsScope.scopedUser.workspaceIds)
+        ? wsScope.scopedUser.workspaceIds
+        : [];
+
+      // Lingkup laporan mengikuti permintaan di chat: bulan & nama toko yang disebut user
+      const queryText = String(req.query?.query || req.query?.q || '')
+        .trim()
+        .slice(0, 500);
+      const explicitMonthKeys = String(req.query?.months || req.query?.month || '')
+        .split(',')
+        .map((value) => value.trim())
+        .filter((value) => /^\d{4}-(0[1-9]|1[0-2])$/.test(value));
+      const monthKeys =
+        explicitMonthKeys.length > 0
+          ? Array.from(new Set(explicitMonthKeys))
+          : parseMonthKeysFromText(queryText);
+
+      // Tidak ada bulan disebut di pertanyaan = ikuti chat AI: ambil temuan terbaru tanpa batas bulan
+      const monthRanges = monthKeys
+        .map((key) => resolveMonthRange(key))
+        .sort((a, b) => a.start.getTime() - b.start.getTime());
+      const hasMonthFilter = monthRanges.length > 0;
+
+      const start = hasMonthFilter ? new Date(monthRanges[0].start.getTime()) : null;
+      const end = hasMonthFilter
+        ? new Date(monthRanges[monthRanges.length - 1].end.getTime())
+        : null;
+      const periodLabel = hasMonthFilter
+        ? monthRanges.map((item) => item.label).join(' & ')
+        : 'Semua periode';
+      const monthKeyList = monthRanges.map((item) => item.key);
+
+      // Filter toko: dari parameter eksplisit atau nama toko yang disebut di pertanyaan
+      const explicitStores = String(req.query?.stores || req.query?.store || '')
+        .split(',')
+        .map((value) => value.trim())
+        .filter(Boolean);
+
+      let storeFilters = explicitStores;
+      if (storeFilters.length === 0 && queryText && wsIds.length > 0) {
+        const storeRows = await prisma.store.findMany({
+          where: { workspace_id: { in: wsIds } },
+          select: { store_name: true },
+          take: 2000,
+        });
+        storeFilters = matchStoreNamesFromText(queryText, storeRows);
+      }
+
+      const emptyPayload = {
+        month: monthKeyList[0] || null,
+        monthLabel: periodLabel,
+        months: monthKeyList,
+        periodLabel,
+        stores: storeFilters,
+        generatedAt: new Date().toISOString(),
+        totalFindings: 0,
+        totalStores: 0,
+        groups: [],
+      };
+
+      if (wsIds.length === 0) {
+        return res.status(200).json({ status: 'success', data: emptyPayload });
+      }
+
+      const storeScope = storeFilters.length
+        ? {
+            workspace_id: { in: wsIds },
+            OR: storeFilters.map((name) => ({ store_name: { contains: name, mode: 'insensitive' } })),
+          }
+        : { workspace_id: { in: wsIds } };
+
+      const answers = await prisma.checklist_answer.findMany({
+        where: {
+          answer: { in: ['no', 'NO', 'No'] },
+          ...(hasMonthFilter ? { answered_at: { gte: start, lt: end } } : {}),
+          checklist_report: {
+            schedule: {
+              store: storeScope,
+            },
+          },
+        },
+        include: {
+          checklist_report: {
+            select: {
+              report_id: true,
+              completed_at: true,
+              schedule: {
+                select: {
+                  title: true,
+                  start_time: true,
+                  end_time: true,
+                  store: { select: { store_name: true, city: true } },
+                },
+              },
+              staff: { select: { name: true } },
+            },
+          },
+          template_task: {
+            select: {
+              task_description: true,
+              is_photo_required: true,
+              priority: true,
+              template_category: { select: { category_name: true } },
+            },
+          },
+          attachment: {
+            select: { attachment_id: true, file_type: true, caption: true },
+            take: 1,
+          },
+        },
+        orderBy: { answered_at: hasMonthFilter ? 'asc' : 'desc' },
+        take: 500,
+      });
+
+      const groupMap = new Map();
+      // Tanpa filter bulan data terbaru diambil menurun; balikkan agar urutan di PDF tetap kronologis.
+      const orderedAnswers = hasMonthFilter ? answers : [...answers].reverse();
+
+      for (const ans of orderedAnswers) {
+        const report = ans.checklist_report || {};
+        const schedule = report.schedule || {};
+        const store = schedule.store || {};
+        const storeName = store.store_name || 'Toko Tidak Diketahui';
+        const task = ans.template_task || {};
+        const isPhotoRequired = Boolean(task.is_photo_required);
+        const priorityCode = isPhotoRequired || task.priority === 'High' ? 'High' : 'Low';
+        const photo = Array.isArray(ans.attachment) && ans.attachment.length > 0 ? ans.attachment[0] : null;
+        const { date, time } = formatWibDateTime(ans.answered_at || report.completed_at);
+
+        if (!groupMap.has(storeName)) {
+          groupMap.set(storeName, {
+            storeName,
+            storeCity: store.city || '-',
+            totalFindings: 0,
+            items: [],
+          });
+        }
+
+        const group = groupMap.get(storeName);
+        group.items.push({
+          id: `finding-${ans.answer_id.toString()}`,
+          date,
+          time,
+          scheduleTitle: schedule.title || '-',
+          task: task.task_description || 'Butir checklist',
+          category: task.template_category?.category_name || 'Operasional Toko',
+          priority: priorityCode === 'High' ? 'Tinggi' : 'Rendah',
+          priorityCode,
+          note: ans.comment || '',
+          staffName: report.staff?.name || '-',
+          photoUrl: photo ? `/api/attachments/${photo.attachment_id.toString()}/image` : '',
+          photoCaption: photo?.caption || '',
+        });
+        group.totalFindings += 1;
+      }
+
+      const groups = Array.from(groupMap.values()).sort((a, b) =>
+        a.storeName.localeCompare(b.storeName, 'id')
+      );
+
+      return res.status(200).json({
+        status: 'success',
+        data: {
+          month: monthKeyList[0] || null,
+          monthLabel: periodLabel,
+          months: monthKeyList,
+          periodLabel,
+          stores: groups.map((group) => group.storeName),
+          generatedAt: new Date().toISOString(),
+          totalFindings: answers.length,
+          totalStores: groups.length,
+          groups,
+        },
+      });
+    } catch (error) {
+      return sendSafeError(res, error, 'Gagal mengambil laporan temuan NO.');
     }
   },
 
