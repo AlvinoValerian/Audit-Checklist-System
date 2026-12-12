@@ -1890,11 +1890,10 @@ export default function LandingPage() {
           {/* 2 Badge Aplikasi */}
           <div className="flex flex-wrap items-center justify-center gap-3.5 sm:gap-4">
             {/* Google Play Badge */}
-            <button
-              type="button"
-              onClick={() =>
-                toast.info("Aplikasi Android Audit Pro tersedia melalui unduhan resmi perusahaan.")
-              }
+            <a
+              href="https://play.google.com/store/games?hl=id"
+              target="_blank"
+              rel="noopener noreferrer"
               className="group inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-black hover:bg-slate-900 border border-slate-700/90 text-white shadow-md hover:-translate-y-0.5 transition-all cursor-pointer min-w-[172px]"
             >
               <svg viewBox="0 0 24 24" className="w-7 h-7 shrink-0" aria-hidden="true">
@@ -1911,14 +1910,13 @@ export default function LandingPage() {
                   Google Play
                 </span>
               </div>
-            </button>
+            </a>
 
             {/* App Store Badge */}
-            <button
-              type="button"
-              onClick={() =>
-                toast.info("Aplikasi iOS Audit Pro tersedia melalui unduhan resmi perusahaan.")
-              }
+            <a
+              href="https://apps.apple.com/us/app/wellmy-heart-rate-monitor/id6463719381"
+              target="_blank"
+              rel="noopener noreferrer"
               className="group inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-black hover:bg-slate-900 border border-slate-700/90 text-white shadow-md hover:-translate-y-0.5 transition-all cursor-pointer min-w-[172px]"
             >
               <span className="w-7 h-7 rounded-lg bg-[#0095ff] flex items-center justify-center shrink-0">
@@ -1936,11 +1934,11 @@ export default function LandingPage() {
                   App Store
                 </span>
               </div>
-            </button>
+            </a>
           </div>
 
           {/* QR Code / Barcode Download Resmi Staff */}
-          <div className="flex flex-col items-center gap-2.5">
+          {/* <div className="flex flex-col items-center gap-2.5">
             <div className="p-3.5 rounded-2xl bg-white border border-slate-200/90 shadow-md">
               <Image
                 src="/staff-app-qr.png"
@@ -1955,7 +1953,7 @@ export default function LandingPage() {
             <p className="text-xs font-semibold text-slate-600">
               Scan QR Code untuk mengunduh aplikasi Staff (Android &amp; iOS)
             </p>
-          </div>
+          </div> */}
         </div>
       </section>
 
