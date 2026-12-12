@@ -11,10 +11,14 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ["motion", "motion/react", "react-day-picker"],
   },
   async rewrites() {
+    // Di Docker, arahkan ke service backend (mis. http://backend:5000)
+    const backendUrl = (
+      process.env.BACKEND_INTERNAL_URL || "http://127.0.0.1:5000"
+    ).replace(/\/+$/, "");
     return [
       {
         source: "/api/:path*",
-        destination: "http://127.0.0.1:5000/api/:path*",
+        destination: `${backendUrl}/api/:path*`,
       },
     ];
   },
