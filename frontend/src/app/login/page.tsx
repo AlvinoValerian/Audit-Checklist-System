@@ -215,6 +215,17 @@ function LoginContent() {
       {/* kanan */}
       <main className="w-full lg:w-1/2 flex-1 bg-white flex items-center justify-center p-6 sm:p-12 lg:p-16">
         <div className="w-full max-w-[420px] mx-auto">
+          {/* Back to Landing Page */}
+          <div className="mb-6">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#dce7f0] hover:bg-[#cfdce8] border border-[#c6d6e4] text-xs font-semibold text-[#193f53] transition-colors shadow-2xs group"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
+              <span>Landing Page</span>
+            </Link>
+          </div>
+
           {/* Form Header */}
           <div className="mb-8">
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
