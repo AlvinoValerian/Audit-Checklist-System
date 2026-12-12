@@ -1,4 +1,4 @@
-import { ChatMessage } from "@/types/ai";
+import { ChatMessage, NoFindingsReport } from "@/types/ai";
 import { AuthService } from "@/lib/auth";
 import { apiFetch } from "@/lib/api-client";
 
@@ -146,6 +146,32 @@ export class AIService {
       console.warn("Gagal mereset sesi chat di backend:", err);
       return false;
     }
+  }
+
+  /**
+   * Mengambil rekap temuan jawaban 'NO' yang sudah dikelompokkan per nama toko
+   * beserta jam, catatan, dokumentasi, prioritas & PIC.
+   * `query` = teks pertanyaan user, dipakai backend untuk menentukan bulan & toko.
+   */
+  static async getNoFindingsReport(query?: string): Promise<NoFindingsReport | null> {
+    try {
+      const queryString = query?.trim() ? `?query=${encodeURIComponent(query.trim())}` : "";
+      const response = await this._fetchApi(`/api/ai/no-findings-report${queryString}`, {
+        method: "GET",
+        headers: this._getAuthHeaders(),
+        cache: "no-store",
+      });
+
+      if (response.ok) {
+        const json = await response.json();
+        if (json?.status === "success" && json.data) {
+          return json.data as NoFindingsReport;
+        }
+      }
+    } catch (err) {
+      console.warn("Gagal mengambil laporan temuan NO:", err);
+    }
+    return null;
   }
 
   /**
