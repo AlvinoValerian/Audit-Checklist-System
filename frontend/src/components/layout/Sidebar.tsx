@@ -24,6 +24,7 @@ import {
   Settings,
   CreditCard,
   Lock,
+  Brain,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AuthService } from "@/lib/auth";
@@ -182,6 +183,7 @@ export default function Sidebar() {
     pathname.startsWith("/laporan") ||
     pathname.startsWith("/tanya-ai") ||
     pathname.startsWith("/divisi-teknis") ||
+    pathname.startsWith("/ai-knowledge") ||
     pathname.startsWith("/rekap-pembayaran") ||
     pathname.startsWith("/pengaturan");
 
@@ -260,6 +262,11 @@ export default function Sidebar() {
       name: "Teknis",
       href: "/divisi-teknis",
       icon: Wrench,
+    },
+    {
+      name: "Aturan & Pengetahuan AI",
+      href: "/ai-knowledge",
+      icon: Brain,
     },
     {
       name: "Rekap Pembayaran User",
