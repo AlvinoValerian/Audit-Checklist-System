@@ -162,6 +162,7 @@ app.use(
 // Routes
 const authRoutes = require('./src/routes/auth.routes');
 const aiRoutes = require('./src/routes/ai.routes');
+const aiKnowledgeRoutes = require('./src/routes/aiKnowledge.routes');
 const workspaceRoutes = require('./src/routes/workspace.routes');
 const adminRoutes = require('./src/routes/admin.routes');
 const storeRoutes = require('./src/routes/store.routes');
@@ -181,6 +182,7 @@ const sparkpayRoutes = require('./src/routes/sparkpay.routes');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/ai', aiRoutes);
+app.use('/api/ai-knowledge', aiKnowledgeRoutes);
 app.use('/api/workspaces', workspaceRoutes);
 app.use('/api/workspace', workspaceRoutes);
 app.use('/api/admins', adminRoutes);
