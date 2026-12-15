@@ -6,6 +6,7 @@ export const STAFF_ROUTES = ["/jadwal-staff", "/profile", "/profil", "/riwayat"]
 
 export const TEKNIS_ONLY_ROUTES = [
   "/divisi-teknis",
+  "/ai-knowledge",
   "/pengaturan",
   "/rekap-pembayaran",
   "/checkout",
