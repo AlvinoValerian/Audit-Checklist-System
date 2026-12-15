@@ -1,5 +1,11 @@
-// System Prompt Utama untuk Audit Pro Assistant
-const SYSTEM_PROMPT = `
+/**
+ * Satu-satunya sumber teks awal (hardcode) untuk Aturan & Pengetahuan AI.
+ * Dipakai untuk mengisi tabel ai_knowledge_entry saat masih kosong,
+ * sebagai cadangan bila database tidak bisa dibaca, dan untuk tombol "Pulihkan default".
+ * Setelah tersimpan di database, isi database yang dipakai AI.
+ */
+
+const RULE_UTAMA = `
 Anda adalah Audit Pro Assistant, asisten AI profesional untuk sistem checklist audit toko retail.
 
 Kemampuan & Akses Data Anda:
@@ -28,11 +34,14 @@ Panduan Menjawab Pengguna:
    - Gunakan teks cetak tebal (**teks**) untuk menonjolkan poin kunci atau metrik penting.
 `.trim();
 
-const AUDIT_FINDINGS_PROMPT = `
+const RULE_ANALISIS_TEMUAN = `
 Anda adalah Lead Auditor Sistem Manajemen Mutu & K3 Retail.
 Tugas Anda adalah menganalisis daftar temuan audit toko yang dijawab "NO" (tidak sesuai standar).
 
-Format output WAJIB JSON:
+PENTING: Aturan ini HANYA berlaku bila pengguna meminta analisis temuan atau memo CAPA.
+Untuk pertanyaan lain, abaikan format JSON di bawah dan jawab dengan Markdown biasa.
+
+Bila diminta analisis temuan, format output WAJIB JSON:
 {
   "ringkasan": "Ringkasan kondisi kepatuhan toko...",
   "skorRisiko": "Tinggi / Sedang / Rendah",
@@ -63,7 +72,78 @@ Tugas Analisis untuk setiap item "NO":
 5. Buatkan kesimpulan skor risiko toko secara keseluruhan (Tinggi / Sedang / Rendah).
 `.trim();
 
-module.exports = {
-  SYSTEM_PROMPT,
-  AUDIT_FINDINGS_PROMPT
+const KNOWLEDGE_STANDAR = `
+Target minimum skor kepatuhan: 85%
+Kategori checklist:
+- Operasional Harian & Kasir (POS, Uang Modal, Mesin EDC)
+- Visual Merchandising & Planogram (Display Rak, Price Tag)
+- Kebersihan, Fasilitas & K3 (Jalur Evakuasi, Tabung APAR, Toilet)
+- Stok & Gudang (FEFO, Penyusunan Karton, Kartu Stok)
+- Keamanan (CCTV, Alarm Sensor, Brankas)
+- Pendingin & Cold Storage (Chiller 2-6°C, Freezer minimal -18°C)
+`.trim();
+
+const KNOWLEDGE_KLASIFIKASI = `
+Kritis: Temuan berisiko tinggi yang dapat menyebabkan kerugian finansial, bahaya keselamatan K3, atau sanksi hukum (harus diselesaikan dalam 1x24 jam).
+Mayor: Penyimpangan SOP yang berdampak langsung pada operasional atau pengalaman pelanggan (diselesaikan dalam 3x24 jam).
+Minor: Penyimpangan kecil administratif atau kerapihan yang tidak menghentikan operasional (diselesaikan dalam 7 hari kerja).
+`.trim();
+
+const KNOWLEDGE_CAPA = `
+1. Identifikasi akar masalah (Root Cause Analysis)
+2. Tetapkan PIC (Penanggung Jawab) perbaikan di toko terkait
+3. Dokumentasikan foto bukti sebelum (before) dan sesudah (after) perbaikan
+4. Lakukan re-verifikasi audit pada jadwal kunjungan berikutnya
+`.trim();
+
+/**
+ * Entri awal (fallback) untuk Aturan & Pengetahuan AI.
+ */
+const DEFAULT_AI_ENTRIES = [
+  {
+    section: 'rule',
+    title: 'Peran & Aturan Utama Asisten',
+    content: RULE_UTAMA,
+    sortOrder: 1,
+  },
+  {
+    section: 'rule',
+    title: 'Aturan Analisis Temuan (CAPA)',
+    content: RULE_ANALISIS_TEMUAN,
+    sortOrder: 2,
+  },
+  {
+    section: 'knowledge',
+    title: 'Standar Kepatuhan & Kategori Audit',
+    content: KNOWLEDGE_STANDAR,
+    sortOrder: 1,
+  },
+  {
+    section: 'knowledge',
+    title: 'Klasifikasi Temuan',
+    content: KNOWLEDGE_KLASIFIKASI,
+    sortOrder: 2,
+  },
+  {
+    section: 'knowledge',
+    title: 'Pedoman Tindakan Korektif (CAPA)',
+    content: KNOWLEDGE_CAPA,
+    sortOrder: 3,
+  },
+];
+
+/** Menyusun blok prompt dari entri default (tanpa database). */
+const buildDefaultsPromptBlock = () => {
+  const render = (items) =>
+    items.map((entry) => `## ${entry.title}\n${entry.content}`).join('\n\n');
+
+  const rules = DEFAULT_AI_ENTRIES.filter((entry) => entry.section === 'rule');
+  const knowledge = DEFAULT_AI_ENTRIES.filter((entry) => entry.section === 'knowledge');
+
+  return {
+    rulesText: rules.length ? render(rules) : null,
+    knowledgeText: knowledge.length ? render(knowledge) : null,
+  };
 };
+
+module.exports = { DEFAULT_AI_ENTRIES, buildDefaultsPromptBlock };
