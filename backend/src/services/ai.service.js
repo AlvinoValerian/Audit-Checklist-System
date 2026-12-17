@@ -1,6 +1,5 @@
-const { SYSTEM_PROMPT } = require('../ai/rules');
-const { getFormattedKnowledgeContext } = require('../ai/knowledge/audit-knowledge');
 const AuditContextService = require('./audit-context.service');
+const AIKnowledgeService = require('./aiKnowledge.service');
 
 const GEMINI_MAX_OUTPUT_TOKENS = 1536;
 const MAX_HISTORY_TURNS = 6;
@@ -75,11 +74,14 @@ const AIService = {
    * Membangun instruksi sistem & konteks database live untuk AI
    */
   async _buildSystemInstruction(userQuestion, customContext = '', user = null) {
-    const knowledgeContext = getFormattedKnowledgeContext();
+    // Aturan & pengetahuan diambil dari database. Bila tabel kosong atau gagal dibaca,
+    // getPromptBlock() memakai entri default dari ai/knowledge/defaults.js.
+    const { rulesText: systemPrompt, knowledgeText: knowledgeContext } =
+      await AIKnowledgeService.getPromptBlock();
     const liveDbContext = await AuditContextService.getLiveAuditDatabaseContext(user, userQuestion);
 
     return `
-${SYSTEM_PROMPT}
+${systemPrompt}
 
 Basis Data Pengetahuan Standar Audit Retail:
 ${knowledgeContext}
