@@ -213,8 +213,8 @@ function LoginContent() {
       </section>
 
       {/* Panel Kanan: Kartu Cotton Stationery di atas Grid Arsitektural */}
-      <main className="hm-auth-canvas">
-        <div className="cr-stock hm-auth-card">
+      <main className="hm-auth-canvas hm-auth-canvas--compact">
+        <div className="cr-stock hm-auth-card hm-auth-card--compact">
           <div className="hm-auth-head">
             <h2>Selamat Datang</h2>
             <p>Masuk dengan email dan kata sandi akun Anda.</p>

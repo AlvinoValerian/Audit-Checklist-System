@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import NumberFlow from "@number-flow/react";
 import {
   CheckCircle2,
@@ -43,6 +44,9 @@ declare global {
     hallmarkSlots?: (mapping: Record<string, string | { src: string; alt?: string }>) => void;
   }
 }
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 interface PhoneFrameProps {
   children: React.ReactNode;
@@ -192,6 +196,8 @@ export default function LandingPage() {
   const [activeSpecIdx, setActiveSpecIdx] = useState<number>(0);
   const [activeMobileTab, setActiveMobileTab] = useState<number>(0);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [isNavOverDark, setIsNavOverDark] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [isYearly, setIsYearly] = useState(false);
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
@@ -202,6 +208,18 @@ export default function LandingPage() {
   const heroStoreRef = useRef<HTMLSpanElement | null>(null);
   const heroPhotoGpsRef = useRef<HTMLSpanElement | null>(null);
   const heroPlatformRef = useRef<HTMLSpanElement | null>(null);
+  const shouldReduceMotion = useReducedMotion();
+  const [titleNumber, setTitleNumber] = useState(0);
+  const heroRotatingTitles = useMemo(
+    () => [
+      "Toko Ritel",
+      "Restoran & Kafe",
+      "Minimarket",
+      "Bisnis Franchise",
+      "Jaringan Cabang",
+    ],
+    []
+  );
 
   const getInitials = (name: string) => {
     if (!name) return "SA";
@@ -368,15 +386,62 @@ export default function LandingPage() {
     };
   }, []);
 
-  useEffect(() => {
-    const handleScroll = () => {
-      setShowBackToTop(window.scrollY > 300);
+  useIsomorphicLayoutEffect(() => {
+    let raf1 = 0;
+    let raf2 = 0;
+    let prevScrolled = document.documentElement.dataset.landingScrolled === "1";
+
+    const syncScrollState = () => {
+      const y = window.scrollY;
+      const nextScrolled = prevScrolled ? y > 12 : y > 32;
+      prevScrolled = nextScrolled;
+      setIsScrolled(nextScrolled);
+      setShowBackToTop(y > 300);
+
+      let overDark = false;
+      const darkBand = document.querySelector(".cr-section--board");
+      if (darkBand) {
+        const rect = darkBand.getBoundingClientRect();
+        overDark = rect.top <= 48 && rect.bottom >= 48;
+      }
+      setIsNavOverDark(overDark);
+
+      try {
+        sessionStorage.setItem("landing_nav_scrolled", nextScrolled ? "1" : "0");
+        sessionStorage.setItem("landing_nav_dark", nextScrolled && overDark ? "1" : "0");
+      } catch {}
     };
 
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    handleScroll();
-    return () => window.removeEventListener("scroll", handleScroll);
+    syncScrollState();
+
+    raf1 = window.requestAnimationFrame(() => {
+      delete document.documentElement.dataset.landingScrolled;
+      delete document.documentElement.dataset.landingDark;
+      raf2 = window.requestAnimationFrame(() => {
+        document.documentElement.dataset.navAnimated = "1";
+      });
+    });
+
+    window.addEventListener("scroll", syncScrollState, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+      window.removeEventListener("scroll", syncScrollState);
+      delete document.documentElement.dataset.landingScrolled;
+      delete document.documentElement.dataset.landingDark;
+      delete document.documentElement.dataset.navAnimated;
+    };
   }, []);
+
+  useEffect(() => {
+    if (shouldReduceMotion) return;
+    const timeoutId = window.setTimeout(() => {
+      setTitleNumber((prev) =>
+        prev === heroRotatingTitles.length - 1 ? 0 : prev + 1
+      );
+    }, 2200);
+    return () => window.clearTimeout(timeoutId);
+  }, [titleNumber, heroRotatingTitles, shouldReduceMotion]);
 
   useEffect(() => {
     const storeEl = heroStoreRef.current;
@@ -736,8 +801,11 @@ export default function LandingPage() {
     <div id="home" className="hm-landing cr-landing">
       <Toaster position="top-center" offset={76} richColors />
 
-      {/* 1. Masthead Navigation Bar (draw f868d3) */}
-      <header className="cr-nav">
+      {/* 1. Masthead Navigation Bar (Kotak di atas -> transisi halus ke Pill Liquid Glass saat scroll) */}
+      <div className={`cr-nav-wrap${isScrolled ? " cr-nav-wrap--scrolled" : ""}`}>
+        <header
+          className={`cr-nav${isNavOverDark ? " cr-nav--over-dark" : ""}${isMobileMenuOpen ? " cr-nav--open" : ""}`}
+        >
         <div className="container cr-nav__inner">
           <nav className="cr-nav__links" aria-label="Navigasi Utama">
             <a href="#fitur" onClick={(e) => scrollToSection(e, "#fitur")} className="cr-nav__link">
@@ -895,14 +963,37 @@ export default function LandingPage() {
             </div>
           </div>
         )}
-      </header>
+        </header>
+      </div>
 
       <main>
         {/* 2. Desk Banner Hero with Audit Cotton Slip & Coral Seal (draw f868d3) */}
         <section className="cr-hero-desk">
           <div className="container cr-hero-grid">
             <div className="cr-hero-copy">
-              <h1>Audit SOP Cabang Dalam Hitungan Menit</h1>
+              <h1>
+                Optimalkan Kepatuhan &amp; Standar Operasional
+                <span className="cr-hero-rotate-wrap">
+                  {shouldReduceMotion ? (
+                    <span className="cr-hero-rotate-word">
+                      {heroRotatingTitles[0]}
+                    </span>
+                  ) : (
+                    <AnimatePresence mode="wait">
+                      <motion.span
+                        key={titleNumber}
+                        initial={{ y: 22, opacity: 0 }}
+                        animate={{ y: 0, opacity: 1 }}
+                        exit={{ y: -22, opacity: 0 }}
+                        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                        className="cr-hero-rotate-word"
+                      >
+                        {heroRotatingTitles[titleNumber]}
+                      </motion.span>
+                    </AnimatePresence>
+                  )}
+                </span>
+              </h1>
               <p className="lead">
                 Tingkatkan efisiensi inspeksi cabang{" "}
                 <span ref={heroStoreRef}>toko</span>, validasi temuan dengan{" "}

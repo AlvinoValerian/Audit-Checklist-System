@@ -35,6 +35,11 @@ export default function RootLayout({
       className="h-full antialiased scroll-smooth"
     >
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{if(location.pathname!=="/")return;var nav=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];var isReload=nav?nav.type==="reload":false;if(isReload&&sessionStorage.getItem("landing_nav_scrolled")==="1"){document.documentElement.dataset.landingScrolled="1";if(sessionStorage.getItem("landing_nav_dark")==="1"){document.documentElement.dataset.landingDark="1";}}}catch(e){}})();`,
+          }}
+        />
         {children}
       </body>
     </html>

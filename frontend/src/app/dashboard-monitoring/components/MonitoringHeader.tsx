@@ -156,134 +156,180 @@ export default function MonitoringHeader({
   };
 
   return (
-    <div className={hideTitle ? "hm-app-card px-4 py-3" : "mb-3.5 space-y-1.5"}>
-      {/* Baris 1: Judul di kiri & Filter Controls di kanan */}
-      <div className={`flex flex-col lg:flex-row ${hideTitle ? "lg:items-center justify-between" : "lg:items-start justify-between"} gap-3`}>
-        {/* Kiri: Judul & Subtitle atau Label Filter */}
-        {hideTitle ? (
-          <div className="text-xs text-[var(--color-muted)] font-medium">
-            Filter Monitoring: <strong className="text-[var(--color-ink)]">{activeWorkspaceName || "Workspace"}</strong>
-          </div>
-        ) : (
-          <div>
-            <h1 className="hm-app-title text-lg sm:text-xl shrink-0">
-              Dashboard Monitoring
-            </h1>
-            <p className="hm-app-subtitle mt-0.5">
-              Pantau analitik, kepatuhan audit, dan performa gerai pada unit kerja <strong>{activeWorkspaceName || "Workspace"}</strong>.
-            </p>
-          </div>
-        )}
-
-        {/* Kanan: Filter Toolbar & Tombol Switch Workspace Tepat di Bawah Filter Tanggal */}
-        <div className="flex flex-col items-end gap-1.5 shrink-0">
-          {/* Baris Filter (Bulan, Toko, Status, Tanggal) */}
-          <div className="flex items-center gap-1.5 shrink-0 flex-nowrap overflow-x-auto max-w-full py-0.5">
-            {/* No 5: Dropdown Bulan */}
-            <div className="relative shrink-0">
-              <select
-                value={selectedMonth}
-                onChange={(e) => handleMonthSelect(e.target.value)}
-                aria-label="Pilih bulan"
-                className="hm-app-select hm-app-select--compact appearance-none font-medium px-2.5 pr-6 cursor-pointer"
-              >
-                {monthOptions.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-3 h-3 text-[var(--color-muted)] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+    <div
+      className={
+        hideTitle
+          ? "hm-app-card px-4 py-3"
+          : "mb-3.5"
+      }
+    >
+      <div className={hideTitle ? "" : "w-full"}>
+        {/* Baris 1: Judul di kiri & Filter Controls di kanan */}
+        <div
+          className={`flex flex-col xl:flex-row ${
+            hideTitle ? "xl:items-center justify-between" : "xl:items-start justify-between"
+          } gap-3`}
+        >
+          {/* Kiri: Judul & Subtitle atau Label Filter */}
+          {hideTitle ? (
+            <div className="text-xs text-[var(--color-muted)] font-medium">
+              Filter Monitoring:{" "}
+              <strong className="text-[var(--color-ink)]">
+                {activeWorkspaceName || "Workspace"}
+              </strong>
             </div>
-
-            {/* No 6: Dropdown Toko */}
-            <div className="relative shrink-0">
-              <select
-                value={selectedStore}
-                onChange={(e) => onStoreChange(e.target.value)}
-                aria-label="Pilih toko"
-                className="hm-app-select hm-app-select--compact appearance-none font-medium px-2.5 pr-6 cursor-pointer"
-              >
-                {storeOptions.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-3 h-3 text-[var(--color-muted)] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+          ) : (
+            <div className="min-w-0 max-w-sm">
+              <h1 className="hm-app-title text-lg sm:text-xl leading-tight">
+                Dashboard Monitoring
+              </h1>
+              <p className="hm-app-subtitle mt-0.5 leading-relaxed">
+                Pantau analitik, kepatuhan audit, dan performa gerai pada unit kerja{" "}
+                <strong className="font-semibold text-[var(--color-ink)]">
+                  {activeWorkspaceName || "Workspace"}
+                </strong>
+                .
+              </p>
             </div>
+          )}
 
-            {/* No 7: Dropdown Status Audit */}
-            <div className="relative shrink-0">
-              <select
-                value={selectedStatus}
-                onChange={(e) => onStatusChange(e.target.value)}
-                aria-label="Pilih status audit"
-                className="hm-app-select hm-app-select--compact appearance-none font-medium px-2.5 pr-6 cursor-pointer"
-              >
-                {statusOptions.map((st) => (
-                  <option key={st} value={st}>
-                    {st}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-3 h-3 text-[var(--color-muted)] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
-
-            {/* No 8: Tanggal Mulai */}
-            <input
-              type="date"
-              aria-label="Tanggal mulai"
-              value={effectiveStartDate}
-              onChange={(e) => handleStartChange(e.target.value)}
-              className="hm-app-input hm-app-select--compact font-medium px-2 cursor-pointer w-[112px] shrink-0"
-            />
-
-            {/* No 9: Tanggal Selesai */}
-            <input
-              type="date"
-              aria-label="Tanggal selesai"
-              value={effectiveEndDate}
-              onChange={(e) => handleEndChange(e.target.value)}
-              className="hm-app-input hm-app-select--compact font-medium px-2 cursor-pointer w-[112px] shrink-0"
-            />
-          </div>
-
-          {/* Tombol Switch Workspace Tepat di Bawah Filter Tanggal */}
-          {isSuperAdmin && workspaces && workspaces.length > 0 ? (
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-medium text-[var(--color-muted)] shrink-0">Workspace:</span>
-              <div className="hm-app-select hm-app-select--compact relative inline-flex items-center px-2">
-                <Building2 className="w-3 h-3 text-[var(--color-accent)] mr-1 shrink-0" />
+          {/* Kanan: Filter Toolbar & Tombol Switch Workspace Tepat di Bawah Filter Tanggal */}
+          <div className="flex flex-col items-start xl:items-end gap-1.5 shrink-0 max-w-full">
+            {/* Baris Filter (Bulan, Toko, Status, Tanggal) */}
+            <div className="flex items-center gap-1.5 shrink-0 flex-wrap sm:flex-nowrap overflow-x-auto max-w-full py-0.5">
+              {/* Dropdown Bulan */}
+              <div className="relative shrink-0">
                 <select
-                  aria-label="Pilih workspace"
-                  value={selectedWorkspaceId}
-                  onChange={(e) => onWorkspaceChange?.(e.target.value)}
-                  className="appearance-none bg-transparent text-[var(--color-ink)] text-xs font-semibold pr-4 outline-none cursor-pointer"
+                  value={selectedMonth}
+                  onChange={(e) => handleMonthSelect(e.target.value)}
+                  aria-label="Pilih bulan"
+                  className="hm-app-select hm-app-select--compact appearance-none font-medium px-2.5 pr-6 cursor-pointer"
                 >
-                  {workspaces.map((w) => {
-                    const isInactive = w.status === "Nonaktif";
-                    return (
-                      <option
-                        key={w.id}
-                        value={w.id}
-                        disabled={isInactive}
-                        className={isInactive ? "text-[var(--color-muted)] bg-[var(--color-paper-2)] italic" : "text-[var(--color-ink)] font-medium"}
-                      >
-                        {w.companyName || w.name} {isInactive ? "(Nonaktif)" : `(${w.storeCount} Toko)`}
-                      </option>
-                    );
-                  })}
+                  {monthOptions.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
                 </select>
-                <ChevronDown className="w-3 h-3 text-[var(--color-muted)] absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown
+                  aria-hidden="true"
+                  className="w-3 h-3 text-[var(--color-muted)] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"
+                />
               </div>
+
+              {/* Dropdown Toko */}
+              <div className="relative shrink-0">
+                <select
+                  value={selectedStore}
+                  onChange={(e) => onStoreChange(e.target.value)}
+                  aria-label="Pilih toko"
+                  className="hm-app-select hm-app-select--compact appearance-none font-medium px-2.5 pr-6 cursor-pointer"
+                >
+                  {storeOptions.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  aria-hidden="true"
+                  className="w-3 h-3 text-[var(--color-muted)] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"
+                />
+              </div>
+
+              {/* Dropdown Status Audit */}
+              <div className="relative shrink-0">
+                <select
+                  value={selectedStatus}
+                  onChange={(e) => onStatusChange(e.target.value)}
+                  aria-label="Pilih status audit"
+                  className="hm-app-select hm-app-select--compact appearance-none font-medium px-2.5 pr-6 cursor-pointer"
+                >
+                  {statusOptions.map((st) => (
+                    <option key={st} value={st}>
+                      {st}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  aria-hidden="true"
+                  className="w-3 h-3 text-[var(--color-muted)] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"
+                />
+              </div>
+
+              {/* Tanggal Mulai */}
+              <input
+                type="date"
+                aria-label="Tanggal mulai"
+                value={effectiveStartDate}
+                onChange={(e) => handleStartChange(e.target.value)}
+                className="hm-app-input hm-app-select--compact font-medium px-2 cursor-pointer w-[116px] shrink-0"
+              />
+
+              {/* Tanggal Selesai */}
+              <input
+                type="date"
+                aria-label="Tanggal selesai"
+                value={effectiveEndDate}
+                onChange={(e) => handleEndChange(e.target.value)}
+                className="hm-app-input hm-app-select--compact font-medium px-2 cursor-pointer w-[116px] shrink-0"
+              />
             </div>
-          ) : activeWorkspaceName ? (
-            <div className="hm-app-badge hm-app-badge--neutral">
-              <Building2 className="w-3 h-3 text-[var(--color-accent)] shrink-0" />
-              <span>Workspace: <strong>{activeWorkspaceName}</strong></span>
-            </div>
-          ) : null}
+
+            {/* Tombol Switch / Info Workspace Tepat di Bawah Filter Tanggal */}
+            {isSuperAdmin && workspaces && workspaces.length > 0 ? (
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-medium shrink-0 text-[var(--color-muted)]">
+                  Workspace:
+                </span>
+                <div className="hm-app-select hm-app-select--compact relative inline-flex items-center px-2">
+                  <Building2
+                    aria-hidden="true"
+                    className="w-3 h-3 text-[var(--color-accent)] mr-1 shrink-0"
+                  />
+                  <select
+                    aria-label="Pilih workspace"
+                    value={selectedWorkspaceId}
+                    onChange={(e) => onWorkspaceChange?.(e.target.value)}
+                    className="appearance-none bg-transparent text-[var(--color-ink)] text-xs font-semibold pr-4 outline-none cursor-pointer"
+                  >
+                    {workspaces.map((w) => {
+                      const isInactive = w.status === "Nonaktif";
+                      return (
+                        <option
+                          key={w.id}
+                          value={w.id}
+                          disabled={isInactive}
+                          className={
+                            isInactive
+                              ? "text-[var(--color-muted)] bg-[var(--color-paper-2)] italic"
+                              : "text-[var(--color-ink)] font-medium"
+                          }
+                        >
+                          {w.companyName || w.name}{" "}
+                          {isInactive ? "(Nonaktif)" : `(${w.storeCount} Toko)`}
+                        </option>
+                      );
+                    })}
+                  </select>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="w-3 h-3 text-[var(--color-muted)] absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  />
+                </div>
+              </div>
+            ) : activeWorkspaceName ? (
+              <div className="hm-app-badge hm-app-badge--neutral">
+                <Building2
+                  aria-hidden="true"
+                  className="w-3.5 h-3.5 text-[var(--color-accent)] shrink-0"
+                />
+                <span>
+                  Workspace: <strong className="font-semibold">{activeWorkspaceName}</strong>
+                </span>
+              </div>
+            ) : null}
+          </div>
         </div>
       </div>
     </div>

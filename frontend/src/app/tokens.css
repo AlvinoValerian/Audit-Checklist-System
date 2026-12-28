@@ -33,6 +33,13 @@
   --shadow-card: 0 1px 2px oklch(20% 0.04 268 / 0.06);
   --edge-stock: inset 0 1px 0 oklch(var(--lit) / 0.9), inset 0 -1px 0 oklch(var(--shade) / 0.08), 0 0 0 0.5px oklch(var(--shade) / 0.22), 0 1px 0 oklch(var(--shade) / 0.12);
   --cast-stock: 6px 5px 10px -6px oklch(var(--shade) / 0.28); --cast-stock-lift: 12px 10px 18px -8px oklch(var(--shade) / 0.3);
+  --color-glass-surface: oklch(91% 0.022 225 / 0.1);
+  --tex-glass: linear-gradient(135deg, oklch(100% 0 0 / 0.68) 0%, oklch(100% 0 0 / 0.14) 36%, oklch(68% 0.05 220 / 0.14) 72%, oklch(100% 0 0 / 0.42) 100%);
+  --edge-glass: inset 0 2px 1px oklch(100% 0 0 / 0.95), inset 1.5px 0 1px oklch(100% 0 0 / 0.65), inset 0 -2px 2px oklch(24% 0.05 227 / 0.18), inset -1px 0 1px oklch(24% 0.05 227 / 0.1), 0 0 0 1px oklch(24% 0.05 227 / 0.14);
+  --cast-glass: 0 18px 38px -10px oklch(20% 0.05 227 / 0.3), 0 6px 14px -4px oklch(20% 0.05 227 / 0.12);
+  --color-glass-dark: oklch(22% 0.045 225 / 0.48);
+  --tex-glass-dark: linear-gradient(135deg, oklch(100% 0 0 / 0.32) 0%, oklch(100% 0 0 / 0.06) 40%, oklch(75% 0.06 215 / 0.14) 75%, oklch(100% 0 0 / 0.2) 100%);
+  --edge-glass-dark: inset 0 2px 1px oklch(100% 0 0 / 0.52), inset 1.5px 0 1px oklch(100% 0 0 / 0.32), inset 0 -2px 2px oklch(8% 0.06 227 / 0.55), 0 0 0 1px oklch(100% 0 0 / 0.26);
   --press-groove: inset 1px 1.5px 2px oklch(var(--shade) / 0.18), inset -1px -1px 0 oklch(var(--lit) / 0.9), 0 0 0 0.5px oklch(var(--shade) / 0.22);
   --tracking-display: -0.03em; --display-weight: 600;
 }
