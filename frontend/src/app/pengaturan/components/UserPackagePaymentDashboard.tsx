@@ -487,44 +487,48 @@ export default function UserPackagePaymentDashboard() {
   return (
     <div className="space-y-6">
       {/* ============================================================== */}
-      {/* 1. RINGKASAN METRIK TAGIHAN (BERSIH & RELEVAN UNTUK SISTEM)   */}
+      {/* 1. RINGKASAN METRIK TAGIHAN */}
       {/* ============================================================== */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: Total Akumulasi Tagihan */}
-        <div className="relative overflow-hidden bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs hover:shadow-xs hover:border-slate-300 transition-all group flex flex-col justify-between">
-          <div className="absolute -top-10 -right-10 w-28 h-28 rounded-full bg-gradient-to-br from-indigo-400/12 via-indigo-300/5 to-transparent blur-xl pointer-events-none group-hover:scale-125 transition-transform duration-500" />
-          <div className="flex items-center justify-between relative z-10">
-            <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">
+        {/* Card 1: Total Tagihan */}
+        <div className="hm-app-card--board relative overflow-hidden p-5 flex flex-col justify-between min-h-[118px]">
+          <div className="flex items-center justify-between relative z-10 gap-2">
+            <span className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight">
               Total Tagihan
             </span>
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-100 shadow-2xs">
-                Sistem SaaS
-              </span>
-              <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                <CreditCard className="w-4 h-4" />
-              </div>
+            <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+              <CreditCard className="w-3.5 h-3.5 stroke-[2.2]" />
             </div>
           </div>
           <div className="mt-3 relative z-10">
-            <h3 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+            <h3 className="hm-app-num text-xl sm:text-2xl font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
               {formatRupiah(summaryStats.totalNominal)}
             </h3>
-            <p className="text-[11px] text-slate-400 mt-1">
-              Akumulasi dari {summaryStats.totalCount} paket langganan
-            </p>
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
+              <span className="hm-app-badge hm-app-badge--board shrink-0">
+                Sistem SaaS
+              </span>
+              <span className="truncate opacity-90">Akumulasi {summaryStats.totalCount} paket</span>
+            </div>
           </div>
         </div>
 
         {/* Card 2: Tagihan Lunas */}
-        <div className="relative overflow-hidden bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs hover:shadow-xs hover:border-slate-300 transition-all group flex flex-col justify-between">
-          <div className="absolute -top-10 -right-10 w-28 h-28 rounded-full bg-gradient-to-br from-emerald-400/15 via-emerald-300/5 to-transparent blur-xl pointer-events-none group-hover:scale-125 transition-transform duration-500" />
-          <div className="flex items-center justify-between relative z-10">
-            <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">
+        <div className="hm-app-card--board relative overflow-hidden p-5 flex flex-col justify-between min-h-[118px]">
+          <div className="flex items-center justify-between relative z-10 gap-2">
+            <span className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight">
               Tagihan Lunas
             </span>
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70 shadow-2xs">
+            <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+              <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.2]" />
+            </div>
+          </div>
+          <div className="mt-3 relative z-10">
+            <h3 className="hm-app-num text-xl sm:text-2xl font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
+              {summaryStats.lunasCount} Paket
+            </h3>
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
+              <span className="hm-app-badge hm-app-badge--board hm-app-num shrink-0">
                 <TrendingUp className="w-2.5 h-2.5 stroke-[2.5]" />
                 <span>
                   {summaryStats.totalCount > 0
@@ -532,72 +536,58 @@ export default function UserPackagePaymentDashboard() {
                     : "0%"}
                 </span>
               </span>
-              <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                <CheckCircle2 className="w-4 h-4" />
-              </div>
+              <span className="truncate opacity-90">{formatRupiah(summaryStats.lunasNominal)} terbayar</span>
             </div>
-          </div>
-          <div className="mt-3 relative z-10">
-            <h3 className="text-xl sm:text-2xl font-black text-emerald-950 tracking-tight">
-              {summaryStats.lunasCount} Paket
-            </h3>
-            <p className="text-[11px] text-emerald-700 font-medium mt-1">
-              {formatRupiah(summaryStats.lunasNominal)} berhasil terbayar
-            </p>
           </div>
         </div>
 
         {/* Card 3: Menunggu Pembayaran */}
-        <div className="relative overflow-hidden bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs hover:shadow-xs hover:border-slate-300 transition-all group flex flex-col justify-between">
-          <div className="absolute -top-10 -right-10 w-28 h-28 rounded-full bg-gradient-to-br from-amber-400/12 via-amber-300/5 to-transparent blur-xl pointer-events-none group-hover:scale-125 transition-transform duration-500" />
-          <div className="flex items-center justify-between relative z-10">
-            <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">
+        <div className="hm-app-card--board relative overflow-hidden p-5 flex flex-col justify-between min-h-[118px]">
+          <div className="flex items-center justify-between relative z-10 gap-2">
+            <span className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight">
               Menunggu Bayar
             </span>
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200/70 shadow-2xs">
+            <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+              <Clock className="w-3.5 h-3.5 stroke-[2.2]" />
+            </div>
+          </div>
+          <div className="mt-3 relative z-10">
+            <h3 className="hm-app-num text-xl sm:text-2xl font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
+              {summaryStats.pendingCount} Paket
+            </h3>
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
+              <span className="hm-app-badge hm-app-badge--board hm-app-num shrink-0">
                 {summaryStats.totalCount > 0
                   ? `${Math.round((summaryStats.pendingCount / summaryStats.totalCount) * 100)}% pending`
                   : "0%"}
               </span>
-              <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                <Clock className="w-4 h-4" />
-              </div>
+              <span className="truncate opacity-90">{formatRupiah(summaryStats.pendingNominal)} pending</span>
             </div>
-          </div>
-          <div className="mt-3 relative z-10">
-            <h3 className="text-xl sm:text-2xl font-black text-amber-950 tracking-tight">
-              {summaryStats.pendingCount} Paket
-            </h3>
-            <p className="text-[11px] text-amber-700 font-medium mt-1">
-              {formatRupiah(summaryStats.pendingNominal)} perlu diselesaikan
-            </p>
           </div>
         </div>
 
         {/* Card 4: Penanggung Jawab Pembayar */}
-        <div className="relative overflow-hidden bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs hover:shadow-xs hover:border-slate-300 transition-all group flex flex-col justify-between">
-          <div className="absolute -top-10 -right-10 w-28 h-28 rounded-full bg-gradient-to-br from-sky-400/12 via-sky-300/5 to-transparent blur-xl pointer-events-none group-hover:scale-125 transition-transform duration-500" />
-          <div className="flex items-center justify-between relative z-10">
-            <span className="text-[11px] font-extrabold text-slate-400 uppercase tracking-wider">
+        <div className="hm-app-card--board relative overflow-hidden p-5 flex flex-col justify-between min-h-[118px]">
+          <div className="flex items-center justify-between relative z-10 gap-2">
+            <span className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight">
               Total Pembayar
             </span>
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-100 shadow-2xs">
-                Super Admin
-              </span>
-              <div className="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                <ShieldCheck className="w-4 h-4" />
-              </div>
+            <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-3.5 h-3.5 stroke-[2.2]" />
             </div>
           </div>
           <div className="mt-3 relative z-10">
-            <h3 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
+            <h3 className="hm-app-num text-xl sm:text-2xl font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
               {summaryStats.uniquePayers} Akun
             </h3>
-            <p className="text-[11px] text-slate-400 mt-1 truncate">
-              {payerInfo.name} & {Math.max(0, summaryStats.uniquePayers - 1)} akun lainnya
-            </p>
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
+              <span className="hm-app-badge hm-app-badge--board shrink-0">
+                Super Admin
+              </span>
+              <span className="truncate opacity-90">
+                {payerInfo.name} &amp; {Math.max(0, summaryStats.uniquePayers - 1)} akun lainnya
+              </span>
+            </div>
           </div>
         </div>
       </div>
@@ -777,7 +767,7 @@ export default function UserPackagePaymentDashboard() {
         </div>
 
         {/* Tabel Tagihan Paket */}
-        <div className="overflow-x-auto rounded-2xl border border-slate-200">
+        <div className="hm-app-card overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50/80 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 border-b border-slate-200">
               <tr>

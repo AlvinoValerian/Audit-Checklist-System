@@ -12,8 +12,9 @@ BigInt.prototype.toJSON = function () {
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
+  min: 3, // Pertahankan minimal 3 koneksi hangat agar refresh tidak terkena cold-connect ~9.7s
   max: 10,
-  idleTimeoutMillis: 30000, // Daftarkan koneksi idle mati setelah 30 detik agar selalu fresh
+  idleTimeoutMillis: 600000, // 10 menit sebelum koneksi idle dilepas
   connectionTimeoutMillis: 20000, // Batas waktu koneksi maksimal 20 detik untuk koneksi DB remote
   keepAlive: true, // Kirim TCP keepalive agar tidak diputus firewall/router
   keepAliveInitialDelayMillis: 10000,
@@ -30,5 +31,30 @@ const prisma = new PrismaClient({
   adapter,
   log: process.env.NODE_ENV === 'development' ? ['error', 'warn'] : ['error'],
 });
+
+// Warm-up 3 koneksi pool saat proses backend boot & jaga tetap hangat setiap 4 menit
+let warmupStarted = false;
+function warmupPool() {
+  if (warmupStarted) return;
+  warmupStarted = true;
+  Promise.all(
+    Array.from({ length: 3 }, () =>
+      pool.query('SELECT 1').catch((err) => {
+        console.warn('⚠️ [PostgreSQL Pool Warmup]:', err.message);
+      })
+    )
+  ).catch(() => {});
+
+  const keepaliveTimer = setInterval(() => {
+    pool.query('SELECT 1').catch(() => {});
+  }, 4 * 60 * 1000);
+  if (typeof keepaliveTimer.unref === 'function') {
+    keepaliveTimer.unref();
+  }
+}
+
+if (require.main !== module && process.env.NODE_ENV !== 'test') {
+  warmupPool();
+}
 
 module.exports = prisma;

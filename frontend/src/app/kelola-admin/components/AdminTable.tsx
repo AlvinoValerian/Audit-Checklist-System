@@ -93,21 +93,22 @@ export default function AdminTable({
   const endIndex = Math.min(currentPage * itemsPerPage, filteredAdmins.length);
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+    <div className="hm-app-card overflow-hidden">
       {/* Toolbar: Search, Filters & Add Admin */}
-      <div className="p-3.5 sm:p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="p-3.5 sm:p-4 border-b border-[var(--color-rule)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         {/* Search Input */}
         <div className="relative w-full sm:max-w-md">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 text-[var(--color-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
+            aria-label="Cari nama admin atau workspace"
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
               setCurrentPage(1);
             }}
             placeholder="Cari nama admin atau workspace..."
-            className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#193f53]/15 focus:border-[#193f53] transition-all placeholder:text-slate-400"
+            className="hm-app-input w-full pl-9 pr-3 font-medium placeholder:text-[var(--color-muted)]"
           />
         </div>
 
@@ -118,10 +119,11 @@ export default function AdminTable({
             <button
               type="button"
               onClick={() => setIsWorkspaceFilterOpen(!isWorkspaceFilterOpen)}
-              className={`flex items-center gap-1.5 px-3 py-2 bg-white border ${workspaceFilter !== "Semua"
-                ? "border-sky-500 text-sky-600"
-                : "border-slate-200 text-slate-700"
-                } rounded-lg text-xs font-semibold hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer`}
+              className={`hm-app-btn hm-app-btn--secondary ${
+                workspaceFilter !== "Semua"
+                  ? "text-[var(--color-accent)] ring-1 ring-[var(--color-accent)]"
+                  : ""
+              }`}
             >
               <Filter className="w-3.5 h-3.5" />
               <span className="max-w-[120px] truncate">{workspaceFilter === "Semua" ? "Workspace" : workspaceFilter}</span>
@@ -133,7 +135,7 @@ export default function AdminTable({
                   className="fixed inset-0 z-10"
                   onClick={() => setIsWorkspaceFilterOpen(false)}
                 />
-                <div className="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-slate-100 py-1.5 z-20 overflow-hidden max-h-60 overflow-y-auto">
+                <div className="hm-app-popover absolute right-0 mt-2 w-48 py-1.5 z-20 overflow-hidden max-h-60 overflow-y-auto">
                   {["Semua", ...workspaceOptions].map((ws) => (
                     <button
                       key={ws}
@@ -143,10 +145,11 @@ export default function AdminTable({
                         setIsWorkspaceFilterOpen(false);
                         setCurrentPage(1);
                       }}
-                      className={`w-full text-left px-3.5 py-1.5 text-xs font-medium transition-colors ${workspaceFilter === ws
-                        ? "bg-sky-50 text-sky-600 font-semibold"
-                        : "text-slate-600 hover:bg-slate-50"
-                        }`}
+                      className={`hm-app-row w-full text-left px-3.5 py-1.5 text-xs font-medium cursor-pointer ${
+                        workspaceFilter === ws
+                          ? "bg-[var(--color-accent-soft)] text-[var(--color-accent)] font-semibold"
+                          : "text-[var(--color-ink-2)]"
+                      }`}
                     >
                       {ws === "Semua" ? "Semua Workspace" : ws}
                     </button>
@@ -161,10 +164,11 @@ export default function AdminTable({
             <button
               type="button"
               onClick={() => setIsFilterOpen(!isFilterOpen)}
-              className={`flex items-center gap-1.5 px-3 py-2 bg-white border ${statusFilter !== "Semua"
-                ? "border-sky-500 text-sky-600"
-                : "border-slate-200 text-slate-700"
-                } rounded-lg text-xs font-semibold hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer`}
+              className={`hm-app-btn hm-app-btn--secondary ${
+                statusFilter !== "Semua"
+                  ? "text-[var(--color-accent)] ring-1 ring-[var(--color-accent)]"
+                  : ""
+              }`}
             >
               <Filter className="w-3.5 h-3.5" />
               <span>{statusFilter === "Semua" ? "Status" : statusFilter}</span>
@@ -176,7 +180,7 @@ export default function AdminTable({
                   className="fixed inset-0 z-10"
                   onClick={() => setIsFilterOpen(false)}
                 />
-                <div className="absolute right-0 mt-2 w-40 bg-white rounded-xl shadow-lg border border-slate-100 py-1.5 z-20 overflow-hidden">
+                <div className="hm-app-popover absolute right-0 mt-2 w-40 py-1.5 z-20 overflow-hidden">
                   {(["Semua", "Aktif", "Nonaktif"] as const).map((status) => (
                     <button
                       key={status}
@@ -186,10 +190,11 @@ export default function AdminTable({
                         setIsFilterOpen(false);
                         setCurrentPage(1);
                       }}
-                      className={`w-full text-left px-3.5 py-1.5 text-xs font-medium transition-colors ${statusFilter === status
-                        ? "bg-sky-50 text-sky-600 font-semibold"
-                        : "text-slate-600 hover:bg-slate-50"
-                        }`}
+                      className={`hm-app-row w-full text-left px-3.5 py-1.5 text-xs font-medium cursor-pointer ${
+                        statusFilter === status
+                          ? "bg-[var(--color-accent-soft)] text-[var(--color-accent)] font-semibold"
+                          : "text-[var(--color-ink-2)]"
+                      }`}
                     >
                       {status}
                     </button>
@@ -204,7 +209,7 @@ export default function AdminTable({
             <button
               type="button"
               onClick={onAdd}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-[#193f53] hover:bg-[#143343] text-white rounded-lg text-xs font-semibold transition-colors shadow-2xs cursor-pointer shrink-0"
+              className="hm-app-btn hm-app-btn--primary shrink-0"
             >
               <Plus className="w-3.5 h-3.5 stroke-[2.2]" />
               <span>Tambah Admin</span>
@@ -215,18 +220,18 @@ export default function AdminTable({
 
       {/* Table Content */}
       <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse">
+        <table className="hm-app-table">
           <thead>
-            <tr className="bg-slate-50/70 border-b border-slate-200 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-              <th className="px-5 py-3 whitespace-nowrap">NAMA ADMIN</th>
-              <th className="px-5 py-3 whitespace-nowrap">WORKSPACE</th>
-              <th className="px-5 py-3 whitespace-nowrap ">EMAIL</th>
-              <th className="px-5 py-3 whitespace-nowrap">ROLE</th>
-              <th className="px-5 py-3 text-center whitespace-nowrap">STATUS</th>
-              <th className="px-5 py-3 text-right whitespace-nowrap">ACTION</th>
+            <tr>
+              <th className="px-5 py-3">Nama Admin</th>
+              <th className="px-5 py-3">Workspace</th>
+              <th className="px-5 py-3">Email</th>
+              <th className="px-5 py-3">Role</th>
+              <th className="px-5 py-3 text-center">Status</th>
+              <th className="px-5 py-3 text-right">Aksi</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 text-xs">
+          <tbody className="text-xs">
             {isLoading ? (
               <TableSkeleton rows={itemsPerPage} cols={6} hasThumbnail={false} />
             ) : paginatedAdmins.length === 0 ? (
@@ -248,63 +253,60 @@ export default function AdminTable({
                 const isSoftDeleted = adm.status === "Nonaktif";
                 const isSuperAdmin = adm.role === "Super Admin";
                 return (
-                  <tr
-                    key={adm.id}
-                    className="hover:bg-slate-50/60 transition-colors group"
-                  >
-                    {/* 1. NAMA ADMIN */}
-                    <td className={`relative px-5 py-3.5 ${isSoftDeleted ? "opacity-40 grayscale" : ""}`}>
-                      <div className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-[#193f53] rounded-r opacity-0 group-hover:opacity-100 transition-opacity" />
-                      <span className="font-bold text-slate-900 text-xs sm:text-[13px]">
+                  <tr key={adm.id} className="group">
+                    {/* 1. Nama Admin */}
+                    <td className={`relative px-5 py-3.5 ${isSoftDeleted ? "opacity-45 grayscale" : ""}`}>
+                      <div className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-[var(--color-accent)] rounded-r opacity-0 group-hover:opacity-100 transition-opacity" />
+                      <span className="font-semibold text-[var(--color-ink)] text-xs sm:text-[13px]">
                         {adm.fullName}
                       </span>
                     </td>
 
-                    {/* 2. WORKSPACE */}
-                    <td className={`px-5 py-3.5 ${isSoftDeleted ? "opacity-40 grayscale" : ""}`}>
-                      <div className="font-bold text-slate-900 text-xs leading-tight">
+                    {/* 2. Workspace */}
+                    <td className={`px-5 py-3.5 ${isSoftDeleted ? "opacity-45 grayscale" : ""}`}>
+                      <div className="font-semibold text-[var(--color-ink)] text-xs leading-tight">
                         {adm.workspaceName}
                       </div>
                     </td>
 
-                    {/* 3. EMAIL */}
-                    <td className={`px-5 py-3.5 text-slate-500 font-normal text-xs ${isSoftDeleted ? "opacity-40 grayscale" : ""}`}>
+                    {/* 3. Email */}
+                    <td className={`px-5 py-3.5 text-[var(--color-muted)] font-normal text-xs ${isSoftDeleted ? "opacity-45 grayscale" : ""}`}>
                       {adm.email}
                     </td>
 
-                    {/* 4. ROLE */}
-                    <td className={`px-5 py-3.5 ${isSoftDeleted ? "opacity-40 grayscale" : ""}`}>
+                    {/* 4. Role */}
+                    <td className={`px-5 py-3.5 ${isSoftDeleted ? "opacity-45 grayscale" : ""}`}>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="inline-block px-2.5 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-semibold rounded-md">
+                        <span className="hm-app-badge hm-app-badge--neutral">
                           {adm.role}
                         </span>
                         {adm.isSystemTeknis && (
-                          <span className="inline-block px-2 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-semibold rounded-md">
+                          <span className="hm-app-badge hm-app-badge--neutral">
                             Sistem Teknis
                           </span>
                         )}
                         {adm.isManualSuperAdmin && (
-                          <span className="inline-block px-2 py-0.5 bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-semibold rounded-md">
+                          <span className="hm-app-badge hm-app-badge--warning">
                             Manual Teknis
                           </span>
                         )}
                       </div>
                     </td>
 
-                    {/* 5. STATUS */}
+                    {/* 5. Status */}
                     <td className="px-5 py-3.5 text-center">
                       {adm.status === "Aktif" ? (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200">
+                        <span className="hm-app-badge hm-app-badge--success">
                           Aktif
                         </span>
                       ) : (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-600 border border-rose-200">
+                        <span className="hm-app-badge hm-app-badge--error">
                           Nonaktif
                         </span>
                       )}
                     </td>
 
-                    {/* 6. ACTION */}
+                    {/* 6. Aksi */}
                     <td className="px-5 py-3.5 text-right whitespace-nowrap">
                       <ActionButtons
                         onEdit={isSoftDeleted ? undefined : () => onEdit?.(adm)}

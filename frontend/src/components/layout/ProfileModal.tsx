@@ -13,7 +13,6 @@ import {
   ShieldCheck,
   Calendar,
   Clock,
-  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AuthService } from "@/lib/auth";
@@ -352,53 +351,53 @@ export default function ProfileModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="profile-modal-title"
+    >
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
+        className="absolute inset-0 bg-[var(--color-scrim)] backdrop-blur-xs transition-opacity"
         onClick={onClose}
       />
 
       {/* Modal Box */}
-      <div className="bg-white rounded-3xl w-full max-w-lg relative flex flex-col shadow-2xl border border-slate-100 overflow-hidden z-10 animate-in fade-in zoom-in-95 duration-150">
+      <div className="hm-app-card w-full max-w-lg relative flex flex-col overflow-hidden z-10 shadow-[var(--cast-stock-lift)]">
         {/* Header */}
-        <div className="p-6 pb-4 relative border-b border-slate-100">
+        <div className="p-6 pb-4 relative border-b border-[var(--color-rule)] bg-[var(--color-paper)]">
           <button
             onClick={onClose}
             type="button"
-            className="absolute top-5 right-5 text-slate-400 hover:text-slate-600 transition-colors p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer"
+            className="hm-app-icon-btn absolute top-5 right-5"
             aria-label="Tutup"
           >
             <X className="w-4 h-4" />
           </button>
 
-          <div className="flex gap-3.5 items-center">
-            <div className="w-10 h-10 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0 border border-sky-100">
-              <User className="w-5 h-5 stroke-[2.2]" />
+          <div className="pr-8">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 id="profile-modal-title" className="hm-app-title text-base">
+                Profil Pengguna
+              </h2>
+              <span className="hm-app-badge hm-app-badge--success">
+                <ShieldCheck className="w-3 h-3" />
+                AES-256 Encrypted
+              </span>
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-slate-900 leading-snug">
-                  Profil Pengguna
-                </h2>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <ShieldCheck className="w-3 h-3 text-emerald-600" />
-                  AES-256 Encrypted
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Informasi akun dan penugasan akses sistem
-              </p>
-            </div>
+            <p className="hm-app-subtitle mt-0.5">
+              Informasi akun dan penugasan akses sistem
+            </p>
           </div>
         </div>
 
         {/* Content Body */}
-        <div className="p-6 space-y-4">
+        <div className="p-6 space-y-4 bg-[var(--color-cotton)]">
           {/* Baris Atas */}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-stretch">
             {/* 1: Foto Profil */}
-            <div className="sm:col-span-5 relative rounded-2xl bg-slate-50 border border-slate-200/90 overflow-hidden flex flex-col items-center justify-center min-h-[175px] sm:min-h-[195px] shadow-2xs group">
+            <div className="sm:col-span-5 relative rounded-[var(--radius-card)] bg-[var(--color-paper-2)] border border-[var(--color-rule)] overflow-hidden flex flex-col items-center justify-center min-h-[175px] sm:min-h-[195px]">
               {avatar ? (
                 <>
                   <DecryptedImage
@@ -406,21 +405,23 @@ export default function ProfileModal({
                     alt={currentName || "Foto Profil"}
                     className="w-full h-full object-cover"
                   />
-                  <div className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded-md bg-slate-900/80 backdrop-blur-xs text-white text-[9px] font-medium flex items-center gap-1 shadow-xs pointer-events-none">
-                    <Lock className="w-2.5 h-2.5 text-emerald-400" />
-                    <span>Terenkripsi</span>
-                  </div>
+                  {isEncryptedAvatar && (
+                    <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded-[var(--radius-input)] bg-[var(--color-board)] text-[var(--color-board-type)] text-[11px] font-medium flex items-center gap-1 pointer-events-none">
+                      <Lock className="w-3 h-3 text-[var(--color-paper-3)]" />
+                      <span>Terenkripsi</span>
+                    </div>
+                  )}
                 </>
               ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center bg-[#193f53] text-white p-4">
-                  <div className="w-16 h-16 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center font-bold text-2xl shadow-inner mb-1.5">
+                <div className="w-full h-full flex flex-col items-center justify-center bg-[var(--color-board)] text-[var(--color-board-type)] p-4">
+                  <div className="hm-app-num w-16 h-16 rounded-[var(--radius-card)] bg-[var(--color-midnight-line)] border border-white/15 flex items-center justify-center font-semibold text-2xl mb-2">
                     {getInitials(currentName) ? (
                       <span>{getInitials(currentName)}</span>
                     ) : (
-                      <User className="w-8 h-8 stroke-[1.8] text-white/80" />
+                      <User className="w-8 h-8 stroke-[1.8] text-[var(--color-paper-3)]" />
                     )}
                   </div>
-                  <span className="text-[11px] font-medium text-slate-300">
+                  <span className="text-xs font-medium text-[var(--color-paper-3)]">
                     Belum ada foto
                   </span>
                 </div>
@@ -431,7 +432,7 @@ export default function ProfileModal({
                 <button
                   type="button"
                   onClick={handleRemovePhoto}
-                  className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/50 hover:bg-rose-600 text-white transition-colors cursor-pointer"
+                  className="hm-nav-focus absolute top-2 right-2 p-1.5 rounded-[var(--radius-input)] bg-[var(--color-board)] hover:bg-[var(--color-error)] text-[var(--color-board-type)] transition-colors cursor-pointer"
                   title="Hapus Foto Profil"
                   aria-label="Hapus Foto Profil"
                 >
@@ -442,10 +443,10 @@ export default function ProfileModal({
 
             {/* Kolom Kanan: Nama, Email, Hak Akses */}
             <div className="sm:col-span-7 flex flex-col justify-between gap-2.5">
-              {/* Nama Admin */}
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/90 flex flex-col justify-center min-h-[58px]">
+              {/* Nama Admin / Super Admin */}
+              <div className="hm-app-well p-3 border border-[var(--color-rule)] flex flex-col justify-center min-h-[60px]">
                 <div className="flex items-center justify-between mb-0.5">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                  <span className="text-xs font-medium text-[var(--color-muted)]">
                     Nama
                   </span>
                   {!isEditingName && (
@@ -455,73 +456,81 @@ export default function ProfileModal({
                         setNameInput(currentName);
                         setIsEditingName(true);
                       }}
-                      className="text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer transition-colors"
+                      className="text-[var(--color-muted)] hover:text-[var(--color-ink)] p-1 rounded-[var(--radius-input)] hover:bg-[var(--color-paper)] cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-[var(--color-focus)] focus-visible:outline-offset-2"
                       title="Edit Nama"
                       aria-label="Edit Nama"
                     >
-                      <Pencil className="w-3 h-3" />
+                      <Pencil className="w-3.5 h-3.5" />
                     </button>
                   )}
                 </div>
 
                 {!isEditingName ? (
-                  <p className="text-xs sm:text-sm font-bold text-slate-900 truncate">
+                  <p className="text-xs sm:text-sm font-semibold text-[var(--color-ink)] truncate">
                     {currentName || "-"}
                   </p>
                 ) : (
-                  <div className="flex items-center gap-1.5 mt-0.5">
+                  <div className="flex items-center gap-1.5 mt-1">
                     <input
                       type="text"
+                      aria-label="Edit nama pengguna"
                       value={nameInput}
                       onChange={(e) => setNameInput(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === "Enter") handleSaveName();
                         if (e.key === "Escape") setIsEditingName(false);
                       }}
-                      className="text-xs font-bold text-slate-900 px-2 py-0.5 bg-white rounded-md border border-slate-300 focus:outline-none focus:border-[#193f53] w-full"
+                      className="hm-app-input px-2.5 py-1 text-xs font-semibold w-full min-h-[32px]"
                       autoFocus
                     />
                     <button
                       type="button"
                       onClick={handleSaveName}
-                      className="p-1 bg-[#193f53] text-white rounded cursor-pointer"
+                      className="hm-app-btn hm-app-btn--primary hm-app-btn--sm px-2.5"
                       title="Simpan"
+                      aria-label="Simpan nama"
                     >
-                      <Check className="w-3 h-3" />
+                      <Check className="w-3.5 h-3.5" />
                     </button>
                     <button
                       type="button"
                       onClick={() => setIsEditingName(false)}
-                      className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+                      className="hm-app-btn hm-app-btn--secondary hm-app-btn--sm px-2.5"
                       title="Batal"
+                      aria-label="Batal edit nama"
                     >
-                      <X className="w-3 h-3" />
+                      <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 )}
               </div>
 
               {/* Email */}
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/90 flex flex-col justify-center min-h-[58px]">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">
+              <div className="hm-app-well p-3 border border-[var(--color-rule)] flex flex-col justify-center min-h-[60px]">
+                <span className="text-xs font-medium text-[var(--color-muted)] mb-0.5">
                   Email
                 </span>
-                <p className="text-xs sm:text-sm font-medium text-slate-800 truncate">
+                <p className="text-xs sm:text-sm font-medium text-[var(--color-ink)] truncate">
                   {email || "-"}
                 </p>
               </div>
 
               {/* Hak Akses */}
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/90 flex items-center justify-between min-h-[58px]">
-                <div>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-0.5">
+              <div className="hm-app-well p-3 border border-[var(--color-rule)] flex items-center justify-between gap-2 min-h-[60px]">
+                <div className="min-w-0">
+                  <span className="text-xs font-medium text-[var(--color-muted)] block mb-0.5">
                     Hak Akses
                   </span>
-                  <span className="text-xs sm:text-sm font-bold text-[#193f53]">
+                  <span className="text-xs sm:text-sm font-semibold text-[var(--color-accent)] block truncate">
                     {role || "Super Admin"}
                   </span>
+                  {role !== "Super Admin" && workspaceName && (
+                    <span className="text-[11px] text-[var(--color-muted)] block truncate mt-0.5">
+                      {workspaceName}
+                    </span>
+                  )}
                 </div>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200 text-[10px] font-bold">
+                <span className="hm-app-badge hm-app-badge--success shrink-0">
                   <CheckCircle2 className="w-3 h-3" />
                   Aktif
                 </span>
@@ -531,61 +540,56 @@ export default function ProfileModal({
 
           {/* Masa Periode Paket Langganan (Eksklusif Khusus Super Admin - Hanya Ditampilkan Jika Sudah Lunas) */}
           {role === "Super Admin" && isPaidUser && purchasedPlan && (
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-br from-slate-50 via-sky-50/50 to-blue-50/30 border border-sky-200/90 shadow-2xs space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-sky-600 text-white flex items-center justify-center font-black text-xs shadow-xs">
-                    ⚡
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                      Paket Langganan Super Admin
-                    </span>
-                    <span className="text-xs sm:text-sm font-extrabold text-[#193f53]">
-                      {purchasedPlan}
-                    </span>
-                  </div>
+            <div className="rounded-[var(--radius-card)] bg-[var(--color-board)] text-[var(--color-board-type)] border border-[var(--color-midnight-line)] p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="text-xs font-medium text-[var(--color-paper-3)] block">
+                    Paket Langganan Super Admin
+                  </span>
+                  <span className="text-xs sm:text-sm font-semibold text-[var(--color-board-type)] truncate block">
+                    {purchasedPlan}
+                  </span>
                 </div>
 
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-extrabold tracking-wide">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                <span className="hm-app-badge hm-app-badge--board shrink-0">
+                  <CheckCircle2 className="w-3 h-3 text-[var(--color-paper-3)]" />
                   Aktif &amp; Terverifikasi
                 </span>
               </div>
 
               {/* Masa Periode Paket: Dari Kapan sampai Kapan */}
-              <div className="p-2.5 sm:p-3 rounded-xl bg-white border border-slate-200/80 grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-[var(--radius-input)] bg-[var(--color-midnight-line)] border border-white/10 grid grid-cols-2 gap-3 text-xs">
                 <div>
-                  <div className="flex items-center gap-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                    <Calendar className="w-3 h-3 text-sky-600" />
+                  <div className="flex items-center gap-1 text-xs font-medium text-[var(--color-paper-3)] mb-1">
+                    <Calendar className="w-3 h-3" />
                     <span>Masa Mulai</span>
                   </div>
-                  <p className="font-bold text-slate-800 text-xs sm:text-[13px]">
+                  <p className="hm-app-num font-semibold text-[var(--color-board-type)] text-xs sm:text-[13px]">
                     {formatDateIndo(subscriptionStartDate)}
                   </p>
                 </div>
 
                 <div>
-                  <div className="flex items-center gap-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                    <Calendar className="w-3 h-3 text-amber-600" />
+                  <div className="flex items-center gap-1 text-xs font-medium text-[var(--color-paper-3)] mb-1">
+                    <Calendar className="w-3 h-3" />
                     <span>Masa Berakhir</span>
                   </div>
-                  <p className="font-bold text-slate-800 text-xs sm:text-[13px]">
+                  <p className="hm-app-num font-semibold text-[var(--color-board-type)] text-xs sm:text-[13px]">
                     {formatDateIndo(subscriptionEndDate)}
                   </p>
                 </div>
               </div>
 
               {/* Sisa Masa Aktif */}
-              <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5 px-1">
-                <span className="flex items-center gap-1.5 text-slate-600 font-medium">
-                  <Clock className="w-3.5 h-3.5 text-sky-600" />
+              <div className="flex items-center justify-between text-xs text-[var(--color-paper-3)] pt-0.5 px-0.5">
+                <span className="flex items-center gap-1.5 font-medium">
+                  <Clock className="w-3.5 h-3.5" />
                   <span>Sisa Waktu Aktif:</span>
-                  <strong className="text-emerald-700 font-extrabold bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                  <strong className="hm-app-badge hm-app-badge--board hm-app-num">
                     {daysRemaining} Hari
                   </strong>
                 </span>
-                <span className="text-[10px] font-semibold text-slate-400">
+                <span className="text-xs font-medium opacity-85">
                   SparkPay Gateway
                 </span>
               </div>
@@ -593,13 +597,13 @@ export default function ProfileModal({
           )}
 
           {/* Baris Bawah */}
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-center pt-2">
-            {/* Edit untuk Ganti Foto Profil */}
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-center pt-2 border-t border-[var(--color-rule)]">
+            {/* Tombol Ganti Foto Profil */}
             <div className="sm:col-span-5">
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#193f53] hover:bg-[#123040] text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
+                className="hm-app-btn hm-app-btn--secondary w-full"
               >
                 <Camera className="w-3.5 h-3.5" />
                 <span>Ganti Foto</span>
@@ -621,7 +625,7 @@ export default function ProfileModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#193f53] hover:bg-[#123040] text-white text-xs font-semibold shadow-xs transition-all cursor-pointer text-center"
+                className="hm-app-btn hm-app-btn--primary w-full sm:w-auto px-6"
               >
                 Tutup
               </button>

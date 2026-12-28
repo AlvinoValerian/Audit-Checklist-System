@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Users, UserCheck, AlertCircle, Building2 } from "lucide-react";
+import { Users, UserCheck, AlertCircle } from "lucide-react";
 import { AdminStatsData } from "@/types/admin";
 
 interface AdminStatsProps {
@@ -9,89 +9,73 @@ interface AdminStatsProps {
 }
 
 export default function AdminStats({ stats }: AdminStatsProps) {
+  const activePct =
+    stats.totalAdmins > 0
+      ? Math.round((stats.activeAdmins / stats.totalAdmins) * 100)
+      : 0;
+
+  const cards = [
+    {
+      id: "total-admins",
+      title: "Total Admin",
+      value: stats.totalAdmins,
+      badge: "User",
+      subtitle: "Akun terdaftar",
+      icon: Users,
+    },
+    {
+      id: "active-admins",
+      title: "Admin Aktif",
+      value: stats.activeAdmins,
+      badge: `${activePct}%`,
+      subtitle: "Berjalan normal",
+      icon: UserCheck,
+    },
+    {
+      id: "inactive-admins",
+      title: "Admin Nonaktif",
+      value: stats.inactiveAdmins,
+      badge: stats.inactiveAdmins > 0 ? "Ditangguhkan" : "Aman",
+      subtitle:
+        stats.inactiveAdmins > 0
+          ? "Akses sementara ditutup"
+          : "Semua akun aktif",
+      icon: AlertCircle,
+    },
+  ];
+
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-5 sm:mb-6">
-      {/* Card 1: Total Admin */}
-      <div className="bg-[#fefdfa] rounded-xl border border-slate-200 p-4 sm:p-5 shadow-2xs flex flex-col justify-between">
-        <div className="flex justify-between items-start">
-          <h3 className="text-[11px] font-bold text-slate-500 tracking-wider uppercase">
-            TOTAL ADMIN
-          </h3>
-          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
-            <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          </div>
-        </div>
-        <div className="mt-3 sm:mt-4 flex items-baseline justify-between">
-          <span className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-            {stats.totalAdmins}
-          </span>
-          <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
-            User
-          </span>
-        </div>
-      </div>
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      {cards.map((card) => {
+        const Icon = card.icon;
+        return (
+          <div
+            key={card.id}
+            className="hm-app-card--board relative overflow-hidden p-4 flex flex-col justify-between min-h-[118px]"
+          >
+            <div className="flex items-center justify-between gap-2 relative z-10">
+              <span className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight">
+                {card.title}
+              </span>
+              <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+                <Icon className="w-3.5 h-3.5 stroke-[2.2]" />
+              </div>
+            </div>
 
-      {/* Card 2: Admin Aktif */}
-      <div className="bg-[#fefdfa] rounded-xl border border-slate-200 p-4 sm:p-5 shadow-2xs flex flex-col justify-between">
-        <div className="flex justify-between items-start">
-          <h3 className="text-[11px] font-bold text-slate-500 tracking-wider uppercase">
-            ADMIN AKTIF
-          </h3>
-          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-            <UserCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
+            <div className="mt-2 relative z-10">
+              <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold tracking-tight leading-none text-[var(--color-board-type)]">
+                {card.value}
+              </div>
+              <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
+                <span className="hm-app-badge hm-app-badge--board hm-app-num shrink-0">
+                  {card.badge}
+                </span>
+                <span className="truncate opacity-90">{card.subtitle}</span>
+              </div>
+            </div>
           </div>
-        </div>
-        <div className="mt-3 sm:mt-4 flex items-baseline justify-between">
-          <span className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-            {stats.activeAdmins}
-          </span>
-          <span className="text-[10px] sm:text-[11px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
-            Aktif
-          </span>
-        </div>
-      </div>
-
-      {/* Card 3: Admin Nonaktif */}
-      <div className="bg-[#fefdfa] rounded-xl border border-slate-200 p-4 sm:p-5 shadow-2xs flex flex-col justify-between">
-        <div className="flex justify-between items-start">
-          <h3 className="text-[11px] font-bold text-slate-500 tracking-wider uppercase">
-            ADMIN NONAKTIF
-          </h3>
-          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-rose-50 text-rose-500 flex items-center justify-center shrink-0">
-            <AlertCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          </div>
-        </div>
-        <div className="mt-3 sm:mt-4 flex items-baseline justify-between">
-          <span className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-            {stats.inactiveAdmins}
-          </span>
-          <span className="text-[10px] sm:text-[11px] font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">
-            Nonaktif
-          </span>
-        </div>
-      </div>
-
-      {/* Card 4: Total Workspace / Auditor (Dicomment) */}
-      {/* 
-      <div className="bg-[#fefdfa] rounded-xl border border-slate-200 p-4 sm:p-5 shadow-2xs flex flex-col justify-between">
-        <div className="flex justify-between items-start">
-          <h3 className="text-[11px] font-bold text-slate-500 tracking-wider uppercase">
-            TOTAL AUDITOR
-          </h3>
-          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-            <Building2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          </div>
-        </div>
-        <div className="mt-3 sm:mt-4 flex items-baseline justify-between">
-          <span className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-            {stats.totalAuditors}
-          </span>
-          <span className="text-[10px] sm:text-[11px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">
-            Auditor
-          </span>
-        </div>
-      </div>
-      */}
+        );
+      })}
     </div>
   );
 }

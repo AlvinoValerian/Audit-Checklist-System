@@ -80,10 +80,10 @@ export default function HolidayCalendarWidget({
   return (
     <div
       suppressHydrationWarning
-      className={`shrink-0 bg-[#fefdfa] rounded-xl border border-slate-200 shadow-xs flex flex-col relative overflow-hidden transition-all duration-500 ease-in-out ${
+      className={`hm-app-card shrink-0 flex flex-col relative overflow-hidden transition-[max-width,max-height] duration-300 ease-out ${
         isExpanded
           ? "max-w-[400px] max-h-[500px] opacity-100"
-          : "max-w-[48px] max-h-[48px] opacity-100 cursor-pointer hover:bg-slate-50 hover:border-blue-200"
+          : "max-w-[48px] max-h-[48px] opacity-100 cursor-pointer hover:bg-[var(--color-paper-2)]"
       }`}
       onClick={() => !isExpanded && onExpandedChange(true)}
       title={!isExpanded ? "Tampilkan Kalender" : undefined}

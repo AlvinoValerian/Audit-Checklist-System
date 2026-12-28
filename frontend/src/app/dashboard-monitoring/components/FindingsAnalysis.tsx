@@ -2,148 +2,175 @@
 
 import React, { useState } from "react";
 import { FindingsAnalysisData } from "@/services/dashboard.service";
+import { BENTO_AVATAR_TONES, getBentoInitials } from "@/components/bento/FernlyBentoDashboard";
 
 interface FindingsAnalysisProps {
   data?: FindingsAnalysisData;
 }
 
+function getPriorityColor(name: string, fallback: string): string {
+  const lower = name.toLowerCase();
+  if (lower.includes("high") || lower.includes("kritikal")) return "var(--color-error-soft)";
+  if (lower.includes("low") || lower.includes("rendah")) return "var(--color-warning)";
+  return fallback || "var(--color-accent)";
+}
+
 export default function FindingsAnalysis({ data }: FindingsAnalysisProps) {
   const [hoveredPriority, setHoveredPriority] = useState<number | null>(null);
-  const [hoveredBar, setHoveredBar] = useState<string | null>(null);
 
-  // 1. Data Berdasarkan Prioritas (Tanpa Data Statik Palsu)
   const emptyPriorities = [
-    { name: "High", count: 0, color: "#cc0000", percentage: 0 },
-    { name: "Low", count: 0, color: "#eab308", percentage: 0 },
+    { name: "High", count: 0, color: "var(--color-error-soft)", percentage: 0 },
+    { name: "Low", count: 0, color: "var(--color-warning)", percentage: 0 },
   ];
 
-  const priorities = data?.priorities && data.priorities.length > 0 ? data.priorities : emptyPriorities;
+  const priorities =
+    data?.priorities && data.priorities.length > 0 ? data.priorities : emptyPriorities;
   const totalPriority = data ? data.totalFindings : 0;
-  const radius = 34;
-  const circumference = 2 * Math.PI * radius; // ~213.63
 
-  let currentAngle = 0;
-  const renderedPrioritySlices = priorities.map((p, idx) => {
+  // Full 360° Donut Geometry
+  const radius = 38;
+  const circumference = 2 * Math.PI * radius;
+
+  const renderedPrioritySlices = priorities.reduce<
+    Array<{
+      name: string;
+      count: number;
+      color: string;
+      toneColor: string;
+      percentage: number;
+      strokeDash: number;
+      startAngle: number;
+      index: number;
+    }>
+  >((acc, p, idx) => {
     const strokeDash = totalPriority > 0 ? (p.count / totalPriority) * circumference : 0;
-    const sliceAngle = totalPriority > 0 ? (p.count / totalPriority) * 360 : 0;
-    const startAngle = currentAngle;
-    currentAngle += sliceAngle;
-    return {
-      ...p,
-      strokeDash,
-      startAngle,
-      index: idx,
-    };
-  });
+    const prevAngle =
+      idx === 0
+        ? 0
+        : acc[idx - 1].startAngle +
+          (totalPriority > 0 ? (acc[idx - 1].count / totalPriority) * 360 : 0);
 
-  // 2. Data Top 5 Toko Temuan Terbanyak
-  const topStores = data?.topStores && data.topStores.length > 0 ? data.topStores : [];
-  const maxVal = Math.max(5, ...topStores.map((t) => t.count));
-  const yTicks = [maxVal, Math.round(maxVal * 0.75), Math.round(maxVal * 0.5), Math.round(maxVal * 0.25), 0];
+    acc.push({
+      ...p,
+      toneColor: getPriorityColor(p.name, p.color),
+      strokeDash,
+      startAngle: prevAngle,
+      index: idx,
+    });
+    return acc;
+  }, []);
+
+  const topStores = (data?.topStores || []).filter(
+    (t) => Number(t.count || 0) > 0
+  );
+  const hasTopStores = topStores.length > 0;
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 shadow-2xs p-3.5 sm:p-4 flex flex-col justify-between h-full">
-      {/* Card Header */}
-      <div className="flex items-center justify-between mb-2">
-        <h3 className="font-bold text-slate-900 text-xs sm:text-sm">
-          Analisis Temuan
-        </h3>
+    <div className="hm-app-card p-4 flex flex-col h-full">
+      {/* Header */}
+      <div className="flex items-start justify-between gap-2 mb-3">
+        <div>
+          <h3 className="text-xs sm:text-[13px] font-semibold text-[var(--color-ink)] tracking-tight font-[var(--font-display)]">
+            Analisis Temuan
+          </h3>
+          <p className="text-xs text-[var(--color-muted)] mt-0.5">
+            Sebaran prioritas ketidaksesuaian &amp; toko dengan temuan terbanyak
+          </p>
+        </div>
+        <span className="hm-app-badge hm-app-badge--neutral hm-app-num shrink-0">
+          {totalPriority} Temuan
+        </span>
       </div>
 
-      {/* Two Sub-columns inside */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-auto">
+      {/* Sub-kolom: rata atas */}
+      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-stretch">
         {/* ========================================================
-            SUB-COL 1: Berdasarkan Prioritas
+            SUB-COL 1: Berdasarkan Prioritas (360° Donut Chart)
            ======================================================== */}
-        <div className="flex flex-col items-center justify-between">
-          <span className="text-[11px] font-semibold text-slate-600 mb-1 self-start">
+        <div
+          className={`${
+            hasTopStores ? "sm:col-span-5" : "sm:col-span-12"
+          } hm-app-well p-3 flex flex-col items-center justify-start gap-3`}
+        >
+          <span className="text-[11px] font-semibold text-[var(--color-ink-2)] self-start">
             Berdasarkan Prioritas
           </span>
 
-          {/* Donut Visual */}
-          <div className="relative flex items-center justify-center my-auto py-1">
+          <div className="relative flex items-center justify-center py-1">
             <svg
-              viewBox="0 0 96 96"
-              className="w-24 h-24 sm:w-26 sm:h-26 transform -rotate-90"
+              viewBox="0 0 104 104"
+              className="w-28 h-28 sm:w-30 sm:h-30 -rotate-90"
+              aria-label="Distribusi prioritas temuan"
             >
               <circle
-                cx="48"
-                cy="48"
+                cx="52"
+                cy="52"
                 r={radius}
                 fill="transparent"
-                stroke="#f1f5f9"
+                stroke="var(--color-rule)"
                 strokeWidth="14"
               />
 
-              {totalPriority > 0 ? (
+              {totalPriority > 0 &&
                 renderedPrioritySlices.map((slice) => {
+                  if (slice.strokeDash <= 0) return null;
                   const isHovered = hoveredPriority === slice.index;
                   return (
                     <circle
                       key={slice.name}
-                      cx="48"
-                      cy="48"
+                      cx="52"
+                      cy="52"
                       r={radius}
                       fill="transparent"
-                      stroke={slice.color}
-                      strokeWidth={isHovered ? 17 : 14}
+                      stroke={slice.toneColor}
+                      strokeWidth={isHovered ? 16 : 14}
                       strokeDasharray={`${slice.strokeDash} ${circumference - slice.strokeDash}`}
                       strokeDashoffset={0}
-                      transform={`rotate(${slice.startAngle} 48 48)`}
-                      className="transition-all duration-200 cursor-pointer"
+                      transform={`rotate(${slice.startAngle} 52 52)`}
+                      className="transition-opacity duration-200 cursor-pointer"
                       onMouseEnter={() => setHoveredPriority(slice.index)}
                       onMouseLeave={() => setHoveredPriority(null)}
                     />
                   );
-                })
-              ) : (
-                <circle
-                  cx="48"
-                  cy="48"
-                  r={radius}
-                  fill="transparent"
-                  stroke="#f1f5f9"
-                  strokeWidth="14"
-                />
-              )}
+                })}
             </svg>
 
-            {/* Inner Center Content */}
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              {hoveredPriority !== null && priorities[hoveredPriority] ? (
-                <div className="text-center animate-in fade-in duration-100">
-                  <span className="text-[9px] font-semibold text-slate-500 block leading-none">
-                    {priorities[hoveredPriority].name}
+            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
+              {hoveredPriority !== null && renderedPrioritySlices[hoveredPriority] ? (
+                <div>
+                  <span className="hm-app-num text-lg font-semibold text-[var(--color-ink)] block leading-none">
+                    {renderedPrioritySlices[hoveredPriority].count}
                   </span>
-                  <span className="text-sm font-bold text-slate-900 block leading-tight mt-0.5">
-                    {priorities[hoveredPriority].count}
+                  <span className="text-[11px] font-medium text-[var(--color-muted)] block mt-0.5">
+                    {renderedPrioritySlices[hoveredPriority].name}
                   </span>
                 </div>
               ) : (
-                <div className="text-center">
-                  <span className="text-sm sm:text-base font-bold text-slate-900 block leading-tight">
+                <div>
+                  <span className="hm-app-num text-xl font-semibold text-[var(--color-ink)] block leading-none">
                     {totalPriority}
                   </span>
-                  <span className="text-[8.5px] text-slate-400">Temuan</span>
+                  <span className="text-[11px] font-medium text-[var(--color-muted)] block mt-0.5">
+                    Temuan
+                  </span>
                 </div>
               )}
             </div>
           </div>
 
-          {/* Legend */}
-          <div className="flex items-center justify-center gap-2.5 pt-2 text-[10px]">
-            {priorities.map((item, idx) => (
+          <div className="flex flex-wrap items-center justify-center gap-1.5 pt-2 text-[11px]">
+            {renderedPrioritySlices.map((item) => (
               <div
                 key={item.name}
-                className="flex items-center gap-1.5 cursor-pointer"
-                onMouseEnter={() => setHoveredPriority(idx)}
+                className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--color-paper)] border border-[var(--color-rule)] cursor-pointer hover:border-[var(--color-rule-2)] transition-colors"
+                onMouseEnter={() => setHoveredPriority(item.index)}
                 onMouseLeave={() => setHoveredPriority(null)}
               >
                 <span
-                  className="w-1.5 h-1.5 rounded-xs shrink-0"
-                  style={{ backgroundColor: item.color }}
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{ backgroundColor: item.toneColor }}
                 />
-                <span className="text-slate-600 font-medium">
+                <span className="hm-app-num text-[var(--color-ink-2)] font-medium">
                   {item.name} ({item.count})
                 </span>
               </div>
@@ -152,124 +179,61 @@ export default function FindingsAnalysis({ data }: FindingsAnalysisProps) {
         </div>
 
         {/* ========================================================
-            SUB-COL 2: Top 5 Toko Temuan Terbanyak
+            SUB-COL 2 (7 cols): Top 5 Toko Temuan Terbanyak
            ======================================================== */}
-        <div className="flex flex-col justify-between">
-          <span className="text-[11px] font-semibold text-slate-600 mb-1">
-            Top 5 Toko Temuan Terbanyak
-          </span>
+        {hasTopStores && (
+          <div className="sm:col-span-7 hm-app-well p-3 flex flex-col justify-start gap-2.5">
+            <span className="text-[11px] font-semibold text-[var(--color-ink-2)]">
+              Top 5 Toko Temuan Terbanyak
+            </span>
 
-          {/* SVG Vertical Bar Chart */}
-          <div className="relative w-full overflow-hidden pt-0.5">
-            {topStores.length === 0 ? (
-              <div className="h-32 flex flex-col items-center justify-center text-slate-400 text-xs">
-                <span>Belum ada temuan masalah pada gerai</span>
-              </div>
-            ) : (
-              <svg
-                viewBox="0 0 230 145"
-                className="w-full h-auto overflow-visible select-none"
-              >
-                {/* Y-axis guidelines and numbers */}
-                {yTicks.map((tick, i) => {
-                  const y = 14 + ((maxVal - tick) / (maxVal || 1)) * 70;
-                  return (
-                    <g key={`${tick}-${i}`}>
-                      <text
-                        x="15"
-                        y={y + 3}
-                        textAnchor="end"
-                        fontSize="8.5"
-                        className="fill-slate-400 font-medium"
+            <div className="space-y-1.5">
+              {topStores.slice(0, 5).map((item, idx) => {
+                const avatarTone = BENTO_AVATAR_TONES[idx % BENTO_AVATAR_TONES.length];
+                const displayName = item.fullName || item.name;
+                const count = Number(item.count || 0);
+
+                const countBadgeTone =
+                  count >= 3 ? "hm-app-badge--error" : "hm-app-badge--warning";
+
+                return (
+                  <div
+                    key={`${displayName}-${idx}`}
+                    className="flex items-center justify-between gap-2 px-2 py-1 rounded-[var(--radius-input)] bg-[var(--color-paper)] hover:bg-[var(--color-cotton)] transition-colors"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div
+                        className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0 ${avatarTone}`}
                       >
-                        {tick}
-                      </text>
-                      <line
-                        x1="20"
-                        y1={y}
-                        x2="220"
-                        y2={y}
-                        stroke="#f1f5f9"
-                        strokeWidth="1"
-                        strokeDasharray="2 2"
-                      />
-                    </g>
-                  );
-                })}
+                        {getBentoInitials(displayName, "TK")}
+                      </div>
+                      <div className="min-w-0">
+                        <p
+                          title={displayName}
+                          className="text-xs font-semibold text-[var(--color-ink)] truncate leading-tight"
+                        >
+                          {displayName}
+                        </p>
+                        <p className="text-[11px] text-[var(--color-muted)] truncate leading-tight">
+                          Status{" "}
+                          <span className="font-medium text-[var(--color-ink-2)]">
+                            Perlu Evaluasi
+                          </span>
+                        </p>
+                      </div>
+                    </div>
 
-                {/* Bars and Labels */}
-                {topStores.map((item, idx) => {
-                  const isHovered = hoveredBar === item.name;
-                  const barWidth = 14;
-                  const startX = 35;
-                  const gap = 38;
-                  const x = startX + idx * gap;
-                  const barHeight = maxVal > 0 ? (item.count / maxVal) * 70 : 0;
-                  const y = 84 - barHeight;
-
-                  return (
-                    <g
-                      key={`${item.name}-${idx}`}
-                      className="cursor-pointer"
-                      onMouseEnter={() => setHoveredBar(item.name)}
-                      onMouseLeave={() => setHoveredBar(null)}
+                    <span
+                      className={`hm-app-badge hm-app-num shrink-0 ${countBadgeTone}`}
                     >
-                      {/* The Bar */}
-                      <rect
-                        x={x}
-                        y={y}
-                        width={barWidth}
-                        height={Math.max(2, barHeight)}
-                        rx="2.5"
-                        className={`transition-all duration-200 ${
-                          isHovered ? "fill-[#193f53]" : "fill-slate-500"
-                        }`}
-                      />
-
-                      {/* Tooltip on hover */}
-                      {isHovered && (
-                        <g className="animate-in fade-in zoom-in-95 duration-100">
-                          <rect
-                            x={x + barWidth / 2 - 28}
-                            y={y - 20}
-                            width="56"
-                            height="16"
-                            rx="3"
-                            fill="#0f172a"
-                          />
-                          <text
-                            x={x + barWidth / 2}
-                            y={y - 8}
-                            textAnchor="middle"
-                            fontSize="8.5"
-                            fill="#ffffff"
-                            fontWeight="bold"
-                          >
-                            {item.count} Temuan
-                          </text>
-                        </g>
-                      )}
-
-                      {/* Nama Toko yang Rapi dan Tidak Terpotong */}
-                      <text
-                        x={x + barWidth / 2}
-                        y={98}
-                        textAnchor="end"
-                        fontSize="8.5"
-                        transform={`rotate(-35 ${x + barWidth / 2} 98)`}
-                        className={`font-semibold transition-colors select-none ${
-                          isHovered ? "fill-[#193f53]" : "fill-slate-600"
-                        }`}
-                      >
-                        {item.name}
-                      </text>
-                    </g>
-                  );
-                })}
-              </svg>
-            )}
+                      {count} Temuan
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

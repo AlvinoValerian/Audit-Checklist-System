@@ -1,17 +1,23 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useRouter } from "next/navigation";
 import DashboardLayout from "@/components/layout/DashboardLayout";
+import FernlyBentoDashboard, {
+  BentoKpiItem,
+  BentoPillBarItem,
+} from "@/components/bento/FernlyBentoDashboard";
 import MonitoringHeader, {
   getCurrentMonthDateRange,
   getDynamicMonthOptions,
 } from "./components/MonitoringHeader";
-import MetricCards, { MetricStats } from "./components/MetricCards";
+import { MetricStats } from "./components/MetricCards";
 import AuditStatusDonutChart from "./components/AuditStatusDonutChart";
 import AuditTrendLineChart from "./components/AuditTrendLineChart";
 import StorePerformanceRanking from "./components/StorePerformanceRanking";
 import FindingsAnalysis from "./components/FindingsAnalysis";
 import { AuthService } from "@/lib/auth";
+import { useRealtimeEvents } from "@/hooks/useRealtime";
 import { WorkspaceService } from "@/services/workspace.service";
 import { Workspace } from "@/types/workspace";
 import {
@@ -21,10 +27,11 @@ import {
   StoreRankingItem,
   FindingsAnalysisData,
 } from "@/services/dashboard.service";
-import { AlertTriangle, Loader2 } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import DashboardSkeleton from "@/components/ui/DashboardSkeleton";
 
 export default function DashboardMonitoringPage() {
+  const router = useRouter();
   const dynamicMonthOptions = getDynamicMonthOptions();
   const initialDateRange = getCurrentMonthDateRange();
 
@@ -129,49 +136,53 @@ export default function DashboardMonitoringPage() {
     await loadDashboardData(newWsId, true);
   };
 
-  // Initial setup and Workspace status check (Hanya jalan sekali saat mount)
+  // Initial setup and Workspace status check (Jalan paralel agar refresh lebih cepat)
   useEffect(() => {
     if (typeof window !== "undefined") {
       const urlWsId = new URLSearchParams(window.location.search).get("workspaceId");
       const activeWs = AuthService.getActiveWorkspace();
       const currentUser = AuthService.getCurrentUser();
       const isSA = currentUser?.role === "Super Admin";
-      setIsSuperAdmin(isSA);
 
       let id = urlWsId || activeWs?.id || currentUser?.workspaceId || "";
       let name = activeWs?.name || currentUser?.workspaceName || "Workspace";
 
-      WorkspaceService.fetchAll()
-        .then((wsList) => {
-          setWorkspaces(wsList);
-          if (wsList.length > 0) {
-            const found = wsList.find(
-              (w) => (id && w.id === id) || w.name === name || w.companyName === name
-            );
-            if (found) {
-              name = found.companyName || found.name;
-              id = found.id;
-              setActiveWorkspaceName(name);
-              setActiveWorkspaceId(id);
-              AuthService.setActiveWorkspace({ id, name });
-              setIsWorkspaceInactive(found.status === "Nonaktif");
-            } else {
-              const firstActive = wsList.find((w) => w.status !== "Nonaktif") || wsList[0];
-              name = firstActive.companyName || firstActive.name;
-              id = firstActive.id;
-              setActiveWorkspaceName(name);
-              setActiveWorkspaceId(id);
-              AuthService.setActiveWorkspace({ id, name });
-              setIsWorkspaceInactive(firstActive.status === "Nonaktif");
+      setIsSuperAdmin(isSA);
+      if (name) setActiveWorkspaceName(name);
+      if (id) {
+        setActiveWorkspaceId(id);
+        void loadDashboardData(id, true);
+      }
+
+      if (isSA || !id) {
+        WorkspaceService.fetchAll()
+          .then((wsList) => {
+            setWorkspaces(wsList);
+            if (wsList.length > 0) {
+              const found = wsList.find(
+                (w) => (id && w.id === id) || w.name === name || w.companyName === name
+              );
+              const resolved = found || wsList.find((w) => w.status !== "Nonaktif") || wsList[0];
+              const nextName = resolved.companyName || resolved.name;
+              const nextId = resolved.id;
+              setActiveWorkspaceName(nextName);
+              setActiveWorkspaceId(nextId);
+              AuthService.setActiveWorkspace({ id: nextId, name: nextName });
+              setIsWorkspaceInactive(resolved.status === "Nonaktif");
+
+              if (!id || nextId !== id) {
+                id = nextId;
+                name = nextName;
+                void loadDashboardData(nextId, true);
+              }
+            } else if (!id) {
+              setIsLoading(false);
             }
-          }
-          loadDashboardData(id, true);
-        })
-        .catch(() => {
-          setActiveWorkspaceName(name);
-          setActiveWorkspaceId(id);
-          loadDashboardData(id, true);
-        });
+          })
+          .catch(() => {
+            if (!id) setIsLoading(false);
+          });
+      }
 
       const handleWsChange = () => {
         const updatedWs = AuthService.getActiveWorkspace();
@@ -193,67 +204,206 @@ export default function DashboardMonitoringPage() {
 
   // Reload data HANYA saat filter berubah secara spesifik
   useEffect(() => {
-    if (activeWorkspaceId) {
-      loadDashboardData(activeWorkspaceId, false);
-    }
+    if (!activeWorkspaceId) return;
+    const timer = window.setTimeout(() => {
+      void loadDashboardData(activeWorkspaceId, false);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [selectedStore, selectedStatus, startDate, endDate, selectedMonth, activeWorkspaceId, loadDashboardData]);
 
+  // Pembaruan real-time saat staf mengirim audit atau temuan baru masuk
+  useRealtimeEvents({
+    workspaceId: activeWorkspaceId || undefined,
+    onAuditSubmitted: () => {
+      if (activeWorkspaceId) void loadDashboardData(activeWorkspaceId, false);
+    },
+    onIssueNew: () => {
+      if (activeWorkspaceId) void loadDashboardData(activeWorkspaceId, false);
+    },
+    onScheduleUpdated: () => {
+      if (activeWorkspaceId) void loadDashboardData(activeWorkspaceId, false);
+    },
+  });
+
+  // Data terhitung untuk Fernly Bento Dashboard Admin
+  const totalAuditActivity = metrics.completedAudits + metrics.pendingAudits;
+  const completionRate =
+    totalAuditActivity > 0
+      ? Math.round((metrics.completedAudits / totalAuditActivity) * 100)
+      : 0;
+  const pendingRate =
+    totalAuditActivity > 0
+      ? Math.round((metrics.pendingAudits / totalAuditActivity) * 100)
+      : 0;
+
+  const avgComplianceScore = useMemo(() => {
+    if (storeRanking.length === 0) return 0;
+    const sum = storeRanking.reduce((acc, s) => acc + Number(s.score || 0), 0);
+    return Math.round((sum / storeRanking.length) * 10) / 10;
+  }, [storeRanking]);
+
+  const adminKpis: BentoKpiItem[] = useMemo(
+    () => [
+      {
+        id: "admin-total-stores",
+        title: "Total Toko",
+        value: metrics.totalStores,
+        badge: "100% Terdata",
+        subtitle: activeWorkspaceName || "Unit kerja aktif",
+        variant: "hero",
+        onClick: () => router.push("/toko"),
+        actionTitle: "Kelola daftar toko",
+      },
+      {
+        id: "admin-completed",
+        title: "Audit Selesai",
+        value: metrics.completedAudits,
+        badge: `${completionRate}%`,
+        badgeTone: "emerald",
+        subtitle: "Selesai pada periode ini",
+        onClick: () => router.push("/laporan"),
+        actionTitle: "Lihat laporan audit",
+      },
+      {
+        id: "admin-pending",
+        title: "Tidak Mengerjakan",
+        value: metrics.pendingAudits,
+        badge: metrics.pendingAudits > 0 ? `${pendingRate}%` : "0%",
+        badgeTone: metrics.pendingAudits > 0 ? "rose" : "emerald",
+        subtitle: metrics.pendingAudits > 0 ? "Jadwal terlewat" : "Semua tepat waktu",
+        onClick: () => router.push("/jadwal-audit"),
+        actionTitle: "Lihat jadwal audit",
+      },
+      {
+        id: "admin-findings",
+        title: "Total Temuan",
+        value: metrics.totalFindings,
+        badge:
+          metrics.resolvedFindings > 0
+            ? `${metrics.resolvedFindings} teratasi`
+            : `${metrics.totalFindings} issue`,
+        badgeTone: metrics.totalFindings > 0 ? "amber" : "emerald",
+        subtitle: "Temuan ketidaksesuaian SOP",
+        onClick: () => router.push("/galeri"),
+        actionTitle: "Lihat galeri bukti temuan",
+      },
+    ],
+    [metrics, activeWorkspaceName, completionRate, pendingRate, router]
+  );
+
+  const adminAnalyticsBars: BentoPillBarItem[] = useMemo(() => {
+    const hasAuditData =
+      !isLoading &&
+      storeRanking.length > 0 &&
+      (metrics.completedAudits > 0 || metrics.pendingAudits > 0 || metrics.totalFindings > 0);
+
+    if (!hasAuditData) {
+      return [];
+    }
+
+    const maxSlots = 10;
+    return storeRanking.slice(0, maxSlots).map((st) => {
+      const score = Math.max(0, Math.min(100, Number(st.score || 0)));
+      const cleanName = st.name
+        .replace(/^Mie Gacoan - /i, "")
+        .replace(/^Bakso Gacoan - /i, "")
+        .replace(/^Jaya Abadi - /i, "")
+        .replace(/^Dikichi Chicken - /i, "")
+        .replace(/^(Malang|Surabaya|Jakarta|Bandung)\s+/i, "")
+        .trim();
+
+      return {
+        id: `store-bar-${st.name}`,
+        shortLabel: cleanName || st.name,
+        fullLabel: st.name,
+        valueLabel: `${score}%`,
+        heightPct: score,
+        variant: score >= 80 ? "dark" : "mid",
+        tone: score >= 80 ? "navy" : score >= 60 ? "amber" : "rose",
+        onClick: () => router.push("/laporan"),
+      };
+    });
+  }, [isLoading, storeRanking, metrics.completedAudits, metrics.pendingAudits, metrics.totalFindings, router]);
+
   return (
-    <DashboardLayout contentClassName="flex-1 overflow-y-auto p-3 sm:p-4 md:p-5 w-full mx-auto max-w-[1440px]">
-      {/* 1. Header & Filters Toolbar */}
-      <MonitoringHeader
-        activeWorkspaceName={activeWorkspaceName}
-        workspaces={workspaces}
-        selectedWorkspaceId={activeWorkspaceId}
-        onWorkspaceChange={handleWorkspaceChange}
-        isSuperAdmin={isSuperAdmin}
-        selectedMonth={selectedMonth}
-        onMonthChange={setSelectedMonth}
-        selectedStore={selectedStore}
-        onStoreChange={setSelectedStore}
-        storeOptions={storeOptions}
-        selectedStatus={selectedStatus}
-        onStatusChange={setSelectedStatus}
-        startDate={startDate}
-        onStartDateChange={setStartDate}
-        endDate={endDate}
-        onEndDateChange={setEndDate}
-      />
-
-      {/* Warning Banner: Jika Workspace Dinonaktifkan */}
-      {isWorkspaceInactive && (
-        <div className="mb-4 rounded-xl border border-rose-300 bg-rose-50/90 p-3 sm:p-4 text-rose-800 shadow-2xs flex items-start gap-3">
-          <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-          <div>
-            <h4 className="font-bold text-xs sm:text-sm text-rose-900">Workspace Dinonaktifkan - Seluruh Sistem Diberhentikan</h4>
-            <p className="text-[11px] text-rose-700 mt-0.5 leading-relaxed">
-              Workspace &quot;{activeWorkspaceName}&quot; saat ini berstatus <strong>Nonaktif</strong>. Seluruh proses audit, jadwal berkala, penugasan toko, dan checklist operasional untuk unit kerja ini diberhentikan sementara hingga workspace diaktifkan kembali.
-            </p>
+    <DashboardLayout contentClassName="flex-1 overflow-y-auto bg-[var(--color-paper)] p-3 sm:p-4 lg:p-5 w-full">
+      <div className="max-w-[1440px] mx-auto">
+        {/* Warning Banner: Jika Workspace Dinonaktifkan */}
+        {isWorkspaceInactive && (
+          <div className="mb-4 rounded-[var(--radius-card)] border border-[var(--color-error-rule)] bg-[var(--color-error-bg)] p-3.5 sm:p-4 text-[var(--color-error-ink)] flex items-start gap-3">
+            <AlertTriangle className="w-4 h-4 text-[var(--color-error-ink)] shrink-0 mt-0.5" />
+            <div>
+              <h4 className="font-semibold text-xs sm:text-sm text-[var(--color-error-ink)]">
+                Workspace Dinonaktifkan: Seluruh Sistem Diberhentikan
+              </h4>
+              <p className="text-xs text-[var(--color-error-ink)] opacity-90 mt-0.5 leading-relaxed">
+                Workspace &quot;{activeWorkspaceName}&quot; saat ini berstatus <strong>Nonaktif</strong>. Seluruh proses audit, jadwal berkala, penugasan toko, dan checklist operasional untuk unit kerja ini diberhentikan sementara hingga workspace diaktifkan kembali.
+              </p>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Efek Loading Bersih Shimmer Skeleton */}
-      {isLoading ? (
-        <DashboardSkeleton />
-      ) : (
-        <>
-          {/* 2. Top Summary Metric Cards Row (4 Cards) */}
-          <MetricCards stats={metrics} />
+        {/* 1. Reusable Bento Dashboard untuk Role Admin */}
+        <FernlyBentoDashboard
+          title="Dashboard Monitoring"
+          subtitle={`Pantau analitik, kepatuhan SOP, dan performa seluruh gerai pada ${activeWorkspaceName || "Workspace"}.`}
+          isLoading={isLoading}
+          headerExtra={
+            <MonitoringHeader
+              hideTitle
+              activeWorkspaceName={activeWorkspaceName}
+              workspaces={workspaces}
+              selectedWorkspaceId={activeWorkspaceId}
+              onWorkspaceChange={handleWorkspaceChange}
+              isSuperAdmin={isSuperAdmin}
+              selectedMonth={selectedMonth}
+              onMonthChange={setSelectedMonth}
+              selectedStore={selectedStore}
+              onStoreChange={setSelectedStore}
+              storeOptions={storeOptions}
+              selectedStatus={selectedStatus}
+              onStatusChange={setSelectedStatus}
+              startDate={startDate}
+              onStartDateChange={setStartDate}
+              endDate={endDate}
+              onEndDateChange={setEndDate}
+            />
+          }
+          kpis={adminKpis}
+          analyticsTitle="Skor Kepatuhan per Toko"
+          analyticsSubtitle={`Periode ${selectedMonth}, klik batang untuk membuka laporan`}
+          analyticsBadge={`Rata-rata ${avgComplianceScore}%`}
+          analyticsBars={adminAnalyticsBars}
+        />
 
-          {/* 3. Middle Charts Row: Status Audit (Donut) & Tren Hasil Audit (Line) */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-3.5 mb-3 sm:mb-3.5">
-            <AuditStatusDonutChart data={auditStatusSegments} />
-            <AuditTrendLineChart data={weeklyTrend} monthLabel={selectedMonth} />
+        {/* 2. Grafik Analitik Detail (Grid Bento Asimetris 5/7 & 7/5 ala Fernly) */}
+        {isLoading ? (
+          <DashboardSkeleton />
+        ) : (
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+              <div className="lg:col-span-5">
+                <AuditStatusDonutChart
+                  data={auditStatusSegments}
+                  onNavigate={() => router.push("/laporan")}
+                />
+              </div>
+              <div className="lg:col-span-7">
+                <AuditTrendLineChart data={weeklyTrend} monthLabel={selectedMonth} />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+              <div className="lg:col-span-6">
+                <StorePerformanceRanking data={storeRanking} />
+              </div>
+              <div className="lg:col-span-6">
+                <FindingsAnalysis data={findingsAnalysis} />
+              </div>
+            </div>
           </div>
-
-          {/* 4. Bottom Charts Row: Performa per Toko (Ranking) & Analisis Temuan (Dual Column) */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-3.5">
-            <StorePerformanceRanking data={storeRanking} />
-            <FindingsAnalysis data={findingsAnalysis} />
-          </div>
-        </>
-      )}
+        )}
+      </div>
     </DashboardLayout>
   );
 }

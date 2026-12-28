@@ -60,40 +60,57 @@ exports.getMonitoringStats = async (req, res) => {
     const storeWhere = { status: 'active', workspace_id: cleanWsId };
     const reportWhere = { schedule: { store: { workspace_id: cleanWsId } } };
 
-    // Ambil info detail workspace yang sedang aktif dimonitor
-    const currentWorkspace = await prisma.workspace.findUnique({
-      where: { workspace_id: cleanWsId },
-      select: {
-        workspace_id: true,
-        company_name: true,
-        status: true,
-        category: true,
-      },
-    });
+    // Prune query tanggal langsung di database (dengan buffer +-1 hari agar timezone tetap presisi untuk filter JS)
+    if (startDate && endDate) {
+      const startBuf = new Date(`${startDate}T00:00:00Z`);
+      startBuf.setUTCDate(startBuf.getUTCDate() - 1);
+      const endBuf = new Date(`${endDate}T23:59:59.999Z`);
+      endBuf.setUTCDate(endBuf.getUTCDate() + 1);
+      reportWhere.OR = [
+        { completed_at: { gte: startBuf, lte: endBuf } },
+        { started_at: { gte: startBuf, lte: endBuf } },
+        { created_at: { gte: startBuf, lte: endBuf } },
+      ];
+    }
 
-    // 2. Jalankan auto-sync jadwal kedaluwarsa ke database untuk workspace ini saja
-    await syncExpiredSchedulesToDb({ workspaceId: cleanWsId });
-
-    // 3. Ambil seluruh data toko aktif dalam workspace
-    const allStores = await prisma.store.findMany({
-      where: storeWhere,
-      select: {
-        store_id: true,
-        store_name: true,
-        city: true,
-        address: true,
-      },
-      orderBy: { store_name: 'asc' },
-    });
+    // 2. Jalankan info workspace, auto-sync jadwal kedaluwarsa, dan daftar toko secara paralel
+    const [currentWorkspace, , allStores] = await Promise.all([
+      prisma.workspace.findUnique({
+        where: { workspace_id: cleanWsId },
+        select: {
+          workspace_id: true,
+          company_name: true,
+          status: true,
+          category: true,
+        },
+      }),
+      syncExpiredSchedulesToDb({ workspaceId: cleanWsId }),
+      prisma.store.findMany({
+        where: storeWhere,
+        select: {
+          store_id: true,
+          store_name: true,
+          city: true,
+          address: true,
+        },
+        orderBy: { store_name: 'asc' },
+      }),
+    ]);
 
     const storeNamesList = allStores.map((s) => s.store_name);
 
-    // 4. Query data seluruh laporan audit (tanpa kolom blob store_picture / file_url)
+    // 4. Query data laporan audit dengan select minimal (tanpa blob store_picture / file_url)
     const reports = await prisma.checklist_report.findMany({
       where: reportWhere,
-      include: {
+      select: {
+        report_id: true,
+        status: true,
+        completed_at: true,
+        started_at: true,
+        created_at: true,
+        total_questions: true,
         schedule: {
-          include: {
+          select: {
             store: {
               select: {
                 store_id: true,
@@ -103,8 +120,14 @@ exports.getMonitoringStats = async (req, res) => {
           },
         },
         checklist_answer: {
-          include: {
-            template_task: true,
+          select: {
+            answer: true,
+            template_task: {
+              select: {
+                is_photo_required: true,
+                priority: true,
+              },
+            },
           },
         },
         attachment: {
@@ -340,17 +363,6 @@ exports.getMonitoringStats = async (req, res) => {
         fullName: s.name,
         count: s.totalFindings,
       }));
-
-    // Fallback jika belum ada temuan sama sekali, isi toko teratas dengan 0 temuan agar chart tetap ter-render
-    if (topStoresFindings.length === 0) {
-      storeRanking.slice(0, 5).forEach((s) => {
-        topStoresFindings.push({
-          name: formatShortStoreName(s.name),
-          fullName: s.name,
-          count: 0,
-        });
-      });
-    }
 
     // 10. Hitung Tren Hasil Audit Mingguan (Minggu 1 s/d 4)
     // Kelompokkan skor audit berdasarkan rentang tanggal 1-7, 8-14, 15-21, 22-31

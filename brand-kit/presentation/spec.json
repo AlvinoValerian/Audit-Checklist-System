@@ -1,0 +1,50 @@
+{
+  "brand": "Audit Pro",
+  "tagline": "Kendali Penuh Operasional Toko dalam Satu Platform Terpusat.",
+  "brief": "Platform manajemen kepatuhan dan inspeksi operasional minimarket/ritel multi-cabang dengan validasi bukti foto, GPS geofencing real-time, dan pelaporan terpusat.",
+  "adjectives": [
+    "Terstruktur",
+    "Terpercaya",
+    "Presisi",
+    "Terpusat",
+    "Otoritatif"
+  ],
+  "criteria": "Terbaca tajam pada ukuran 16 px (favicon/app-icon), berwibawa untuk dashboard manajemen pusat, konsisten dalam palet #143343, serta berfungsi optimal dalam versi penuh warna, monokrom, maupun reversed.",
+  "industry": "saas",
+  "nav": [
+    "Fitur",
+    "Alur Kerja",
+    "Harga",
+    "FAQ"
+  ],
+  "brand_color": "#143343",
+  "tile_color": "#143343",
+  "greyscale": false,
+  "final": true,
+  "round": 2,
+  "designer": "Antigravity Brand Studio",
+  "concepts": [
+    {
+      "name": "HexVault AP (Final)",
+      "symbol": "../source/audit-pro-symbol-color.svg",
+      "lockup": "../source/audit-pro-horizontal-color.svg",
+      "stacked": "../source/audit-pro-stacked-color.svg",
+      "avatar": "../digital/audit-pro-symbol-square.svg",
+      "symbol_on_tile": "../source/audit-pro-symbol-on-dark.svg",
+      "symbol_on_dark": "../source/audit-pro-symbol-on-dark.svg",
+      "lockup_on_dark": "../source/audit-pro-horizontal-on-dark.svg",
+      "idea": "Monogram 3D isometrik AP yang mengunci huruf A dan P ke dalam siluet heksagon/kubus arsitektural berstruktur brankas data terpusat.",
+      "rationale": [
+        "Sudut murni 30°/90°/150° tanpa garis tipis, kokoh pada skala besar maupun ikon aplikasi 16 px",
+        "Palet 3-nada #143343 (shadow) / #265D75 (mid) / #4FA3B8 (highlight) menjaga pemisahan bidang dalam mode warna maupun greyscale",
+        "Dilengkapi potongan alur bevel 6 px (-small cut) agar versi satu warna (hitam, putih, #143343) tetap terdefinisi jelas"
+      ]
+    }
+  ],
+  "recommendation": "HexVault AP (Final) siap diterapkan langsung pada aplikasi web, mobile auditor, dan aset korporat Audit Pro.",
+  "next_steps": [
+    "Terapkan paket web-icons dan favicon di aplikasi Next.js Audit Pro",
+    "Gunakan file SVG dari digital/ untuk seluruh antarmuka layar dan PNG 1200–2048 px untuk dokumen kantor",
+    "Lakukan penelusuran merek dagang resmi sebelum peluncuran publik skala luas"
+  ]
+}

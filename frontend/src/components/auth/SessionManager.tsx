@@ -12,6 +12,7 @@ import {
   LOGOUT_TRANSITION_EVENT,
 } from "@/lib/auth";
 import { apiFetch, isForcedLogoutInProgress } from "@/lib/api-client";
+import { ApiAuthService } from "@/services/auth.service";
 import { canRoleAccessPath, getHomeRouteForRole, normalizeRole } from "@/lib/routes-acl";
 
 import {
@@ -260,18 +261,7 @@ export default function SessionManager({ children }: { children: React.ReactNode
       let cancelled = false;
       (async () => {
         try {
-          const token = AuthService.getToken();
-          const headers: Record<string, string> = {};
-          if (token) headers["Authorization"] = `Bearer ${token}`;
-          const res = await fetch("/api/auth/me", {
-            method: "GET",
-            credentials: "include",
-            headers,
-            cache: "no-store",
-          });
-          if (!res.ok || cancelled) return;
-          const json = await res.json().catch(() => null);
-          const meUser = json?.data?.user;
+          const meUser = await ApiAuthService.getMe();
           if (!meUser || cancelled) return;
 
           const merged = { ...currentUser, ...meUser };

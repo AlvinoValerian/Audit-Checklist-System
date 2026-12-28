@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import DashboardLayout from "@/components/layout/DashboardLayout";
-import Header from "@/components/layout/Header";
+import DashboardLayout, { SUPER_ADMIN_CONTENT_CLASS } from "@/components/layout/DashboardLayout";
 import AdminStats from "./components/AdminStats";
 import AdminTable from "./components/AdminTable";
 import CreateAdminModal from "./components/CreateAdminModal";
@@ -14,7 +13,7 @@ import { AuthService } from "@/lib/auth";
 import { AdminUser, AdminStatsData, AdminRole } from "@/types/admin";
 import { Workspace } from "@/types/workspace";
 import { toast } from "sonner";
-import { Loader2, ShieldCheck } from "lucide-react";
+import { Loader2, Plus, ShieldCheck } from "lucide-react";
 
 export default function KelolaAdminPage() {
   const [admins, setAdmins] = useState<AdminUser[]>([]);
@@ -63,7 +62,7 @@ export default function KelolaAdminPage() {
     try {
       const [adminList, wsList] = await Promise.all([
         AdminService.fetchAll(),
-        WorkspaceService.fetchAll(),
+        WorkspaceService.fetchAll(isManual),
       ]);
 
       setAdmins(adminList);
@@ -131,14 +130,14 @@ export default function KelolaAdminPage() {
     };
   }, []);
 
-  // 2. Background Auto-Refresh / Reconnect Polling setiap 5 detik
+  // 2. Background Auto-Refresh / Reconnect Polling setiap 20 detik saat tab aktif
   useEffect(() => {
     const interval = setInterval(() => {
       // Tidak auto-refresh saat modal aktif agar form isian user tidak terganggu
-      if (!isCreateModalOpen && !isEditModalOpen && !isDeleteModalOpen) {
+      if (!document.hidden && !isCreateModalOpen && !isEditModalOpen && !isDeleteModalOpen) {
         refreshData({ silent: true });
       }
-    }, 5000);
+    }, 20000);
 
     return () => clearInterval(interval);
   }, [isCreateModalOpen, isEditModalOpen, isDeleteModalOpen]);
@@ -267,43 +266,59 @@ export default function KelolaAdminPage() {
   };
 
   return (
-    <DashboardLayout>
-      <Header
-        title="Kelola Admin"
-        subtitle="Kelola akun Admin dan penugasan workspace operasional"
-      />
+    <DashboardLayout contentClassName={SUPER_ADMIN_CONTENT_CLASS}>
+      <div className="max-w-7xl mx-auto space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-0.5">
+          <div>
+            <h1 className="hm-app-title text-xl sm:text-[24px] leading-tight">
+              Kelola Admin
+            </h1>
+            <p className="hm-app-subtitle mt-0.5">
+              Kelola akun Admin dan penugasan workspace operasional
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleOpenCreateModal}
+            className="hm-app-btn hm-app-btn--primary self-start sm:self-auto"
+          >
+            <Plus className="w-4 h-4 stroke-[2.2]" />
+            <span>Tambah Admin</span>
+          </button>
+        </div>
 
-      <AdminStats stats={stats} />
+        <AdminStats stats={stats} />
 
-      {isDivisiTeknis && (
-        <div className="mb-4 bg-white border border-slate-200 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
-          <div className="flex items-center gap-2.5 text-xs text-slate-700">
-            <ShieldCheck className="w-4 h-4 text-[#193f53] shrink-0" />
-            <span>
-              <strong className="font-semibold text-slate-900">Mode Divisi Teknis:</strong>{" "}
-              Anda dapat membuat akun <strong className="font-semibold">Super Admin</strong> manual secara langsung melalui tombol <strong className="font-semibold">Tambah Admin</strong>.
+        {isDivisiTeknis && (
+          <div className="hm-app-card px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 text-xs text-[var(--color-ink-2)]">
+              <ShieldCheck className="w-4 h-4 text-[var(--color-accent)] shrink-0" />
+              <span>
+                <strong className="font-semibold text-[var(--color-ink)]">Mode Divisi Teknis:</strong>{" "}
+                Anda dapat membuat akun <strong className="font-semibold">Super Admin</strong> manual secara langsung melalui tombol <strong className="font-semibold">Tambah Admin</strong>.
+              </span>
+            </div>
+            <span
+              className={`hm-app-badge hm-app-num shrink-0 ${
+                manualSuperAdminMeta.count >= manualSuperAdminMeta.max
+                  ? "hm-app-badge--warning"
+                  : "hm-app-badge--neutral"
+              }`}
+            >
+              Kuota Super Admin: {manualSuperAdminMeta.count}/{manualSuperAdminMeta.max}
             </span>
           </div>
-          <span
-            className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${
-              manualSuperAdminMeta.count >= manualSuperAdminMeta.max
-                ? "bg-amber-50 text-amber-700 border border-amber-200"
-                : "bg-sky-50 text-sky-700 border border-sky-200"
-            }`}
-          >
-            Kuota Super Admin: {manualSuperAdminMeta.count}/{manualSuperAdminMeta.max}
-          </span>
-        </div>
-      )}
+        )}
 
-      <AdminTable
-        admins={admins}
-        workspaces={workspaces}
-        isLoading={isLoading}
-        onAdd={handleOpenCreateModal}
-        onEdit={handleOpenEditModal}
-        onDelete={handleOpenDeleteModal}
-      />
+        <AdminTable
+          admins={admins}
+          workspaces={workspaces}
+          isLoading={isLoading}
+          onAdd={handleOpenCreateModal}
+          onEdit={handleOpenEditModal}
+          onDelete={handleOpenDeleteModal}
+        />
+      </div>
 
       {/* Modal Tambah Admin Baru */}
       <CreateAdminModal

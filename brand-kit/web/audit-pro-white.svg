@@ -1,0 +1,8 @@
+<svg fill="#ffffff" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title"><title>Audit Pro</title>
+  <title id="title">Audit Pro Symbol (Dark Tile Colour)</title>
+  <g id="symbol">
+    <path fill="#ffffff" d="M 45.7 77.5 L 128.0 30.0 L 210.3 77.5 L 182.9 93.3 L 128.0 61.7 L 73.1 93.3 Z"/>
+    <path fill="#ffffff" fill-rule="evenodd" d="M 45.7 77.5 L 45.7 172.5 L 73.1 188.3 L 73.1 158.0 L 102.0 174.7 L 102.0 205.0 L 128.0 220.0 L 128.0 61.7 L 73.1 93.3 Z M 73.1 105.0 L 102.0 121.7 L 102.0 146.7 L 73.1 130.0 Z"/>
+    <path fill="#ffffff" fill-rule="evenodd" d="M 128.0 61.7 L 182.9 93.3 L 210.3 77.5 L 210.3 145.0 L 154.0 177.5 L 154.0 205.0 L 128.0 220.0 Z M 154.0 123.0 L 182.9 106.3 L 182.9 135.3 L 154.0 152.0 Z"/>
+  </g>
+</svg>

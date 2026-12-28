@@ -26,6 +26,10 @@ const REASON_MESSAGES: Record<string, { text: string; tone: "warning" | "error" 
     text: "Akun Anda berstatus Nonaktif atau telah dinonaktifkan oleh administrator.",
     tone: "error",
   },
+  staff_blocked: {
+    text: "Akses web untuk akun Staff saat ini diblokir sementara. Data akun Anda tetap tersimpan aman.",
+    tone: "warning",
+  },
   logout: {
     text: "Anda telah keluar dari sesi dengan aman.",
     tone: "info",
@@ -64,6 +68,14 @@ function LoginContent() {
     }
   }, [reason, reasonInfo]);
 
+  // Sonner menyimpan daftar toast secara global. Tanpa ini, toast "Anda telah keluar dari sesi"
+  // masih tampil saat pengguna pindah dari halaman login (mis. ke Landing Page).
+  useEffect(() => {
+    return () => {
+      toast.dismiss();
+    };
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -86,19 +98,25 @@ function LoginContent() {
       });
 
       const user = response.data?.user;
+      const isStaff =
+        user &&
+        (user.role === "Staff" ||
+          user.role === "Auditor Lapangan" ||
+          user.id?.toString().startsWith("staff-") ||
+          user.role?.toLowerCase().includes("staff") ||
+          user.role?.toLowerCase().includes("auditor"));
+
+      if (isStaff && process.env.NEXT_PUBLIC_ALLOW_STAFF_WEB_LOGIN !== "true") {
+        AuthService.logout({ broadcast: false });
+        toast.error("Akses web untuk akun Staff saat ini diblokir sementara.");
+        return;
+      }
+
       setIsLoggingIn(true);
       toast.success(response.message || "Login berhasil! Mengalihkan ke dashboard...");
 
       const targetUrl = resolvePostLoginRedirect(user?.role, redirectParam);
       setTimeout(() => {
-        const isStaff =
-          user &&
-          (user.role === "Staff" ||
-           user.role === "Auditor Lapangan" ||
-           user.id?.toString().startsWith("staff-") ||
-           user.role?.toLowerCase().includes("staff") ||
-           user.role?.toLowerCase().includes("auditor"));
-
         if (isStaff) {
           window.location.href = "/jadwal-staff";
         } else if (user && (user.role === "Admin" || user.role === "Area Admin")) {
@@ -112,9 +130,9 @@ function LoginContent() {
           // Super Admin: Jika sudah lunas masuk ke workspace; jika belum lunas arahkan ke landing page menu Harga untuk memilih paket
           try {
             localStorage.setItem(SUPERADMIN_LOGIN_WELCOME_KEY, String(Date.now()));
+            const typedUser = user as { isPaid?: boolean; paymentStatus?: string } | undefined;
             const isUserPaid =
-              (user as any)?.isPaid === true ||
-              (user as any)?.paymentStatus === "Lunas";
+              typedUser?.isPaid === true || typedUser?.paymentStatus === "Lunas";
             if (isUserPaid) {
               localStorage.setItem("superadmin_paid", "true");
               localStorage.removeItem("show_payment_modal_on_workspace");
@@ -157,104 +175,76 @@ function LoginContent() {
   }
 
   return (
-    <div className="min-h-screen w-full flex flex-col lg:flex-row font-sans bg-white">
+    <>
       <Toaster position="top-right" richColors />
+      <div className="hm-auth-shell hm-auth-shell--locked">
 
-      {/* Tampilan Login sebelah kiri */}
-      <section className="w-full lg:w-1/2 bg-[#193f53] text-white flex flex-col justify-between p-6 sm:p-10 lg:p-16 xl:p-20 lg:min-h-screen relative select-none">
-        {/* Top: Back to Landing Page + Logo & App Name */}
-        <div className="space-y-4 z-10">
-          <div>
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#dce7f0] hover:bg-[#cfdce8] border border-[#c6d6e4] text-xs font-semibold text-[#193f53] transition-colors shadow-2xs group"
-            >
-              <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
-              <span>Landing Page</span>
-            </Link>
-          </div>
+      {/* Panel Kiri: Identitas Harbor Navy (#143343) */}
+      <section className="hm-auth-board">
+        <div className="hm-auth-board__top">
+          <Link href="/" className="hm-auth-back">
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            <span>Landing Page</span>
+          </Link>
 
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl border border-white/25 overflow-hidden flex items-center justify-center bg-[#0a2342] shrink-0 shadow-xs">
+          <div className="hm-auth-brand">
+            <div className="hm-auth-brand__mark">
               <Image
-                src="/audit-pro-logo.jpg"
+                src="/audit-pro-symbol-dark.svg"
                 alt="Logo Audit Pro"
-                width={44}
-                height={49}
+                width={32}
+                height={32}
                 unoptimized
-                className="w-full h-full object-cover object-[50%_46%] scale-[1.22]"
+                className="w-full h-full object-contain"
               />
             </div>
-            <span className="text-xl font-bold tracking-tight text-white">
-              Audit Pro
-            </span>
+            <span className="hm-auth-brand__name">Audit Pro</span>
           </div>
         </div>
 
-        {/* Center: Main Headline & Description */}
-        <div className="my-auto py-7 sm:py-10 lg:py-0 z-10 max-w-xl">
-          <h1 className="text-2xl sm:text-4xl xl:text-[42px] font-bold text-white tracking-tight leading-[1.2]">
-            Standarisasi Operasional
-            <br />
-            dan Audit Checklist
-          </h1>
-          <p className="mt-3 sm:mt-5 text-xs sm:text-base text-slate-300 font-normal leading-relaxed max-w-md">
-            Instrumen pelaksanaan inspeksi berkala, dokumentasi bukti fisik, dan
-            penilaian kepatuhan SOP gerai.
+        <div className="hm-auth-copy">
+          <h1>Standarisasi Operasional dan Audit Checklist</h1>
+          <p>
+            Instrumen pelaksanaan inspeksi berkala, dokumentasi bukti fisik, dan penilaian kepatuhan SOP gerai.
           </p>
         </div>
 
-        {/* Bottom: Copyright Footer */}
-        <div className="z-10 pt-2 lg:pt-6">
-          <p className="text-xs text-white/45 font-normal tracking-wide">
-            © 2026 Audit Pro. All rights reserved.
-          </p>
-        </div>
+        <p className="hm-auth-foot">© 2026 Audit Pro</p>
       </section>
 
-      {/* kanan */}
-      <main className="w-full lg:w-1/2 flex-1 bg-white flex items-center justify-center p-6 sm:p-12 lg:p-16">
-        <div className="w-full max-w-[420px] mx-auto">
-
-          {/* Form Header */}
-          <div className="mb-8">
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-              Selamat Datang
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1">
-              Masuk dengan email dan kata sandi akun Anda.
-            </p>
+      {/* Panel Kanan: Kartu Cotton Stationery di atas Grid Arsitektural */}
+      <main className="hm-auth-canvas">
+        <div className="cr-stock hm-auth-card">
+          <div className="hm-auth-head">
+            <h2>Selamat Datang</h2>
+            <p>Masuk dengan email dan kata sandi akun Anda.</p>
           </div>
 
           {reasonInfo && (
             <div
-              className={`mb-5 p-3.5 rounded-xl border text-xs flex items-start gap-2.5 ${
+              className={`hm-auth-alert ${
                 reasonInfo.tone === "error"
-                  ? "bg-rose-50 border-rose-200 text-rose-800"
+                  ? "hm-auth-alert--error"
                   : reasonInfo.tone === "warning"
-                    ? "bg-amber-50 border-amber-200 text-amber-800"
-                    : "bg-sky-50 border-sky-200 text-sky-800"
+                    ? "hm-auth-alert--warning"
+                    : ""
               }`}
+              role="status"
             >
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span className="leading-relaxed font-medium">{reasonInfo.text}</span>
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span className="font-medium">{reasonInfo.text}</span>
             </div>
           )}
 
-          {/* Login Form */}
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Email Field */}
+          <form onSubmit={handleSubmit} className="hm-field-group">
             <div>
-              <label
-                htmlFor="email"
-                className="block text-xs font-semibold text-slate-700 mb-2"
-              >
+              <label htmlFor="email" className="hm-field-label">
                 Email
               </label>
-              <div className="relative flex items-center h-11 rounded-lg border border-slate-200 bg-white transition-all hover:border-slate-300 focus-within:border-[#193f53] focus-within:ring-2 focus-within:ring-[#193f53]/15">
-                <div className="pl-3.5 pr-2 flex items-center pointer-events-none text-slate-400">
-                  <Mail className="w-4 h-4 stroke-[1.8]" />
-                </div>
+              <div className="hm-field-control">
+                <span className="hm-field-icon" aria-hidden="true">
+                  <Mail className="w-4 h-4" />
+                </span>
                 <input
                   id="email"
                   type="email"
@@ -263,24 +253,21 @@ function LoginContent() {
                   placeholder="Masukkan Email Anda"
                   autoComplete="email"
                   required
+                  aria-required="true"
                   suppressHydrationWarning
-                  className="w-full h-full pr-4 text-sm text-slate-800 placeholder:text-slate-400 bg-transparent border-none outline-none focus:ring-0"
+                  className="hm-field-input"
                 />
               </div>
             </div>
 
-            {/* Password Field */}
             <div>
-              <label
-                htmlFor="password"
-                className="block text-xs font-semibold text-slate-700 mb-2"
-              >
+              <label htmlFor="password" className="hm-field-label">
                 Password
               </label>
-              <div className="relative flex items-center h-11 rounded-lg border border-slate-200 bg-white transition-all hover:border-slate-300 focus-within:border-[#193f53] focus-within:ring-2 focus-within:ring-[#193f53]/15">
-                <div className="pl-3.5 pr-2 flex items-center pointer-events-none text-slate-400">
-                  <Lock className="w-4 h-4 stroke-[1.8]" />
-                </div>
+              <div className="hm-field-control">
+                <span className="hm-field-icon" aria-hidden="true">
+                  <Lock className="w-4 h-4" />
+                </span>
                 <input
                   id="password"
                   type={showPassword ? "text" : "password"}
@@ -289,77 +276,61 @@ function LoginContent() {
                   placeholder="••••••••"
                   autoComplete="current-password"
                   required
+                  aria-required="true"
                   suppressHydrationWarning
-                  className="w-full h-full pr-11 text-sm text-slate-800 placeholder:text-slate-400 bg-transparent border-none outline-none focus:ring-0"
+                  className="hm-field-input"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  aria-label={
-                    showPassword ? "Sembunyikan password" : "Tampilkan password"
-                  }
+                  aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
                   suppressHydrationWarning
-                  className="absolute right-3.5 text-slate-400 hover:text-slate-600 focus:outline-none transition-colors cursor-pointer"
+                  className="hm-field-eye"
                 >
                   {showPassword ? (
-                    <Eye className="w-4 h-4 stroke-[1.8]" />
+                    <Eye className="w-4 h-4" aria-hidden="true" />
                   ) : (
-                    <EyeOff className="w-4 h-4 stroke-[1.8]" />
+                    <EyeOff className="w-4 h-4" aria-hidden="true" />
                   )}
                 </button>
               </div>
             </div>
 
-            {/* Remember Me & Forgot Password Row */}
             <div className="flex items-center justify-between pt-1">
-              <label
-                htmlFor="rememberMe"
-                className="flex items-center gap-2.5 text-xs text-slate-600 hover:text-slate-800 cursor-pointer select-none"
-              >
+              <label htmlFor="rememberMe" className="hm-checkbox-row cursor-pointer">
                 <input
                   id="rememberMe"
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
                   suppressHydrationWarning
-                  className="w-4 h-4 rounded border-slate-300 text-[#193f53] accent-[#193f53] focus:ring-[#193f53]/20 cursor-pointer"
+                  className="hm-checkbox"
                 />
                 <span>Ingat saya</span>
               </label>
-
-              {/* <Link
-                href="/forgot-password"
-                className="text-xs font-semibold text-[#193f53] hover:text-[#122e3d] transition-colors"
-              >
-                Lupa Password?
-              </Link> */}
             </div>
 
-            {/* Submit Button */}
             <button
               type="submit"
               disabled={isLoading}
               suppressHydrationWarning
-              className="w-full mt-6 h-11 bg-[#193f53] hover:bg-[#143343] active:bg-[#0f2835] text-white font-medium text-sm rounded-lg transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75 active:scale-[0.99]"
+              className="cr-btn cr-btn--primary cr-btn--full mt-2"
             >
-              {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+              {isLoading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
               <span>Login</span>
             </button>
           </form>
 
-          {/* Bottom Register Link */}
-          <div className="mt-8 text-center text-xs text-slate-500">
+          <div className="hm-auth-footer-link">
             <span>Belum memiliki akun? </span>
-            <Link
-              href="/register"
-              className="font-bold text-slate-800 hover:text-[#193f53] transition-colors"
-            >
+            <Link href="/register" className="cr-inline-link">
               Daftar sekarang
             </Link>
           </div>
         </div>
       </main>
-    </div>
+      </div>
+    </>
   );
 }
 
@@ -367,8 +338,8 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen w-full flex items-center justify-center bg-white">
-          <Loader2 className="w-7 h-7 animate-spin text-[#193f53]" />
+        <div className="min-h-screen w-full flex items-center justify-center bg-[var(--color-desk)] text-[var(--color-accent)]">
+          <Loader2 className="w-7 h-7 animate-spin" aria-hidden="true" />
         </div>
       }
     >

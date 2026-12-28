@@ -25,6 +25,7 @@ const DASHBOARD_JWT_EXPIRES_IN = '4h';
 const DASHBOARD_COOKIE_MAX_AGE_MS = 4 * 60 * 60 * 1000;
 const STAFF_JWT_EXPIRES_IN = '12h';
 const STAFF_COOKIE_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+const STAFF_WEB_LOGIN_BLOCKED = process.env.ALLOW_STAFF_WEB_LOGIN !== 'true';
 
 const setAuthCookie = (req, res, token, maxAgeMs) => {
   const isHttps = Boolean(req.secure || req.headers['x-forwarded-proto'] === 'https');
@@ -491,6 +492,15 @@ exports.login = async (req, res) => {
     }
 
     if (staff) {
+      if (STAFF_WEB_LOGIN_BLOCKED) {
+        clearAuthCookie(req, res);
+        return res.status(403).json({
+          status: 'error',
+          code: 'STAFF_WEB_ACCESS_BLOCKED',
+          message: 'Akses web untuk akun Staff saat ini diblokir sementara. Data akun Anda tetap tersimpan aman.',
+        });
+      }
+
       const extra = await getStaffExtra(staff.staff_id);
       if (extra.deleted_at || staff.status === 'inactive' || staff.status === 'Nonaktif') {
         return res.status(403).json({
@@ -611,6 +621,14 @@ exports.refresh = async (req, res) => {
   try {
     const user = req.user || (await extractUser(req));
     if (!user) {
+      if (req._authError === 'STAFF_WEB_ACCESS_BLOCKED') {
+        clearAuthCookie(req, res);
+        return res.status(403).json({
+          status: 'error',
+          code: 'STAFF_WEB_ACCESS_BLOCKED',
+          message: 'Akses web untuk akun Staff saat ini diblokir sementara.',
+        });
+      }
       return res.status(401).json({
         status: 'error',
         message: 'Sesi tidak valid atau telah kedaluwarsa.',
@@ -618,6 +636,14 @@ exports.refresh = async (req, res) => {
     }
 
     const isStaff = isStaffRole(user);
+    if (isStaff && STAFF_WEB_LOGIN_BLOCKED) {
+      clearAuthCookie(req, res);
+      return res.status(403).json({
+        status: 'error',
+        code: 'STAFF_WEB_ACCESS_BLOCKED',
+        message: 'Akses web untuk akun Staff saat ini diblokir sementara.',
+      });
+    }
     const expiresIn = isStaff ? STAFF_JWT_EXPIRES_IN : DASHBOARD_JWT_EXPIRES_IN;
     const maxAgeMs = isStaff ? STAFF_COOKIE_MAX_AGE_MS : DASHBOARD_COOKIE_MAX_AGE_MS;
 
@@ -684,6 +710,14 @@ exports.getMe = async (req, res) => {
   try {
     const authUser = req.user || (await extractUser(req));
     if (!authUser) {
+      if (req._authError === 'STAFF_WEB_ACCESS_BLOCKED') {
+        clearAuthCookie(req, res);
+        return res.status(403).json({
+          status: 'error',
+          code: 'STAFF_WEB_ACCESS_BLOCKED',
+          message: 'Akses web untuk akun Staff saat ini diblokir sementara.',
+        });
+      }
       return res.status(401).json({
         status: 'error',
         message: 'Token otentikasi tidak ditemukan atau tidak valid.',
