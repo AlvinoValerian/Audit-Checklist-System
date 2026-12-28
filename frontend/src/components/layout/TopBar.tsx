@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useRef, useEffect, useCallback } from "react";
-import { Settings, User, CreditCard, Sparkles } from "lucide-react";
+import React, { useState, useRef, useEffect, useSyncExternalStore } from "react";
+import { Settings, User } from "lucide-react";
 import { usePathname } from "next/navigation";
 import ProfileModal from "./ProfileModal";
 import SubscriptionPricingModal from "./SubscriptionPricingModal";
@@ -9,7 +9,6 @@ import { AuthService } from "@/lib/auth";
 import { ApiAuthService } from "@/services/auth.service";
 import { CryptoService } from "@/lib/crypto";
 import { WorkspaceService } from "@/services/workspace.service";
-import DecryptedImage from "@/components/DecryptedImage";
 import { formatSubscriptionDisplayName, isSuperAdminUnpaid } from "@/lib/subscription";
 
 interface TopBarProps {
@@ -17,6 +16,123 @@ interface TopBarProps {
   adminName?: string;
   adminRole?: string;
   adminEmail?: string;
+}
+
+interface TopBarSnapshot {
+  hydrated: boolean;
+  name: string;
+  role: string;
+  email: string;
+  workspaceName: string;
+  purchasedPlan: string | null;
+  rawAvatar: string | null;
+  cachedPlainAvatar: string | null;
+}
+
+const SSR_TOPBAR_SNAPSHOT = "__SSR__";
+
+// Module-level caches so route changes never re-flash or re-fetch unnecessarily
+let cachedAvatarPair: { raw: string; plain: string } | null = null;
+let lastGlobalMeSyncAt = 0;
+let fetchedDefaultWorkspace: string | null = null;
+let isFetchingDefaultWorkspace = false;
+
+function subscribeTopBarStore(onStoreChange: () => void) {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("workspace-changed", onStoreChange);
+  window.addEventListener("auth-changed", onStoreChange);
+  window.addEventListener("storage", onStoreChange);
+  window.addEventListener("topbar-cache-updated", onStoreChange);
+  return () => {
+    window.removeEventListener("workspace-changed", onStoreChange);
+    window.removeEventListener("auth-changed", onStoreChange);
+    window.removeEventListener("storage", onStoreChange);
+    window.removeEventListener("topbar-cache-updated", onStoreChange);
+  };
+}
+
+function getTopBarServerSnapshot(): string {
+  return SSR_TOPBAR_SNAPSHOT;
+}
+
+function getTopBarClientSnapshot(): string {
+  if (typeof window === "undefined") return SSR_TOPBAR_SNAPSHOT;
+
+  const storedName = localStorage.getItem("audit_pro_admin_name");
+  const validStoredName =
+    storedName && storedName !== "Admin Utama" && storedName !== "Admin"
+      ? storedName
+      : "";
+
+  const activeWs = AuthService.getActiveWorkspace();
+  const validActiveWs =
+    activeWs?.name &&
+    activeWs.name !== "WORKSPACE A" &&
+    activeWs.name !== "Workspace A"
+      ? activeWs.name
+      : "";
+
+  const currentUser = AuthService.getCurrentUser();
+  const name = validStoredName || currentUser?.fullName || "";
+  const role = currentUser?.role || "";
+  const email = currentUser?.email || "";
+
+  const userWs =
+    currentUser?.workspaceName &&
+    currentUser.workspaceName !== "WORKSPACE A" &&
+    currentUser.workspaceName !== "Workspace A"
+      ? currentUser.workspaceName
+      : "";
+
+  const workspaceName =
+    validActiveWs ||
+    userWs ||
+    fetchedDefaultWorkspace ||
+    currentUser?.companyName ||
+    "";
+
+  const rawAvatar =
+    localStorage.getItem("audit_pro_avatar") || currentUser?.profilePicture || null;
+
+  let cachedPlainAvatar: string | null = null;
+  if (rawAvatar) {
+    if (!CryptoService.isEncrypted(rawAvatar)) {
+      cachedPlainAvatar = rawAvatar;
+    } else if (cachedAvatarPair && cachedAvatarPair.raw === rawAvatar) {
+      cachedPlainAvatar = cachedAvatarPair.plain;
+    }
+  }
+
+  let purchasedPlan: string | null = null;
+  if (role === "Super Admin") {
+    const isPaid =
+      !isSuperAdminUnpaid(currentUser) &&
+      (currentUser?.isPaid === true ||
+        currentUser?.paymentStatus === "Lunas" ||
+        currentUser?.payment_status === "Lunas" ||
+        currentUser?.paymentStatus === "Tidak Perlu Bayar" ||
+        localStorage.getItem("superadmin_paid") === "true");
+
+    if (isPaid) {
+      const plan =
+        currentUser?.paymentPackage ||
+        currentUser?.payment_package ||
+        localStorage.getItem("active_subscription_plan") ||
+        localStorage.getItem("selected_checkout_plan");
+      purchasedPlan = plan ? formatSubscriptionDisplayName(String(plan)) : "Standard Plan";
+    }
+  }
+
+  return JSON.stringify({
+    hydrated: true,
+    name,
+    role,
+    email,
+    workspaceName,
+    purchasedPlan,
+    rawAvatar,
+    cachedPlainAvatar,
+  } satisfies TopBarSnapshot);
 }
 
 function getInitials(name: string): string {
@@ -38,191 +154,138 @@ export default function TopBar({
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
-
-  // Dynamic user data states (start empty to prevent flashing static/dummy values)
-  const [currentAdminName, setCurrentAdminName] = useState("");
-  const [currentAdminRole, setCurrentAdminRole] = useState("");
-  const [currentAdminEmail, setCurrentAdminEmail] = useState("");
-  const [currentWorkspaceName, setCurrentWorkspaceName] = useState("");
-  const [avatar, setAvatar] = useState<string | null>(null);
-  const [purchasedPlan, setPurchasedPlan] = useState<string | null>(null);
+  const [failedAvatarSrc, setFailedAvatarSrc] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const lastMeSyncRef = useRef<number>(0);
 
-  // Sync logged in user data, active workspace, and profile avatar
-  const syncUserData = useCallback(() => {
-    if (typeof window === "undefined") return;
+  const rawSnapshot = useSyncExternalStore(
+    subscribeTopBarStore,
+    getTopBarClientSnapshot,
+    getTopBarServerSnapshot
+  );
 
-    // 1. Sanitize stale mock data in localStorage from previous sessions
+  const snapshot: TopBarSnapshot =
+    rawSnapshot === SSR_TOPBAR_SNAPSHOT
+      ? {
+          hydrated: false,
+          name: "",
+          role: "",
+          email: "",
+          workspaceName: "",
+          purchasedPlan: null,
+          rawAvatar: null,
+          cachedPlainAvatar: null,
+        }
+      : (JSON.parse(rawSnapshot) as TopBarSnapshot);
+
+  const currentAdminName = snapshot.name || propAdminName || "";
+  const currentAdminRole = snapshot.role || propAdminRole || "";
+  const currentAdminEmail = snapshot.email || propAdminEmail || "";
+  const validPropWorkspace =
+    propWorkspaceName &&
+    propWorkspaceName !== "WORKSPACE A" &&
+    propWorkspaceName !== "Workspace A"
+      ? propWorkspaceName
+      : "";
+  const currentWorkspaceName = snapshot.workspaceName || validPropWorkspace;
+  const purchasedPlan = snapshot.purchasedPlan;
+  const avatar = snapshot.cachedPlainAvatar;
+
+  // One-time cleanup, async decrypt cache warming, and throttled /api/auth/me check
+  useEffect(() => {
+    if (!snapshot.hydrated || typeof window === "undefined") return;
+
     const storedName = localStorage.getItem("audit_pro_admin_name");
     if (storedName === "Admin Utama" || storedName === "Admin") {
       localStorage.removeItem("audit_pro_admin_name");
     }
-
     const activeWs = AuthService.getActiveWorkspace();
     if (activeWs?.name === "WORKSPACE A" || activeWs?.name === "Workspace A") {
       localStorage.removeItem("audit_pro_active_workspace");
     }
 
     const currentUser = AuthService.getCurrentUser();
-    const validStoredName = localStorage.getItem("audit_pro_admin_name");
-    const storedAvatar = localStorage.getItem("audit_pro_avatar") || currentUser?.profilePicture;
 
-    // Profile Name
-    const resolvedName =
-      validStoredName ||
-      currentUser?.fullName ||
-      propAdminName ||
-      "";
-    setCurrentAdminName(resolvedName);
-
-    // Profile Role
-    const resolvedRole =
-      currentUser?.role ||
-      propAdminRole ||
-      "";
-    setCurrentAdminRole(resolvedRole);
-
-    // Profile Email
-    const resolvedEmail =
-      currentUser?.email ||
-      propAdminEmail ||
-      "";
-    setCurrentAdminEmail(resolvedEmail);
-
-    // Active Workspace Name
-    const currentActiveWs = AuthService.getActiveWorkspace();
-    if (currentActiveWs?.name && currentActiveWs.name !== "WORKSPACE A" && currentActiveWs.name !== "Workspace A") {
-      setCurrentWorkspaceName(currentActiveWs.name);
-    } else if (currentUser?.workspaceName && currentUser.workspaceName !== "WORKSPACE A" && currentUser.workspaceName !== "Workspace A") {
-      setCurrentWorkspaceName(currentUser.workspaceName);
-    } else if (propWorkspaceName && propWorkspaceName !== "WORKSPACE A" && propWorkspaceName !== "Workspace A") {
-      setCurrentWorkspaceName(propWorkspaceName);
-    } else if (currentUser?.role === "Super Admin") {
-      // Auto-fetch real workspace for Super Admin if none active yet
-      WorkspaceService.fetchAll().then((wsList) => {
-        if (Array.isArray(wsList) && wsList.length > 0) {
-          const firstWs = wsList[0];
-          const wsName = firstWs.companyName || firstWs.name;
-          setCurrentWorkspaceName(wsName);
-          AuthService.setActiveWorkspace({
-            id: firstWs.id,
-            name: wsName,
-          });
-        } else if (currentUser?.companyName) {
-          setCurrentWorkspaceName(currentUser.companyName);
-        } else {
-          setCurrentWorkspaceName("");
-        }
-      }).catch(() => {
-        if (currentUser?.companyName) {
-          setCurrentWorkspaceName(currentUser.companyName);
-        } else {
-          setCurrentWorkspaceName("");
-        }
-      });
-    } else if (currentUser?.companyName) {
-      setCurrentWorkspaceName(currentUser.companyName);
-    } else {
-      setCurrentWorkspaceName("");
+    // Clean stale active_subscription_plan if unpaid
+    if (currentUser?.role === "Super Admin" && !purchasedPlan) {
+      localStorage.removeItem("active_subscription_plan");
     }
 
-    // Avatar
-    if (storedAvatar) {
-      if (CryptoService.isEncrypted(storedAvatar)) {
-        CryptoService.decryptImage(storedAvatar)
-          .then((dec) => setAvatar(dec))
-          .catch(() => setAvatar(null));
-      } else {
-        setAvatar(storedAvatar);
-      }
-    } else {
-      setAvatar(null);
+    // Decrypt and cache avatar once in module memory so subsequent menu transitions are instant
+    if (
+      snapshot.rawAvatar &&
+      CryptoService.isEncrypted(snapshot.rawAvatar) &&
+      (!cachedAvatarPair || cachedAvatarPair.raw !== snapshot.rawAvatar)
+    ) {
+      const targetRaw = snapshot.rawAvatar;
+      CryptoService.decryptImage(targetRaw)
+        .then((dec) => {
+          if (dec) {
+            cachedAvatarPair = { raw: targetRaw, plain: dec };
+            window.dispatchEvent(new Event("topbar-cache-updated"));
+          }
+        })
+        .catch(() => {});
     }
 
-    // Sync paket langganan yang dibeli (Hanya untuk Super Admin yang SUDAH LUNAS di database)
-    try {
-      const isSuperAdmin =
-        resolvedRole === "Super Admin" || currentUser?.role === "Super Admin";
-
-      if (!isSuperAdmin) {
-        setPurchasedPlan(null);
-      } else {
-        const isPaid =
-          !isSuperAdminUnpaid(currentUser) &&
-          (currentUser?.isPaid === true ||
-            currentUser?.paymentStatus === "Lunas" ||
-            currentUser?.payment_status === "Lunas" ||
-            currentUser?.paymentStatus === "Tidak Perlu Bayar" ||
-            localStorage.getItem("superadmin_paid") === "true");
-
-        if (!isPaid) {
-          // JANGAN BUAT/TAMPILKAN LABEL SEBELUM MELAKUKAN PEMBAYARAN
-          setPurchasedPlan(null);
-          localStorage.removeItem("active_subscription_plan");
-        } else {
-          const plan =
-            currentUser?.paymentPackage ||
-            currentUser?.payment_package ||
-            localStorage.getItem("active_subscription_plan") ||
-            localStorage.getItem("selected_checkout_plan");
-
-          setPurchasedPlan(plan ? formatSubscriptionDisplayName(String(plan)) : "Standard Plan");
-        }
-
-        // Verifikasi langsung dengan data database PostgreSQL (/api/auth/me) dengan cooldown 60 detik
-        // agar event "auth-changed" dari getMe() tidak memicu infinite loop
-        const nowMs = Date.now();
-        if (nowMs - lastMeSyncRef.current >= 60_000) {
-          lastMeSyncRef.current = nowMs;
-          ApiAuthService.getMe()
-            .then((freshUser) => {
-              if (freshUser) {
-                const isFreshPaid =
-                  !isSuperAdminUnpaid(freshUser) &&
-                  (freshUser.isPaid === true ||
-                    freshUser.paymentStatus === "Lunas" ||
-                    freshUser.payment_status === "Lunas" ||
-                    freshUser.paymentStatus === "Tidak Perlu Bayar");
-
-                if (!isFreshPaid) {
-                  setPurchasedPlan(null);
-                  localStorage.removeItem("active_subscription_plan");
-                  localStorage.removeItem("superadmin_paid");
-                } else {
-                  const freshPlan =
-                    freshUser.paymentPackage ||
-                    freshUser.payment_package ||
-                    localStorage.getItem("active_subscription_plan") ||
-                    "Standard Plan";
-                  const formatted = formatSubscriptionDisplayName(String(freshPlan));
-                  setPurchasedPlan(formatted);
-                  localStorage.setItem("superadmin_paid", "true");
-                  localStorage.setItem("active_subscription_plan", formatted);
-                }
-              }
-            })
-            .catch(() => {});
-        }
-      }
-    } catch {
-      setPurchasedPlan(null);
+    // Auto-fetch workspace for Super Admin if missing and not already fetched
+    if (
+      currentUser?.role === "Super Admin" &&
+      !AuthService.getActiveWorkspace()?.name &&
+      !currentUser?.workspaceName &&
+      !fetchedDefaultWorkspace &&
+      !isFetchingDefaultWorkspace
+    ) {
+      isFetchingDefaultWorkspace = true;
+      WorkspaceService.fetchAll()
+        .then((wsList) => {
+          if (Array.isArray(wsList) && wsList.length > 0) {
+            const firstWs = wsList[0];
+            const wsName = firstWs.companyName || firstWs.name;
+            fetchedDefaultWorkspace = wsName;
+            AuthService.setActiveWorkspace({
+              id: firstWs.id,
+              name: wsName,
+            });
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          isFetchingDefaultWorkspace = false;
+        });
     }
-  }, [propAdminName, propAdminRole, propAdminEmail, propWorkspaceName]);
 
-  useEffect(() => {
-    syncUserData();
+    // Global 60-second cooldown across route switches for /api/auth/me verification
+    const nowMs = Date.now();
+    if (currentUser?.role === "Super Admin" && nowMs - lastGlobalMeSyncAt >= 60_000) {
+      lastGlobalMeSyncAt = nowMs;
+      ApiAuthService.getMe()
+        .then((freshUser) => {
+          if (!freshUser) return;
+          const isFreshPaid =
+            !isSuperAdminUnpaid(freshUser) &&
+            (freshUser.isPaid === true ||
+              freshUser.paymentStatus === "Lunas" ||
+              freshUser.payment_status === "Lunas" ||
+              freshUser.paymentStatus === "Tidak Perlu Bayar");
 
-    window.addEventListener("workspace-changed", syncUserData);
-    window.addEventListener("auth-changed", syncUserData);
-    window.addEventListener("storage", syncUserData);
-
-    return () => {
-      window.removeEventListener("workspace-changed", syncUserData);
-      window.removeEventListener("auth-changed", syncUserData);
-      window.removeEventListener("storage", syncUserData);
-    };
-  }, [syncUserData]);
+          if (!isFreshPaid) {
+            localStorage.removeItem("active_subscription_plan");
+            localStorage.removeItem("superadmin_paid");
+          } else {
+            const freshPlan =
+              freshUser.paymentPackage ||
+              freshUser.payment_package ||
+              localStorage.getItem("active_subscription_plan") ||
+              "Standard Plan";
+            const formatted = formatSubscriptionDisplayName(String(freshPlan));
+            localStorage.setItem("superadmin_paid", "true");
+            localStorage.setItem("active_subscription_plan", formatted);
+          }
+          window.dispatchEvent(new Event("topbar-cache-updated"));
+        })
+        .catch(() => {});
+    }
+  }, [snapshot.hydrated, snapshot.rawAvatar, purchasedPlan]);
 
   // Close dropdown on outside click or Escape key
   useEffect(() => {
@@ -263,7 +326,7 @@ export default function TopBar({
 
   return (
     <>
-      <div className="hm-app-topbar w-full px-4 sm:px-6 lg:px-8 py-3 flex-wrap items-center justify-between gap-4 sticky top-0 z-30 hidden md:flex">
+      <div className="hm-app-topbar w-full h-[60px] px-4 sm:px-6 lg:px-8 items-center justify-between gap-4 sticky top-0 z-30 hidden md:flex shrink-0">
         {/* Workspace Pill (Hanya tampil jika ada workspace terpilih dan bukan pada halaman konfigurasi superadmin) */}
         {!isSuperAdminPage && currentWorkspaceName ? (
           <div className="hm-app-badge hm-app-badge--neutral">
@@ -274,7 +337,7 @@ export default function TopBar({
         )}
 
         {/* Right Admin Profile & Settings */}
-        <div className="flex items-center gap-3 ml-auto">
+        <div className="flex items-center gap-3 ml-auto shrink-0">
           {/* Label Paket yang Dibeli di samping Pengaturan (Eksklusif Khusus Super Admin) */}
           {currentAdminRole === "Super Admin" && purchasedPlan && (
             <div
@@ -339,10 +402,13 @@ export default function TopBar({
             aria-label="Lihat Profil Pengguna"
           >
             <div className="w-8 h-8 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)] flex items-center justify-center font-semibold text-xs shrink-0 border border-[var(--color-rule-2)] overflow-hidden">
-              {avatar ? (
-                <DecryptedImage
+              {avatar && failedAvatarSrc !== avatar ? (
+                <img
                   src={avatar}
                   alt={currentAdminName || "Avatar"}
+                  width={32}
+                  height={32}
+                  onError={() => setFailedAvatarSrc(avatar)}
                   className="w-full h-full object-cover"
                 />
               ) : getInitials(currentAdminName) ? (
@@ -351,15 +417,13 @@ export default function TopBar({
                 <User className="w-4 h-4 text-[var(--color-accent)]" />
               )}
             </div>
-            <div className="text-left">
-              <p className="text-xs font-semibold text-[var(--color-ink)] group-hover:text-[var(--color-accent)] leading-tight transition-colors">
-                {currentAdminName || "Pengguna"}
+            <div className="text-left min-w-0">
+              <p className="text-xs font-semibold text-[var(--color-ink)] group-hover:text-[var(--color-accent)] leading-tight transition-colors truncate max-w-[160px]">
+                {currentAdminName || (snapshot.hydrated ? "Pengguna" : "\u00A0")}
               </p>
-              {currentAdminRole ? (
-                <p className="text-[11px] text-[var(--color-muted)] mt-0.5">
-                  {currentAdminRole}
-                </p>
-              ) : null}
+              <p className="text-[11px] text-[var(--color-muted)] mt-0.5 leading-tight truncate max-w-[160px]">
+                {currentAdminRole || "\u00A0"}
+              </p>
             </div>
           </button>
         </div>
@@ -376,7 +440,6 @@ export default function TopBar({
         avatarUrl={avatar}
         onUpdateProfile={({ name, avatar: newAvatar }) => {
           if (name) {
-            setCurrentAdminName(name);
             localStorage.setItem("audit_pro_admin_name", name);
             const user = AuthService.getCurrentUser();
             if (user) {
@@ -384,7 +447,13 @@ export default function TopBar({
             }
           }
           if (newAvatar !== undefined) {
-            setAvatar(newAvatar);
+            const latestRaw = localStorage.getItem("audit_pro_avatar");
+            if (newAvatar && latestRaw) {
+              cachedAvatarPair = { raw: latestRaw, plain: newAvatar };
+            } else if (!newAvatar) {
+              cachedAvatarPair = null;
+            }
+            window.dispatchEvent(new Event("topbar-cache-updated"));
           }
         }}
       />

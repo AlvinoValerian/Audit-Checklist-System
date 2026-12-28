@@ -118,8 +118,10 @@ export interface BentoDarkClockConfig {
 }
 
 export interface FernlyBentoDashboardProps {
-  title: string;
-  subtitle: string;
+  title?: string;
+  subtitle?: string;
+  hideHeader?: boolean;
+  kpiTone?: "board" | "light";
   primaryAction?: BentoActionButton;
   secondaryAction?: BentoActionButton;
   headerExtra?: React.ReactNode;
@@ -177,8 +179,10 @@ const PILL_STATUS_TONES: Record<"emerald" | "amber" | "rose" | "neutral" | "sky"
 // =============================================================================
 
 export default function FernlyBentoDashboard({
-  title,
-  subtitle,
+  title = "",
+  subtitle = "",
+  hideHeader = false,
+  kpiTone = "board",
   primaryAction,
   secondaryAction,
   headerExtra,
@@ -328,97 +332,131 @@ export default function FernlyBentoDashboard({
       {/* =====================================================================
           HEADER ROW
          ===================================================================== */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-0.5">
-        <div>
-          <h1 className="hm-app-title text-xl sm:text-[24px] leading-tight">
-            {title}
-          </h1>
-          <p className="hm-app-subtitle mt-0.5">{subtitle}</p>
-        </div>
-
-        {(primaryAction || secondaryAction) && (
-          <div className="flex flex-wrap items-center gap-2">
-            {primaryAction && (
-              <button
-                type="button"
-                onClick={primaryAction.onClick}
-                disabled={primaryAction.disabled}
-                title={primaryAction.title}
-                className="hm-app-btn hm-app-btn--primary"
-              >
-                {primaryAction.icon}
-                <span>{primaryAction.label}</span>
-                {primaryAction.badge && (
-                  <span
-                    className={`hm-app-num px-1.5 py-0.5 rounded text-[11px] font-medium ${
-                      primaryAction.disabled
-                        ? "bg-[var(--color-paper-2)] text-[var(--color-muted)]"
-                        : "bg-white/15 text-[var(--color-board-type)]"
-                    }`}
-                  >
-                    {primaryAction.badge}
-                  </span>
-                )}
-              </button>
-            )}
-
-            {secondaryAction && (
-              <button
-                type="button"
-                onClick={secondaryAction.onClick}
-                disabled={secondaryAction.disabled}
-                title={secondaryAction.title}
-                className="hm-app-btn hm-app-btn--secondary"
-              >
-                {secondaryAction.icon}
-                <span>{secondaryAction.label}</span>
-              </button>
-            )}
+      {!hideHeader && (
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-0.5">
+          <div>
+            <h1 className="hm-app-title text-xl sm:text-[24px] leading-tight">
+              {title}
+            </h1>
+            <p className="hm-app-subtitle mt-0.5">{subtitle}</p>
           </div>
-        )}
-      </div>
+
+          {(primaryAction || secondaryAction) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {primaryAction && (
+                <button
+                  type="button"
+                  onClick={primaryAction.onClick}
+                  disabled={primaryAction.disabled}
+                  title={primaryAction.title}
+                  className="hm-app-btn hm-app-btn--primary"
+                >
+                  {primaryAction.icon}
+                  <span>{primaryAction.label}</span>
+                  {primaryAction.badge && (
+                    <span
+                      className={`hm-app-num px-1.5 py-0.5 rounded text-[11px] font-medium ${
+                        primaryAction.disabled
+                          ? "bg-[var(--color-paper-2)] text-[var(--color-muted)]"
+                          : "bg-white/15 text-[var(--color-board-type)]"
+                      }`}
+                    >
+                      {primaryAction.badge}
+                    </span>
+                  )}
+                </button>
+              )}
+
+              {secondaryAction && (
+                <button
+                  type="button"
+                  onClick={secondaryAction.onClick}
+                  disabled={secondaryAction.disabled}
+                  title={secondaryAction.title}
+                  className="hm-app-btn hm-app-btn--secondary"
+                >
+                  {secondaryAction.icon}
+                  <span>{secondaryAction.label}</span>
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Optional extra toolbar (misal filter tanggal/toko untuk Admin) */}
       {headerExtra}
 
       {/* =====================================================================
-          ROW 1: 4 BENTO KPI CARDS (#143343 NAVY BOARD)
+          ROW 1: 4 BENTO KPI CARDS
          ===================================================================== */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
-        {kpis.map((card) => (
-          <div
-            key={card.id}
-            className="hm-app-card--board relative overflow-hidden p-4 flex flex-col justify-between min-h-[118px]"
-          >
-            <div className="flex items-center justify-between gap-2 relative z-10">
-              <span className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight">
-                {card.title}
-              </span>
-              <button
-                type="button"
-                onClick={card.onClick}
-                title={card.actionTitle || card.title}
-                className="hm-app-icon-btn hm-app-icon-btn--board hm-nav-focus w-7 h-7 shrink-0"
-              >
-                <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.2]" />
-              </button>
-            </div>
+        {kpis.map((card) => {
+          const isLightCard = kpiTone === "light";
+          const badgeToneClass =
+            card.badgeTone === "emerald"
+              ? "hm-app-badge--success"
+              : card.badgeTone === "amber"
+              ? "hm-app-badge--warning"
+              : card.badgeTone === "rose"
+              ? "hm-app-badge--error"
+              : "hm-app-badge--neutral";
 
-            <div className="mt-2 relative z-10">
-              <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold tracking-tight leading-none text-[var(--color-board-type)]">
-                {isLoading ? "—" : card.value}
+          return (
+            <div
+              key={card.id}
+              className={`${
+                isLightCard ? "hm-app-card" : "hm-app-card--board"
+              } relative overflow-hidden p-4 flex flex-col justify-between min-h-[118px]`}
+            >
+              <div className="flex items-center justify-between gap-2 relative z-10">
+                <span
+                  className={`text-xs font-medium tracking-tight ${
+                    isLightCard ? "text-[var(--color-muted)]" : "text-[var(--color-paper-3)]"
+                  }`}
+                >
+                  {card.title}
+                </span>
+                <button
+                  type="button"
+                  onClick={card.onClick}
+                  title={card.actionTitle || card.title}
+                  className={`hm-app-icon-btn ${
+                    isLightCard ? "" : "hm-app-icon-btn--board hm-nav-focus"
+                  } w-7 h-7 shrink-0`}
+                >
+                  <ArrowUpRight className="w-3.5 h-3.5 stroke-[2.2]" />
+                </button>
               </div>
-              <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
-                {card.badge && (
-                  <span className="hm-app-badge hm-app-badge--board hm-app-num shrink-0">
-                    {card.badge}
-                  </span>
-                )}
-                <span className="truncate opacity-90">{card.subtitle}</span>
+
+              <div className="mt-2 relative z-10">
+                <div
+                  className={`hm-app-num text-[28px] sm:text-[32px] font-semibold tracking-tight leading-none ${
+                    isLightCard ? "text-[var(--color-ink)]" : "text-[var(--color-board-type)]"
+                  }`}
+                >
+                  {isLoading ? "—" : card.value}
+                </div>
+                <div
+                  className={`mt-2 flex items-center gap-1.5 text-xs ${
+                    isLightCard ? "text-[var(--color-muted)]" : "text-[var(--color-paper-3)]"
+                  }`}
+                >
+                  {card.badge && (
+                    <span
+                      className={`hm-app-badge ${
+                        isLightCard ? badgeToneClass : "hm-app-badge--board"
+                      } hm-app-num shrink-0`}
+                    >
+                      {card.badge}
+                    </span>
+                  )}
+                  <span className="truncate opacity-90">{card.subtitle}</span>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* =====================================================================

@@ -343,32 +343,31 @@ export default function DashboardMonitoringPage() {
           </div>
         )}
 
-        {/* 1. Reusable Bento Dashboard untuk Role Admin */}
+        {/* 1. Header Layout + Filter Monitoring (Tanpa Background Biru) */}
+        <MonitoringHeader
+          activeWorkspaceName={activeWorkspaceName}
+          workspaces={workspaces}
+          selectedWorkspaceId={activeWorkspaceId}
+          onWorkspaceChange={handleWorkspaceChange}
+          isSuperAdmin={isSuperAdmin}
+          selectedMonth={selectedMonth}
+          onMonthChange={setSelectedMonth}
+          selectedStore={selectedStore}
+          onStoreChange={setSelectedStore}
+          storeOptions={storeOptions}
+          selectedStatus={selectedStatus}
+          onStatusChange={setSelectedStatus}
+          startDate={startDate}
+          onStartDateChange={setStartDate}
+          endDate={endDate}
+          onEndDateChange={setEndDate}
+        />
+
+        {/* 2. Reusable Bento Dashboard untuk Role Admin */}
         <FernlyBentoDashboard
-          title="Dashboard Monitoring"
-          subtitle={`Pantau analitik, kepatuhan SOP, dan performa seluruh gerai pada ${activeWorkspaceName || "Workspace"}.`}
+          hideHeader
+          kpiTone="light"
           isLoading={isLoading}
-          headerExtra={
-            <MonitoringHeader
-              hideTitle
-              activeWorkspaceName={activeWorkspaceName}
-              workspaces={workspaces}
-              selectedWorkspaceId={activeWorkspaceId}
-              onWorkspaceChange={handleWorkspaceChange}
-              isSuperAdmin={isSuperAdmin}
-              selectedMonth={selectedMonth}
-              onMonthChange={setSelectedMonth}
-              selectedStore={selectedStore}
-              onStoreChange={setSelectedStore}
-              storeOptions={storeOptions}
-              selectedStatus={selectedStatus}
-              onStatusChange={setSelectedStatus}
-              startDate={startDate}
-              onStartDateChange={setStartDate}
-              endDate={endDate}
-              onEndDateChange={setEndDate}
-            />
-          }
           kpis={adminKpis}
           analyticsTitle="Skor Kepatuhan per Toko"
           analyticsSubtitle={`Periode ${selectedMonth}, klik batang untuk membuka laporan`}
