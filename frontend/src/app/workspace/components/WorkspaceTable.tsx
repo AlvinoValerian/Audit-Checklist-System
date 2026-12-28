@@ -77,21 +77,22 @@ export default function WorkspaceTable({
   const endIndex = Math.min(currentPage * itemsPerPage, filteredWorkspaces.length);
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+    <div className="hm-app-card overflow-hidden">
       {/* Toolbar: Search, Filter & Add Workspace */}
-      <div className="p-3.5 sm:p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="p-4 sm:p-5 border-b border-[var(--color-rule)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         {/* Search Input */}
         <div className="relative w-full sm:max-w-md">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 text-[var(--color-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
+            aria-label="Cari workspace atau perusahaan"
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
               setCurrentPage(1);
             }}
             placeholder="Cari workspace atau perusahaan..."
-            className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#193f53]/15 focus:border-[#193f53] transition-all placeholder:text-slate-400"
+            className="hm-app-input w-full pl-9 pr-4 font-medium placeholder:text-[var(--color-muted)]"
           />
         </div>
 
@@ -102,10 +103,11 @@ export default function WorkspaceTable({
             <button
               type="button"
               onClick={() => setIsFilterOpen(!isFilterOpen)}
-              className={`flex items-center gap-1.5 px-3 py-2 bg-white border ${statusFilter !== "Semua"
-                ? "border-sky-500 text-sky-600"
-                : "border-slate-200 text-slate-700"
-                } rounded-lg text-xs font-semibold hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer`}
+              className={`hm-app-btn hm-app-btn--secondary ${
+                statusFilter !== "Semua"
+                  ? "text-[var(--color-accent)] ring-1 ring-[var(--color-accent)]"
+                  : ""
+              }`}
             >
               <Filter className="w-3.5 h-3.5" />
               <span>{statusFilter === "Semua" ? "Filter" : statusFilter}</span>
@@ -117,7 +119,7 @@ export default function WorkspaceTable({
                   className="fixed inset-0 z-10"
                   onClick={() => setIsFilterOpen(false)}
                 />
-                <div className="absolute right-0 mt-2 w-40 bg-white rounded-xl shadow-lg border border-slate-100 py-1.5 z-20 overflow-hidden">
+                <div className="hm-app-popover absolute right-0 mt-2 w-40 py-1.5 z-20 overflow-hidden">
                   {(["Semua", "Aktif", "Nonaktif"] as const).map((status) => (
                     <button
                       key={status}
@@ -127,10 +129,11 @@ export default function WorkspaceTable({
                         setIsFilterOpen(false);
                         setCurrentPage(1);
                       }}
-                      className={`w-full text-left px-3.5 py-1.5 text-xs font-medium transition-colors ${statusFilter === status
-                        ? "bg-sky-50 text-sky-600 font-semibold"
-                        : "text-slate-600 hover:bg-slate-50"
-                        }`}
+                      className={`hm-app-row w-full text-left px-3.5 py-1.5 text-xs font-medium cursor-pointer ${
+                        statusFilter === status
+                          ? "bg-[var(--color-accent-soft)] text-[var(--color-accent)] font-semibold"
+                          : "text-[var(--color-ink-2)]"
+                      }`}
                     >
                       {status}
                     </button>
@@ -155,20 +158,16 @@ export default function WorkspaceTable({
                   ? "Kuota workspace aktif sudah penuh"
                   : undefined
               }
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors shadow-2xs shrink-0 ${
-                isWorkspaceLimitReached
-                  ? "bg-slate-200 text-slate-500 cursor-not-allowed"
-                  : "bg-[#193f53] hover:bg-[#143343] text-white cursor-pointer"
-              }`}
+              className="hm-app-btn hm-app-btn--primary shrink-0"
             >
               <Plus className="w-3.5 h-3.5 stroke-[2.2]" />
               <span>Tambah Workspace</span>
               {quota && !quota.unlimited && quota.maxWorkspaces !== null && (
                 <span
-                  className={`ml-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold leading-none tabular-nums ${
+                  className={`hm-app-num ml-0.5 px-1.5 py-0.5 rounded text-[11px] font-semibold leading-none ${
                     isWorkspaceLimitReached
-                      ? "bg-slate-300/80 text-slate-600"
-                      : "bg-white/15 text-white/95"
+                      ? "bg-[var(--color-paper-2)] text-[var(--color-muted)]"
+                      : "bg-white/15 text-[var(--color-board-type)]"
                   }`}
                 >
                   {quota.activeWorkspaces}/{quota.maxWorkspaces}
@@ -181,24 +180,24 @@ export default function WorkspaceTable({
 
       {/* Table Content */}
       <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse">
+        <table className="hm-app-table">
           <thead>
-            <tr className="bg-slate-50/70 border-b border-slate-200 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-              <th className="px-5 py-3 whitespace-nowrap">WORKSPACE</th>
-              <th className="px-5 py-3 whitespace-nowrap">TOTAL TOKO</th>
-              <th className="px-5 py-3 text-center whitespace-nowrap">DESKRIPSI OPERASIONAL</th>
-              <th className="px-5 py-3 text-center whitespace-nowrap">STATUS</th>
-              <th className="px-5 py-3 whitespace-nowrap">TANGGAL DIBUAT</th>
-              <th className="px-5 py-3 text-right whitespace-nowrap">ACTION</th>
+            <tr>
+              <th className="px-5 py-3">Workspace</th>
+              <th className="px-5 py-3">Total Toko</th>
+              <th className="px-5 py-3 text-center">Deskripsi Operasional</th>
+              <th className="px-5 py-3 text-center">Status</th>
+              <th className="px-5 py-3">Tanggal Dibuat</th>
+              <th className="px-5 py-3 text-right">Aksi</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 text-xs">
+          <tbody className="text-xs">
             {isLoading ? (
               <TableSkeleton rows={itemsPerPage} cols={6} hasThumbnail={true} />
             ) : paginatedWorkspaces.length === 0 ? (
               <EmptyStateTable
                 colSpan={6}
-                icon={<Building2 className="w-6 h-6 text-slate-400 stroke-[1.8]" />}
+                icon={<Building2 className="w-6 h-6 text-[var(--color-muted)] stroke-[1.8]" />}
                 title={isFiltered ? "Tidak Ada Workspace Yang Cocok" : "Belum Ada Workspace Terdaftar"}
                 description={
                   isFiltered
@@ -214,26 +213,23 @@ export default function WorkspaceTable({
               paginatedWorkspaces.map((ws) => {
                 const isSoftDeleted = ws.status === "Nonaktif";
                 return (
-                  <tr
-                    key={ws.id}
-                    className="hover:bg-slate-50/60 transition-colors group"
-                  >
-                    {/* 1. WORKSPACE */}
-                    <td className={`relative px-5 py-3.5 ${isSoftDeleted ? "opacity-40 grayscale" : ""}`}>
-                      <div className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-[#193f53] rounded-r opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <tr key={ws.id} className="group">
+                    {/* 1. Workspace */}
+                    <td className={`relative px-5 py-3.5 ${isSoftDeleted ? "opacity-45 grayscale" : ""}`}>
+                      <div className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-[var(--color-accent)] rounded-r opacity-0 group-hover:opacity-100 transition-opacity" />
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 border border-sky-100 flex items-center justify-center shrink-0">
+                        <div className="w-8 h-8 rounded-[var(--radius-input)] bg-[var(--color-accent-soft)] text-[var(--color-accent)] border border-[var(--color-rule)] flex items-center justify-center shrink-0">
                           <Building2 className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             {isSoftDeleted ? (
                               <span
-                                className="font-bold text-slate-500 text-xs sm:text-[13px] inline-flex items-center gap-1.5 cursor-not-allowed select-none"
+                                className="font-semibold text-[var(--color-muted)] text-xs sm:text-[13px] inline-flex items-center gap-1.5 cursor-not-allowed select-none"
                                 title="Workspace ini dinonaktifkan - Sistem operasional diberhentikan"
                               >
-                                <span className="line-through text-slate-400">{ws.name}</span>
-                                <span className="text-[10px] font-bold text-slate-500 bg-slate-200/90 border border-slate-300 px-1.5 py-0.5 rounded">
+                                <span className="line-through">{ws.name}</span>
+                                <span className="hm-app-badge hm-app-badge--neutral">
                                   Nonaktif
                                 </span>
                               </span>
@@ -247,16 +243,16 @@ export default function WorkspaceTable({
                                     companyName: ws.companyName || ws.name,
                                   });
                                 }}
-                                className="font-bold text-slate-900 text-xs sm:text-[13px] hover:text-sky-600 transition-colors inline-flex items-center gap-1.5 group/link cursor-pointer"
+                                className="font-semibold text-[var(--color-ink)] text-xs sm:text-[13px] hover:text-[var(--color-accent)] transition-colors inline-flex items-center gap-1.5 group/link cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-focus)] focus-visible:outline-offset-2 rounded"
                                 title={`Klik untuk masuk ke dashboard monitoring ${ws.name}`}
                               >
                                 <span className="group-hover/link:underline">{ws.name}</span>
-                                <ExternalLink className="w-3.5 h-3.5 text-sky-500 opacity-75 group-hover/link:opacity-100 group-hover/link:translate-x-0.5 transition-all shrink-0" />
+                                <ExternalLink className="w-3.5 h-3.5 text-[var(--color-accent-mid)] opacity-75 group-hover/link:opacity-100 group-hover/link:translate-x-0.5 transition-transform shrink-0" />
                               </Link>
                             )}
                           </div>
                           {ws.companyName && (
-                            <div className="text-[11px] text-slate-500 mt-0.5 truncate">
+                            <div className="text-xs text-[var(--color-muted)] mt-0.5 truncate">
                               {ws.companyName}
                             </div>
                           )}
@@ -264,42 +260,42 @@ export default function WorkspaceTable({
                       </div>
                     </td>
 
-                    {/* 2. TOTAL TOKO */}
-                    <td className={`px-5 py-3.5 ${isSoftDeleted ? "opacity-40 grayscale" : ""}`}>
-                      <span className="inline-block px-2.5 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-semibold rounded-md">
+                    {/* 2. Total Toko */}
+                    <td className={`px-5 py-3.5 ${isSoftDeleted ? "opacity-45 grayscale" : ""}`}>
+                      <span className="hm-app-badge hm-app-badge--neutral hm-app-num">
                         {ws.storeCount} Toko
                       </span>
                     </td>
 
-                    {/* 3. DESKRIPSI OPERASIONAL */}
-                    <td className={`px-5 py-3.5 max-w-sm ${isSoftDeleted ? "opacity-40 grayscale" : ""}`}>
+                    {/* 3. Deskripsi Operasional */}
+                    <td className={`px-5 py-3.5 max-w-sm ${isSoftDeleted ? "opacity-45 grayscale" : ""}`}>
                       <p
-                        className="text-slate-500 font-normal text-xs line-clamp-2 leading-relaxed"
+                        className="text-[var(--color-muted)] font-normal text-xs line-clamp-2 leading-relaxed"
                         title={ws.description}
                       >
                         {ws.description || "-"}
                       </p>
                     </td>
 
-                    {/* 4. STATUS */}
+                    {/* 4. Status */}
                     <td className="px-5 py-3.5 text-center">
                       {ws.status === "Aktif" ? (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200">
+                        <span className="hm-app-badge hm-app-badge--success">
                           Aktif
                         </span>
                       ) : (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-600 border border-rose-200">
+                        <span className="hm-app-badge hm-app-badge--error">
                           Nonaktif
                         </span>
                       )}
                     </td>
 
-                    {/* 5. TANGGAL DIBUAT */}
-                    <td className={`px-5 py-3.5 text-slate-500 font-normal text-xs whitespace-nowrap ${isSoftDeleted ? "opacity-40 grayscale" : ""}`}>
+                    {/* 5. Tanggal Dibuat */}
+                    <td className={`hm-app-num px-5 py-3.5 text-[var(--color-muted)] font-normal text-xs whitespace-nowrap ${isSoftDeleted ? "opacity-45 grayscale" : ""}`}>
                       {ws.createdAt}
                     </td>
 
-                    {/* 6. ACTION */}
+                    {/* 6. Aksi */}
                     <td className="px-5 py-3.5 text-right whitespace-nowrap">
                       <ActionButtons
                         alignRestoreWithDelete={false}

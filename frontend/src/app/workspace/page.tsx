@@ -2,9 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import DashboardLayout from "@/components/layout/DashboardLayout";
-import Header from "@/components/layout/Header";
-import WorkspaceStats from "./components/WorkspaceStats";
+import DashboardLayout, { SUPER_ADMIN_CONTENT_CLASS } from "@/components/layout/DashboardLayout";
+import SuperAdminBentoDashboard from "./components/SuperAdminBentoDashboard";
 import WorkspaceTable from "./components/WorkspaceTable";
 import CreateWorkspaceModal from "./components/CreateWorkspaceModal";
 import EditWorkspaceModal from "./components/EditWorkspaceModal";
@@ -21,15 +20,8 @@ import {
   User,
   MapPin,
   AlertCircle,
-  Loader2,
   LayoutGrid,
-  ExternalLink,
-  Sparkles,
-  ShieldCheck,
-  Info,
-  X,
   ArrowRight,
-  CreditCard,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -60,17 +52,14 @@ export default function WorkspacePage() {
 
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
-  // State Banner Panduan Masuk Workspace
-  const [showGuideBanner, setShowGuideBanner] = useState(true);
-
   // Periksa status pembayaran saat masuk ke workspace (Eksklusif Super Admin)
   useEffect(() => {
     try {
-      const currentUser = AuthService.getCurrentUser();
-      const isSuperAdmin = !currentUser?.role || currentUser?.role === "Super Admin";
+      const user = AuthService.getCurrentUser();
+      const isSuperAdmin = !user?.role || user?.role === "Super Admin";
       const isPaid =
-        (currentUser as any)?.paymentStatus === "Lunas" ||
-        (currentUser as any)?.isPaid === true ||
+        user?.paymentStatus === "Lunas" ||
+        user?.isPaid === true ||
         localStorage.getItem("superadmin_paid") === "true";
       const requireCheckout = localStorage.getItem("show_payment_modal_on_workspace") === "true";
       const pendingPayment = localStorage.getItem("pending_superadmin_payment") === "true";
@@ -92,38 +81,26 @@ export default function WorkspacePage() {
           buildCheckoutUrl({
             plan: savedPlan,
             isYearly,
-            rawId: currentUser?.rawId,
-            superAdminId: currentUser?.id,
-            email: currentUser?.email,
-            name: currentUser?.fullName,
+            rawId: user?.rawId,
+            superAdminId: user?.id,
+            email: user?.email,
+            name: user?.fullName,
           })
         );
         return;
       }
-
-      const dismissed = localStorage.getItem("dismissed_workspace_guide_v1");
-      if (dismissed === "true") {
-        setShowGuideBanner(false);
-      }
     } catch {}
   }, [router]);
 
-  const handleDismissGuide = () => {
-    setShowGuideBanner(false);
-    try {
-      localStorage.setItem("dismissed_workspace_guide_v1", "true");
-    } catch {}
-  };
-
-  const handleShowGuide = () => {
-    setShowGuideBanner(true);
-    try {
-      localStorage.removeItem("dismissed_workspace_guide_v1");
-    } catch {}
+  const handleScrollToTable = () => {
+    const el = document.getElementById("workspace-table-section");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   };
 
   /**
-   * Mengambil data workspace langsung dari database PostgreSQL via backend API
+   * Mengambil data workspace & admin langsung dari database PostgreSQL via backend API
    */
   const refreshData = async (options?: { silent?: boolean }) => {
     const isSilent = options?.silent ?? false;
@@ -151,16 +128,48 @@ export default function WorkspacePage() {
   };
 
   useEffect(() => {
-    refreshData();
-
-    // Auto-refresh silent polling di background setiap 5 detik
-    const interval = setInterval(() => {
-      if (!isCreateModalOpen && !isEditModalOpen && !isDeleteModalOpen && !selectedDetailWorkspace) {
-        refreshData({ silent: true });
+    let active = true;
+    const loadInitial = async () => {
+      try {
+        const [list, quotaSnapshot] = await Promise.all([
+          WorkspaceService.fetchAll(false),
+          WorkspaceService.fetchQuota(undefined, false),
+        ]);
+        if (!active) return;
+        setWorkspaces(list);
+        setStats(WorkspaceService.getStats(list));
+        if (quotaSnapshot) setQuota(quotaSnapshot);
+      } catch (err: unknown) {
+        if (!active) return;
+        const errorMessage =
+          err instanceof Error ? err.message : "Gagal memuat data workspace.";
+        console.error("Gagal mengambil data workspace:", errorMessage);
+        toast.error(errorMessage);
+      } finally {
+        if (active) setIsLoading(false);
       }
-    }, 5000);
+    };
 
-    return () => clearInterval(interval);
+    void loadInitial();
+
+    // Auto-refresh silent polling di background setiap 20 detik saat tab aktif
+    const interval = setInterval(() => {
+      if (
+        !document.hidden &&
+        !isCreateModalOpen &&
+        !isEditModalOpen &&
+        !isDeleteModalOpen &&
+        !selectedDetailWorkspace
+      ) {
+        void refreshData({ silent: true });
+      }
+    }, 20000);
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isCreateModalOpen, isEditModalOpen, isDeleteModalOpen, selectedDetailWorkspace]);
 
   const handleUpgradeNavigation = () => {
@@ -316,30 +325,34 @@ export default function WorkspacePage() {
   };
 
   return (
-    <DashboardLayout>
-      <Header
-        title="Workspace"
-        subtitle="Kelola data unit kerja dan statistik audit toko"
-      />
-
-      <WorkspaceStats stats={stats} />
+    <DashboardLayout contentClassName={SUPER_ADMIN_CONTENT_CLASS}>
+      <div className="max-w-7xl mx-auto">
+        <SuperAdminBentoDashboard
+          workspaces={workspaces}
+          stats={stats}
+          quota={quota}
+          isLoading={isLoading}
+          onAddWorkspace={handleOpenCreateModal}
+          onEnterWorkspace={handleEnterWorkspace}
+          onScrollToTable={handleScrollToTable}
+        />
 
       {/* Peringatan Over-Quota Paket (hanya muncul jika melebihi kuota) */}
       {quota && !quota.unlimited && quota.isOverQuota && (
-        <div className="mb-5 rounded-2xl border border-rose-300 bg-rose-50/90 text-rose-950 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+        <div className="mb-5 rounded-[var(--radius-card)] border border-[var(--color-error-rule)] bg-[var(--color-error-bg)] text-[var(--color-error-ink)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 bg-rose-100 text-rose-600">
+            <div className="w-8 h-8 rounded-[var(--radius-input)] flex items-center justify-center shrink-0 mt-0.5 bg-[var(--color-cotton)] text-[var(--color-error-ink)] border border-[var(--color-error-rule)]">
               <AlertCircle className="w-4 h-4" />
             </div>
             <div className="text-xs leading-relaxed">
-              <div className="font-extrabold flex flex-wrap items-center gap-2">
+              <div className="font-semibold flex flex-wrap items-center gap-2">
                 <span>{`Over-Quota Paket ${quota.planName}`}</span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/80 border border-slate-200/80 text-slate-700">
-                  {quota.activeWorkspaces}/{quota.maxWorkspaces ?? "-"} Workspace •{" "}
+                <span className="hm-app-badge hm-app-badge--neutral hm-app-num">
+                  {quota.activeWorkspaces}/{quota.maxWorkspaces ?? "-"} Workspace |{" "}
                   {quota.activeStores}/{quota.maxStores ?? "-"} Toko
                 </span>
               </div>
-              <p className="text-xs opacity-85 mt-0.5">
+              <p className="text-xs opacity-90 mt-0.5">
                 Pemakaian workspace/toko aktif melebihi batas paket saat ini. Pembuatan jadwal &amp; penambahan cabang baru dibatasi sementara hingga Anda upgrade paket atau menonaktifkan kelebihan cabang.
               </p>
             </div>
@@ -348,105 +361,37 @@ export default function WorkspacePage() {
           <button
             type="button"
             onClick={handleUpgradeNavigation}
-            className="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 cursor-pointer transition-colors bg-rose-600 hover:bg-rose-700 text-white"
+            className="hm-app-btn hm-app-btn--primary shrink-0"
           >
             Upgrade Paket
           </button>
         </div>
       )}
 
-      {/* Modern Notice: Panduan Masuk Workspace untuk Super Admin */}
-      {showGuideBanner ? (
-        <div className="mb-5 sm:mb-6 rounded-2xl border border-sky-200/80 bg-gradient-to-r from-sky-50/90 via-white to-blue-50/40 p-4 sm:p-5 shadow-2xs relative overflow-hidden transition-all duration-300">
-          {/* Subtle background decorative glow */}
-          <div className="absolute top-0 right-0 -mt-6 -mr-6 w-36 h-36 bg-sky-200/40 rounded-full blur-2xl pointer-events-none" />
-
-          <div className="flex items-start justify-between gap-3 sm:gap-4 relative z-10">
-            <div className="flex items-start gap-3 sm:gap-3.5">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#193f53] to-sky-600 text-white flex items-center justify-center shrink-0 shadow-2xs mt-0.5">
-                <Sparkles className="w-4 h-4 text-sky-200" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2 mb-1 flex-wrap">
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sky-100 text-sky-800 border border-sky-200/80">
-                    <ShieldCheck className="w-3 h-3 text-sky-600" />
-                    Panduan Super Admin
-                  </span>
-                  <span className="text-[11px] text-slate-400 font-medium hidden sm:inline">
-                    • Navigasi Ruang Kerja
-                  </span>
-                </div>
-                <h3 className="text-xs sm:text-sm font-bold text-slate-900 leading-snug">
-                  Cara Memasuki Ruang Kerja (Workspace) Toko
-                </h3>
-                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                  Sebagai Super Admin, Anda dapat berpindah dan mengelola data audit gerai toko pada workspace yang dituju dengan 2 cara:
-                </p>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 mt-3">
-                  {/* Cara 1 */}
-                  <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-white/95 border border-sky-100 shadow-3xs hover:border-sky-300 transition-colors">
-                    <div className="w-5 h-5 rounded-md bg-sky-100 text-sky-700 flex items-center justify-center font-bold text-[11px] shrink-0 mt-0.5">
-                      1
-                    </div>
-                    <div className="text-xs">
-                      <span className="font-bold text-slate-800">Klik Langsung Judul Workspace</span>
-                      <p className="text-slate-500 text-[11px] mt-0.5 leading-snug">
-                        Klik tautan nama workspace pada tabel berikon <ExternalLink className="w-3 h-3 inline text-sky-600 mx-0.5 -translate-y-px" /> untuk langsung berpindah ke Dashboard Monitoring.
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Cara 2 */}
-                  <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-white/95 border border-sky-100 shadow-3xs hover:border-sky-300 transition-colors">
-                    <div className="w-5 h-5 rounded-md bg-sky-100 text-sky-700 flex items-center justify-center font-bold text-[11px] shrink-0 mt-0.5">
-                      2
-                    </div>
-                    <div className="text-xs">
-                      <span className="font-bold text-slate-800">Melalui Modal Detail Workspace</span>
-                      <p className="text-slate-500 text-[11px] mt-0.5 leading-snug">
-                        Klik tombol mata (Lihat Detail) pada kolom Action, lalu pilih tombol <strong className="text-sky-700">&quot;Masuk Workspace&quot;</strong>.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Tombol Tutup Banner */}
-            <button
-              type="button"
-              onClick={handleDismissGuide}
-              className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-white/60 transition-colors shrink-0"
-              title="Tutup panduan ini"
-            >
-              <X className="w-4 h-4" />
-            </button>
+      <div id="workspace-table-section" className="scroll-mt-6">
+        <div className="flex items-center justify-between gap-2 mb-3 px-1">
+          <div>
+            <h2 className="hm-app-title text-base sm:text-lg">
+              Semua Workspace
+            </h2>
+            <p className="hm-app-subtitle">
+              Klik nama workspace untuk masuk langsung ke Dashboard Monitoring cabang gerai.
+            </p>
           </div>
         </div>
-      ) : (
-        <div className="flex justify-end mb-3">
-          <button
-            type="button"
-            onClick={handleShowGuide}
-            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100/80 border border-sky-200/60 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
-          >
-            <Info className="w-3.5 h-3.5 text-sky-600" />
-            <span>Panduan Akses Workspace</span>
-          </button>
-        </div>
-      )}
 
-      <WorkspaceTable
-        workspaces={workspaces}
-        isLoading={isLoading}
-        isWorkspaceLimitReached={Boolean(quota && !quota.unlimited && quota.isWorkspaceLimitReached)}
-        quota={quota}
-        onAdd={handleOpenCreateModal}
-        onDetail={(ws) => setSelectedDetailWorkspace(ws)}
-        onEdit={handleOpenEditModal}
-        onDelete={handleOpenDeleteModal}
-      />
+        <WorkspaceTable
+          workspaces={workspaces}
+          isLoading={isLoading}
+          isWorkspaceLimitReached={Boolean(quota && !quota.unlimited && quota.isWorkspaceLimitReached)}
+          quota={quota}
+          onAdd={handleOpenCreateModal}
+          onDetail={(ws) => setSelectedDetailWorkspace(ws)}
+          onEdit={handleOpenEditModal}
+          onDelete={handleOpenDeleteModal}
+        />
+      </div>
+      </div>
 
       {/* 1. Modal Tambah Workspace (Create) */}
       <CreateWorkspaceModal
@@ -509,22 +454,21 @@ export default function WorkspacePage() {
           >
             <div className="space-y-4">
               {/* Header Profile Workspace */}
-              <div className="flex items-center justify-between p-3.5 rounded-2xl bg-gradient-to-r from-sky-50 via-slate-50 to-white border border-slate-200/90">
+              <div className="hm-app-well flex items-center justify-between p-3.5 border border-[var(--color-rule)]">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-[#193f53] text-white flex items-center justify-center font-bold text-base shadow-xs shrink-0">
-                    <Building2 className="w-5 h-5 text-sky-200" />
+                  <div className="w-11 h-11 rounded-[var(--radius-card)] bg-[var(--color-accent)] text-[var(--color-accent-ink)] flex items-center justify-center font-semibold text-base shrink-0">
+                    <Building2 className="w-5 h-5 text-[var(--color-paper-3)]" />
                   </div>
                   <div>
-                    <h4 className="font-bold text-slate-900 text-sm sm:text-base leading-tight">
+                    <h4 className="hm-app-title text-sm sm:text-base leading-tight">
                       {selectedDetailWorkspace.name}
                     </h4>
                     <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-xs text-slate-500 font-medium">
+                      <span className="text-xs text-[var(--color-muted)] font-medium">
                         {selectedDetailWorkspace.companyName ||
                           selectedDetailWorkspace.name}
                       </span>
-                      <span className="text-slate-300">•</span>
-                      <span className="text-xs text-sky-700 font-semibold">
+                      <span className="hm-app-badge hm-app-badge--neutral">
                         {selectedDetailWorkspace.category ||
                           selectedDetailWorkspace.companyCategory ||
                           "Ritel Modern"}
@@ -533,12 +477,12 @@ export default function WorkspacePage() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 px-3 py-1 bg-white rounded-xl border border-slate-200 shadow-2xs">
-                  <Store className="w-4 h-4 text-[#193f53]" />
-                  <span className="font-bold text-xs text-slate-800">
+                <div className="hm-app-badge hm-app-badge--neutral hm-app-num px-3 py-1.5">
+                  <Store className="w-4 h-4 text-[var(--color-accent)]" />
+                  <span className="font-semibold text-xs">
                     {selectedDetailWorkspace.storeCount}
                   </span>
-                  <span className="text-xs text-slate-500 font-medium">
+                  <span className="text-xs font-normal">
                     Outlet Aktif
                   </span>
                 </div>
@@ -550,10 +494,10 @@ export default function WorkspacePage() {
                 <div className="space-y-3">
                   {/* Deskripsi Workspace */}
                   <div>
-                    <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                      DESKRIPSI WORKSPACE
+                    <div className="text-xs font-semibold text-[var(--color-muted)] mb-1">
+                      Deskripsi Workspace
                     </div>
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-600 leading-relaxed min-h-[75px]">
+                    <div className="hm-app-well p-3 text-xs text-[var(--color-ink-2)] leading-relaxed min-h-[75px]">
                       {selectedDetailWorkspace.description ||
                         selectedDetailWorkspace.companyDescription ||
                         "-"}
@@ -562,13 +506,13 @@ export default function WorkspacePage() {
 
                   {/* Kontak Person (PIC) */}
                   <div>
-                    <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                      KONTAK PERSON (PIC)
+                    <div className="text-xs font-semibold text-[var(--color-muted)] mb-1">
+                      Kontak Person (PIC)
                     </div>
-                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center gap-2.5 text-xs text-slate-700 font-medium">
-                      <User className="w-4 h-4 text-slate-400 shrink-0" />
+                    <div className="hm-app-well p-2.5 flex items-center gap-2.5 text-xs text-[var(--color-ink)] font-medium">
+                      <User className="w-4 h-4 text-[var(--color-muted)] shrink-0" />
                       <span>
-                        {picName} {picPhone !== "-" ? `• ${picPhone}` : ""}
+                        {picName} {picPhone !== "-" ? `(${picPhone})` : ""}
                       </span>
                     </div>
                   </div>
@@ -578,11 +522,11 @@ export default function WorkspacePage() {
                 <div className="space-y-3">
                   {/* Alamat Kantor Pusat */}
                   <div>
-                    <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                      ALAMAT KANTOR PUSAT
+                    <div className="text-xs font-semibold text-[var(--color-muted)] mb-1">
+                      Alamat Kantor Pusat
                     </div>
-                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 flex items-start gap-2.5 text-xs text-slate-600 leading-relaxed min-h-[75px]">
-                      <MapPin className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                    <div className="hm-app-well p-3 flex items-start gap-2.5 text-xs text-[var(--color-ink-2)] leading-relaxed min-h-[75px]">
+                      <MapPin className="w-4 h-4 text-[var(--color-muted)] shrink-0 mt-0.5" />
                       <span>{address}</span>
                     </div>
                   </div>
@@ -590,10 +534,10 @@ export default function WorkspacePage() {
                   {/* Toko Terdaftar */}
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                        TOKO TERDAFTAR
+                      <span className="text-xs font-semibold text-[var(--color-muted)]">
+                        Toko Terdaftar
                       </span>
-                      <span className="text-xs text-slate-500 font-medium">
+                      <span className="hm-app-num text-xs text-[var(--color-muted)] font-medium">
                         {storeList.length} Toko Terdaftar
                       </span>
                     </div>
@@ -603,13 +547,13 @@ export default function WorkspacePage() {
                         storeList.map((storeName, i) => (
                           <div
                             key={i}
-                            className="bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-700 font-medium hover:border-slate-300 transition-colors"
+                            className="bg-[var(--color-paper)] border border-[var(--color-rule)] rounded-[var(--radius-input)] px-3 py-1.5 text-xs text-[var(--color-ink)] font-medium hover:border-[var(--color-rule-2)] transition-colors"
                           >
                             {storeName}
                           </div>
                         ))
                       ) : (
-                        <div className="text-xs text-slate-400 italic py-3 text-center bg-slate-50 border border-slate-100 rounded-lg">
+                        <div className="hm-app-well text-xs text-[var(--color-muted)] italic py-3 text-center">
                           Belum ada toko yang terdaftar di workspace ini
                         </div>
                       )}
@@ -619,17 +563,17 @@ export default function WorkspacePage() {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--color-rule)]">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => handleEnterWorkspace(selectedDetailWorkspace)}
-                    className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-sky-600 to-[#193f53] hover:from-sky-700 hover:to-[#143343] rounded-lg transition-all shadow-xs flex items-center gap-2 cursor-pointer"
+                    className="hm-app-btn hm-app-btn--primary"
                     title="Masuk ke Dashboard Monitoring Workspace ini"
                   >
-                    <LayoutGrid className="w-3.5 h-3.5 text-sky-200" />
+                    <LayoutGrid className="w-3.5 h-3.5 text-[var(--color-paper-3)]" />
                     <span>Masuk Workspace</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-sky-200 ml-0.5" />
+                    <ArrowRight className="w-3.5 h-3.5 text-[var(--color-paper-3)] ml-0.5" />
                   </button>
                 </div>
 
@@ -637,7 +581,7 @@ export default function WorkspacePage() {
                   <button
                     type="button"
                     onClick={() => setSelectedDetailWorkspace(null)}
-                    className="px-4 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer"
+                    className="hm-app-btn hm-app-btn--secondary"
                   >
                     Tutup
                   </button>
@@ -649,7 +593,7 @@ export default function WorkspacePage() {
                         setSelectedDetailWorkspace(null);
                         handleOpenEditModal(wsToEdit);
                       }}
-                      className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#193f53] hover:bg-[#143343] rounded-lg transition-colors shadow-2xs flex items-center gap-2 cursor-pointer"
+                      className="hm-app-btn hm-app-btn--primary"
                     >
                       <Pencil className="w-3.5 h-3.5" />
                       <span>Edit Workspace</span>

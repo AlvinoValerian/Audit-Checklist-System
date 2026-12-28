@@ -290,25 +290,19 @@ async function getTenantQuotaSnapshot(dbClient, superAdminId, options = {}) {
   const sub = resolveSuperAdminSubscription(sa);
   const plan = resolvePlanQuotaForSuperAdmin(sa);
 
-  const [activeWorkspaces, totalWorkspaces, activeStores, totalStores] = await Promise.all([
-    client.workspace.count({
-      where: { super_admin_id: saId, status: { not: 'inactive' } },
-    }),
-    client.workspace.count({
-      where: { super_admin_id: saId },
-    }),
-    client.store.count({
-      where: {
-        status: { not: 'inactive' },
-        workspace: { super_admin_id: saId, status: { not: 'inactive' } },
-      },
-    }),
-    client.store.count({
-      where: {
-        workspace: { super_admin_id: saId },
-      },
-    }),
-  ]);
+  const countRows = await client.$queryRawUnsafe(
+    `SELECT
+       (SELECT COUNT(*)::int FROM workspace WHERE super_admin_id = $1 AND status <> 'inactive') AS active_workspaces,
+       (SELECT COUNT(*)::int FROM workspace WHERE super_admin_id = $1) AS total_workspaces,
+       (SELECT COUNT(*)::int FROM store s INNER JOIN workspace w ON w.workspace_id = s.workspace_id WHERE w.super_admin_id = $1 AND w.status <> 'inactive' AND s.status <> 'inactive') AS active_stores,
+       (SELECT COUNT(*)::int FROM store s INNER JOIN workspace w ON w.workspace_id = s.workspace_id WHERE w.super_admin_id = $1) AS total_stores`,
+    saId
+  );
+  const counts = countRows && countRows[0] ? countRows[0] : {};
+  const activeWorkspaces = Number(counts.active_workspaces || 0);
+  const totalWorkspaces = Number(counts.total_workspaces || 0);
+  const activeStores = Number(counts.active_stores || 0);
+  const totalStores = Number(counts.total_stores || 0);
 
   const isWorkspaceLimitReached = !plan.unlimited && activeWorkspaces >= plan.maxWorkspaces;
   const isStoreLimitReached = !plan.unlimited && activeStores >= plan.maxStores;

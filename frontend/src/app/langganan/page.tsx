@@ -17,7 +17,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
-import DashboardLayout from "@/components/layout/DashboardLayout";
+import DashboardLayout, { SUPER_ADMIN_CONTENT_CLASS } from "@/components/layout/DashboardLayout";
 import DemoStatusAndRequestPanel from "@/components/subscription/DemoStatusAndRequestPanel";
 import { AuthService, AuthUser, TenantQuotaSnapshot } from "@/lib/auth";
 import { apiFetch } from "@/lib/api-client";
@@ -307,14 +307,14 @@ export default function LanggananPage() {
   };
 
   return (
-    <DashboardLayout>
-      <div className="w-full max-w-3xl mx-auto pb-16 space-y-6">
+    <DashboardLayout contentClassName={SUPER_ADMIN_CONTENT_CLASS}>
+      <div className="w-full max-w-4xl mx-auto pb-16 space-y-5">
         {/* HEADER HALAMAN */}
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+          <h1 className="hm-app-title text-xl sm:text-[24px] leading-tight">
             Langganan
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="hm-app-subtitle mt-0.5">
             {isExpired
               ? "Masa aktif paket Anda berakhir. Menu operasional terkunci sementara hingga perpanjangan selesai."
               : isPendingDemo
@@ -327,21 +327,21 @@ export default function LanggananPage() {
 
         {/* BANNER OVER-QUOTA JIKA AKTIF MELEBIHI BATAS PAKET */}
         {isPaid && quota?.isOverQuota && (
-          <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="rounded-[var(--radius-card)] border border-[var(--color-warning-rule)] bg-[var(--color-warning-bg)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-              <div className="text-xs sm:text-sm text-amber-950">
-                <p className="font-extrabold">Pemakaian Cabang Melebihi Kuota Paket ({quota.planName})</p>
-                <p className="text-xs text-amber-800 mt-0.5 leading-relaxed">
-                  Saat ini aktif <strong>{quota.activeWorkspaces}/{quota.maxWorkspaces} workspace</strong> dan{" "}
-                  <strong>{quota.activeStores}/{quota.maxStores} toko</strong>. Upgrade paket atau nonaktifkan kelebihan cabang agar pembuatan jadwal dan cabang baru tidak tertahan.
+              <AlertTriangle className="w-5 h-5 text-[var(--color-warning-ink)] shrink-0 mt-0.5" />
+              <div className="text-xs sm:text-sm text-[var(--color-warning-ink)]">
+                <p className="font-semibold">Pemakaian Cabang Melebihi Kuota Paket ({quota.planName})</p>
+                <p className="text-xs opacity-90 mt-0.5 leading-relaxed">
+                  Saat ini aktif <strong className="hm-app-num">{quota.activeWorkspaces}/{quota.maxWorkspaces} workspace</strong> dan{" "}
+                  <strong className="hm-app-num">{quota.activeStores}/{quota.maxStores} toko</strong>. Upgrade paket atau nonaktifkan kelebihan cabang agar pembuatan jadwal dan cabang baru tidak tertahan.
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={goToLandingPricing}
-              className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 cursor-pointer"
+              className="hm-app-btn hm-app-btn--primary shrink-0"
             >
               Upgrade Paket
             </button>
@@ -359,15 +359,13 @@ export default function LanggananPage() {
 
         {/* CARD UTAMA STATUS PAKET */}
         <div
-          className={`rounded-2xl sm:rounded-3xl p-6 sm:p-7 text-white shadow-md transition-all border border-white/15 ${
-            isExpired
-              ? "bg-gradient-to-r from-rose-900 via-rose-800 to-[#193f53]"
-              : "bg-gradient-to-r from-[#26455E] via-[#1f567f] to-[#0284c7] shadow-[#26455E]/15"
+          className={`relative overflow-hidden p-6 sm:p-7 ${
+            isExpired ? "hm-app-card--expired" : "hm-app-card--board"
           }`}
         >
-          <div className="flex items-start justify-between">
+          <div className="relative z-10 flex items-start justify-between">
             <div>
-              <span className="text-xs sm:text-sm font-medium text-sky-100/90">
+              <span className="text-xs sm:text-sm font-medium text-[var(--color-paper-3)]">
                 {isExpired
                   ? "Langganan Berakhir (Akses Billing-Only)"
                   : isPendingDemo
@@ -378,49 +376,49 @@ export default function LanggananPage() {
                   ? "Paket Aktif"
                   : "Paket Dipilih (Menunggu Pembayaran)"}
               </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-1">
+              <h2 className="text-2xl sm:text-3xl font-semibold text-[var(--color-board-type)] tracking-tight mt-1 font-[var(--font-display)]">
                 {displayPackageName}
               </h2>
-              <p className="text-sm sm:text-base text-sky-100/90 font-normal mt-0.5">
+              <p className="text-sm sm:text-base text-[var(--color-paper-3)] opacity-90 font-normal mt-0.5">
                 {periodLabel}
               </p>
             </div>
 
-            <div className="w-11 h-11 rounded-xl bg-white/15 backdrop-blur-xs flex items-center justify-center text-white shrink-0 shadow-2xs border border-white/15">
+            <div className="w-11 h-11 rounded-[var(--radius-card)] bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
               <CreditCard className="w-5 h-5 stroke-[2.2]" />
             </div>
           </div>
 
-          <div className="mt-8 sm:mt-10 flex flex-wrap items-center justify-between gap-3 text-white">
-            <div className="flex items-center gap-1.5 text-xs sm:text-sm font-bold tracking-wide">
+          <div className="relative z-10 mt-8 sm:mt-10 flex flex-wrap items-center justify-between gap-3 text-[var(--color-board-type)]">
+            <div className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
               {isPaid ? (
                 <>
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 stroke-[2.5]" />
-                  <span>AKTIF</span>
+                  <CheckCircle2 className="w-4 h-4 text-[var(--color-paper-3)] stroke-[2.5]" />
+                  <span>Aktif</span>
                 </>
               ) : isExpired ? (
                 <>
-                  <CalendarX2 className="w-4 h-4 text-rose-200 stroke-[2.5]" />
-                  <span className="text-rose-100">KADALUARSA</span>
+                  <CalendarX2 className="w-4 h-4 text-[var(--color-error-rule)] stroke-[2.5]" />
+                  <span className="text-[var(--color-error-rule)]">Kadaluarsa</span>
                 </>
               ) : isPendingDemo ? (
                 <>
-                  <Clock className="w-4 h-4 text-amber-300 stroke-[2.5]" />
-                  <span className="text-amber-200">MENUNGGU ACC DEMO</span>
+                  <Clock className="w-4 h-4 text-[var(--color-warning-rule)] stroke-[2.5]" />
+                  <span className="text-[var(--color-warning-rule)]">Menunggu ACC Demo</span>
                 </>
               ) : isRejectedDemo ? (
                 <>
-                  <XCircle className="w-4 h-4 text-rose-200 stroke-[2.5]" />
-                  <span className="text-rose-100">DEMO DITOLAK</span>
+                  <XCircle className="w-4 h-4 text-[var(--color-error-rule)] stroke-[2.5]" />
+                  <span className="text-[var(--color-error-rule)]">Demo Ditolak</span>
                 </>
               ) : (
                 <>
-                  <Clock className="w-4 h-4 text-amber-300 stroke-[2.5]" />
-                  <span className="text-amber-200">MENUNGGU PEMBAYARAN</span>
+                  <Clock className="w-4 h-4 text-[var(--color-warning-rule)] stroke-[2.5]" />
+                  <span className="text-[var(--color-warning-rule)]">Menunggu Pembayaran</span>
                 </>
               )}
             </div>
-            <div className="text-xs sm:text-sm text-sky-100 font-medium">
+            <div className="hm-app-num text-xs sm:text-sm text-[var(--color-paper-3)] font-medium">
               {isPaid
                 ? `${remainingDays} hari tersisa`
                 : isExpired
@@ -441,7 +439,7 @@ export default function LanggananPage() {
                 used: quota.activeWorkspaces,
                 max: quota.maxWorkspaces,
                 isFull: quota.isWorkspaceLimitReached,
-                barClass: "bg-[#193f53]",
+                barClass: "bg-[var(--color-accent)]",
               },
               {
                 key: "store",
@@ -450,7 +448,7 @@ export default function LanggananPage() {
                 used: quota.activeStores,
                 max: quota.maxStores,
                 isFull: quota.isStoreLimitReached,
-                barClass: "bg-sky-600",
+                barClass: "bg-[var(--color-accent-mid)]",
               },
             ].map((item) => {
               const Icon = item.icon;
@@ -463,20 +461,20 @@ export default function LanggananPage() {
               return (
                 <div
                   key={item.key}
-                  className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col gap-3"
+                  className="hm-app-card p-5 flex flex-col gap-3"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-slate-600">
-                      <Icon className="w-4 h-4 text-slate-400" />
+                    <div className="flex items-center gap-2 text-[var(--color-ink-2)]">
+                      <Icon className="w-4 h-4 text-[var(--color-muted)]" />
                       <span className="text-xs font-semibold">{item.label}</span>
                     </div>
                     <span
-                      className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                      className={`hm-app-badge hm-app-num ${
                         isOver
-                          ? "bg-rose-50 text-rose-600"
+                          ? "hm-app-badge--error"
                           : item.isFull
-                          ? "bg-amber-50 text-amber-700"
-                          : "bg-slate-100 text-slate-500"
+                          ? "hm-app-badge--warning"
+                          : "hm-app-badge--neutral"
                       }`}
                     >
                       {isOver
@@ -488,27 +486,27 @@ export default function LanggananPage() {
                   </div>
 
                   <div className="flex items-baseline justify-between">
-                    <div className="flex items-baseline gap-1 tabular-nums">
-                      <span className="text-2xl font-bold text-slate-900">
+                    <div className="hm-app-num flex items-baseline gap-1">
+                      <span className="text-2xl font-semibold text-[var(--color-ink)]">
                         {item.used}
                       </span>
-                      <span className="text-sm font-medium text-slate-400">
+                      <span className="text-sm font-medium text-[var(--color-muted)]">
                         / {item.max ?? "-"}
                       </span>
                     </div>
-                    <span className="text-[11px] text-slate-400">Aktif</span>
+                    <span className="text-[11px] text-[var(--color-muted)]">Aktif</span>
                   </div>
 
-                  <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                  <div className="h-1.5 w-full rounded-full bg-[var(--color-paper-2)] overflow-hidden">
                     <div
-                      className={`h-full rounded-full transition-all duration-300 ${
+                      className={`h-full w-full origin-left rounded-full transition-transform duration-300 ${
                         isOver
-                          ? "bg-rose-500"
+                          ? "bg-[var(--color-error-soft)]"
                           : item.isFull
-                          ? "bg-amber-500"
+                          ? "bg-[var(--color-warning)]"
                           : item.barClass
                       }`}
-                      style={{ width: `${pct}%` }}
+                      style={{ transform: `scaleX(${Math.max(0.02, pct / 100)})` }}
                     />
                   </div>
                 </div>
@@ -518,68 +516,68 @@ export default function LanggananPage() {
         )}
 
         {/* DETAIL LANGGANAN */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 sm:p-7">
-          <h3 className="text-base sm:text-lg font-bold text-slate-900 mb-2">
+        <div className="hm-app-card p-6 sm:p-7">
+          <h3 className="hm-app-title text-base sm:text-lg mb-2">
             Detail Langganan
           </h3>
 
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-[var(--color-rule)]">
             <div className="py-4 flex items-center justify-between text-sm">
-              <span className="text-slate-500 font-normal">Kode Paket</span>
-              <span className="text-black font-normal font-mono">{planCode}</span>
+              <span className="text-[var(--color-muted)] font-normal">Kode Paket</span>
+              <span className="hm-app-num text-[var(--color-ink)] font-medium">{planCode}</span>
             </div>
 
             <div className="py-4 flex items-center justify-between text-sm">
-              <span className="text-slate-500 font-normal">Periode</span>
-              <span className="text-black font-normal">{periodLabel}</span>
+              <span className="text-[var(--color-muted)] font-normal">Periode</span>
+              <span className="text-[var(--color-ink)] font-normal">{periodLabel}</span>
             </div>
 
             <div className="py-4 flex items-center justify-between text-sm">
-              <span className="text-slate-500 font-normal">Mulai</span>
-              <span className="text-black font-normal">{formatDateClean(startDate, "-")}</span>
+              <span className="text-[var(--color-muted)] font-normal">Mulai</span>
+              <span className="hm-app-num text-[var(--color-ink)] font-normal">{formatDateClean(startDate, "-")}</span>
             </div>
 
             <div className="py-4 flex items-center justify-between text-sm">
-              <span className="text-slate-500 font-normal">Berakhir</span>
-              <span className="text-black font-normal">{formatDateClean(endDate, "-")}</span>
+              <span className="text-[var(--color-muted)] font-normal">Berakhir</span>
+              <span className="hm-app-num text-[var(--color-ink)] font-normal">{formatDateClean(endDate, "-")}</span>
             </div>
 
             <div className="py-4 flex items-center justify-between text-sm">
-              <span className="text-slate-500 font-normal">Status</span>
+              <span className="text-[var(--color-muted)] font-normal">Status</span>
               <span
-                className={`font-semibold tracking-wide ${
+                className={`hm-app-badge ${
                   isPaid
-                    ? "text-emerald-700"
+                    ? "hm-app-badge--success"
                     : isExpired || isRejectedDemo
-                    ? "text-rose-600"
-                    : "text-amber-600"
+                    ? "hm-app-badge--error"
+                    : "hm-app-badge--warning"
                 }`}
               >
                 {isPaid
-                  ? "ACTIVE"
+                  ? "Aktif"
                   : isExpired
-                  ? "KADALUARSA"
+                  ? "Kadaluarsa"
                   : isPendingDemo
-                  ? "MENUNGGU ACC DEMO"
+                  ? "Menunggu ACC Demo"
                   : isRejectedDemo
-                  ? "DEMO DITOLAK"
-                  : "MENUNGGU BAYAR"}
+                  ? "Demo Ditolak"
+                  : "Menunggu Bayar"}
               </span>
             </div>
           </div>
         </div>
 
         {/* AKSI PERPANJANG / FREE TIER / BAYAR VIA LANDING PAGE */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs">
+        <div className="hm-app-card flex flex-col sm:flex-row items-center justify-between gap-4 p-4 sm:p-5">
           <div>
-            <h4 className="text-sm font-bold text-slate-900">
+            <h4 className="text-sm font-semibold text-[var(--color-ink)] font-[var(--font-display)]">
               {isExpired
-                ? "Masa aktif paket berakhir — perpanjang untuk membuka kembali operasional"
+                ? "Masa aktif paket berakhir: perpanjang untuk membuka kembali operasional"
                 : isPaid
                 ? "Ingin mengubah paket atau perpanjang lisensi?"
                 : "Paket langganan Anda belum aktif"}
             </h4>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-[var(--color-muted)] mt-0.5">
               {isExpired && canClaimFreeTier
                 ? "Anda dapat langsung memperpanjang paket berbayar atau mengaktifkan masa tenggang Free Tier 7 hari (1/1)."
                 : isPaid
@@ -594,12 +592,12 @@ export default function LanggananPage() {
                 type="button"
                 disabled={isActivatingFreeTier}
                 onClick={handleActivateFreeTier}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
+                className="hm-app-btn hm-app-btn--secondary whitespace-nowrap"
               >
                 {isActivatingFreeTier ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
-                  <Gift className="w-3.5 h-3.5 text-amber-600" />
+                  <Gift className="w-3.5 h-3.5 text-[var(--color-warning)]" />
                 )}
                 <span>Aktifkan Free Tier (7 Hari)</span>
               </button>
@@ -609,9 +607,9 @@ export default function LanggananPage() {
               <button
                 type="button"
                 onClick={handleRenewCurrentPlan}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer"
+                className="hm-app-btn hm-app-btn--secondary"
               >
-                <CreditCard className="w-4 h-4" />
+                <CreditCard className="w-4 h-4 text-[var(--color-success-ink)]" />
                 <span>Perpanjang Sekarang</span>
               </button>
             )}
@@ -619,9 +617,9 @@ export default function LanggananPage() {
             <button
               type="button"
               onClick={goToLandingPricing}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#26455E] hover:bg-[#1a3143] text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer"
+              className="hm-app-btn hm-app-btn--primary"
             >
-              <Sparkles className="w-4 h-4 text-amber-300" />
+              <Sparkles className="w-4 h-4 text-[var(--color-paper-3)]" />
               <span>{isPaid ? "Upgrade / Perpanjang" : "Bayar Sekarang"}</span>
               <ArrowRight className="w-4 h-4" />
             </button>

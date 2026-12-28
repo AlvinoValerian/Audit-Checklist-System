@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import { ChevronDown, Building2 } from "lucide-react";
 import { Workspace } from "@/types/workspace";
 
@@ -21,6 +21,7 @@ interface MonitoringHeaderProps {
   onStartDateChange?: (date: string) => void;
   endDate?: string;
   onEndDateChange?: (date: string) => void;
+  hideTitle?: boolean;
 }
 
 const MONTH_NAMES_SHORT = [
@@ -87,6 +88,7 @@ export default function MonitoringHeader({
   onStartDateChange,
   endDate,
   onEndDateChange,
+  hideTitle = false,
 }: MonitoringHeaderProps) {
   const initialRange = useMemo(() => getCurrentMonthDateRange(), []);
 
@@ -98,14 +100,8 @@ export default function MonitoringHeader({
   );
 
   const monthOptions = useMemo(() => getDynamicMonthOptions(), []);
-
-  useEffect(() => {
-    setInternalStartDate(startDate || "");
-  }, [startDate]);
-
-  useEffect(() => {
-    setInternalEndDate(endDate || "");
-  }, [endDate]);
+  const effectiveStartDate = startDate !== undefined ? startDate : internalStartDate;
+  const effectiveEndDate = endDate !== undefined ? endDate : internalEndDate;
 
   const defaultStoreOptions = [
     "Semua Toko",
@@ -160,18 +156,24 @@ export default function MonitoringHeader({
   };
 
   return (
-    <div className="mb-3.5 space-y-1.5">
+    <div className={hideTitle ? "hm-app-card px-4 py-3" : "mb-3.5 space-y-1.5"}>
       {/* Baris 1: Judul di kiri & Filter Controls di kanan */}
-      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
-        {/* Kiri: Judul & Subtitle */}
-        <div>
-          <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight shrink-0">
-            Dashboard Monitoring
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Pantau analitik, kepatuhan audit, dan performa gerai pada unit kerja <strong>{activeWorkspaceName || "Workspace"}</strong>.
-          </p>
-        </div>
+      <div className={`flex flex-col lg:flex-row ${hideTitle ? "lg:items-center justify-between" : "lg:items-start justify-between"} gap-3`}>
+        {/* Kiri: Judul & Subtitle atau Label Filter */}
+        {hideTitle ? (
+          <div className="text-xs text-[var(--color-muted)] font-medium">
+            Filter Monitoring: <strong className="text-[var(--color-ink)]">{activeWorkspaceName || "Workspace"}</strong>
+          </div>
+        ) : (
+          <div>
+            <h1 className="hm-app-title text-lg sm:text-xl shrink-0">
+              Dashboard Monitoring
+            </h1>
+            <p className="hm-app-subtitle mt-0.5">
+              Pantau analitik, kepatuhan audit, dan performa gerai pada unit kerja <strong>{activeWorkspaceName || "Workspace"}</strong>.
+            </p>
+          </div>
+        )}
 
         {/* Kanan: Filter Toolbar & Tombol Switch Workspace Tepat di Bawah Filter Tanggal */}
         <div className="flex flex-col items-end gap-1.5 shrink-0">
@@ -182,7 +184,8 @@ export default function MonitoringHeader({
               <select
                 value={selectedMonth}
                 onChange={(e) => handleMonthSelect(e.target.value)}
-                className="appearance-none bg-white border border-slate-200 text-slate-700 text-[11px] font-medium rounded-lg px-2 py-1 pr-5.5 shadow-2xs hover:border-slate-300 focus:border-[#193f53] outline-none cursor-pointer transition-colors h-7.5"
+                aria-label="Pilih bulan"
+                className="hm-app-select hm-app-select--compact appearance-none font-medium px-2.5 pr-6 cursor-pointer"
               >
                 {monthOptions.map((m) => (
                   <option key={m} value={m}>
@@ -190,7 +193,7 @@ export default function MonitoringHeader({
                   </option>
                 ))}
               </select>
-              <ChevronDown className="w-3 h-3 text-slate-400 absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown className="w-3 h-3 text-[var(--color-muted)] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
 
             {/* No 6: Dropdown Toko */}
@@ -198,7 +201,8 @@ export default function MonitoringHeader({
               <select
                 value={selectedStore}
                 onChange={(e) => onStoreChange(e.target.value)}
-                className="appearance-none bg-white border border-slate-200 text-slate-700 text-[11px] font-medium rounded-lg px-2 py-1 pr-5.5 shadow-2xs hover:border-slate-300 focus:border-[#193f53] outline-none cursor-pointer transition-colors h-7.5"
+                aria-label="Pilih toko"
+                className="hm-app-select hm-app-select--compact appearance-none font-medium px-2.5 pr-6 cursor-pointer"
               >
                 {storeOptions.map((s) => (
                   <option key={s} value={s}>
@@ -206,7 +210,7 @@ export default function MonitoringHeader({
                   </option>
                 ))}
               </select>
-              <ChevronDown className="w-3 h-3 text-slate-400 absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown className="w-3 h-3 text-[var(--color-muted)] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
 
             {/* No 7: Dropdown Status Audit */}
@@ -214,7 +218,8 @@ export default function MonitoringHeader({
               <select
                 value={selectedStatus}
                 onChange={(e) => onStatusChange(e.target.value)}
-                className="appearance-none bg-white border border-slate-200 text-slate-700 text-[11px] font-medium rounded-lg px-2 py-1 pr-5.5 shadow-2xs hover:border-slate-300 focus:border-[#193f53] outline-none cursor-pointer transition-colors h-7.5"
+                aria-label="Pilih status audit"
+                className="hm-app-select hm-app-select--compact appearance-none font-medium px-2.5 pr-6 cursor-pointer"
               >
                 {statusOptions.map((st) => (
                   <option key={st} value={st}>
@@ -222,36 +227,39 @@ export default function MonitoringHeader({
                   </option>
                 ))}
               </select>
-              <ChevronDown className="w-3 h-3 text-slate-400 absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown className="w-3 h-3 text-[var(--color-muted)] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
 
             {/* No 8: Tanggal Mulai */}
             <input
               type="date"
-              value={internalStartDate}
+              aria-label="Tanggal mulai"
+              value={effectiveStartDate}
               onChange={(e) => handleStartChange(e.target.value)}
-              className="bg-white border border-slate-200 text-slate-700 text-[11px] font-medium rounded-lg px-1.5 py-1 shadow-2xs hover:border-slate-300 focus:border-[#193f53] outline-none cursor-pointer transition-colors w-[108px] h-7.5 shrink-0"
+              className="hm-app-input hm-app-select--compact font-medium px-2 cursor-pointer w-[112px] shrink-0"
             />
 
             {/* No 9: Tanggal Selesai */}
             <input
               type="date"
-              value={internalEndDate}
+              aria-label="Tanggal selesai"
+              value={effectiveEndDate}
               onChange={(e) => handleEndChange(e.target.value)}
-              className="bg-white border border-slate-200 text-slate-700 text-[11px] font-medium rounded-lg px-1.5 py-1 shadow-2xs hover:border-slate-300 focus:border-[#193f53] outline-none cursor-pointer transition-colors w-[108px] h-7.5 shrink-0"
+              className="hm-app-input hm-app-select--compact font-medium px-2 cursor-pointer w-[112px] shrink-0"
             />
           </div>
 
           {/* Tombol Switch Workspace Tepat di Bawah Filter Tanggal */}
           {isSuperAdmin && workspaces && workspaces.length > 0 ? (
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-semibold text-slate-400 shrink-0">Workspace:</span>
-              <div className="relative inline-flex items-center bg-white border border-slate-200 rounded-lg px-2 py-0.5 shadow-2xs hover:border-slate-300 transition-colors h-6.5">
-                <Building2 className="w-3 h-3 text-[#193f53] mr-1 shrink-0" />
+              <span className="text-[11px] font-medium text-[var(--color-muted)] shrink-0">Workspace:</span>
+              <div className="hm-app-select hm-app-select--compact relative inline-flex items-center px-2">
+                <Building2 className="w-3 h-3 text-[var(--color-accent)] mr-1 shrink-0" />
                 <select
+                  aria-label="Pilih workspace"
                   value={selectedWorkspaceId}
                   onChange={(e) => onWorkspaceChange?.(e.target.value)}
-                  className="appearance-none bg-transparent text-slate-800 text-[11px] font-bold pr-4 outline-none cursor-pointer"
+                  className="appearance-none bg-transparent text-[var(--color-ink)] text-xs font-semibold pr-4 outline-none cursor-pointer"
                 >
                   {workspaces.map((w) => {
                     const isInactive = w.status === "Nonaktif";
@@ -260,19 +268,19 @@ export default function MonitoringHeader({
                         key={w.id}
                         value={w.id}
                         disabled={isInactive}
-                        className={isInactive ? "text-slate-400 bg-slate-100 italic" : "text-slate-800 font-medium"}
+                        className={isInactive ? "text-[var(--color-muted)] bg-[var(--color-paper-2)] italic" : "text-[var(--color-ink)] font-medium"}
                       >
                         {w.companyName || w.name} {isInactive ? "(Nonaktif)" : `(${w.storeCount} Toko)`}
                       </option>
                     );
                   })}
                 </select>
-                <ChevronDown className="w-3 h-3 text-slate-400 absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown className="w-3 h-3 text-[var(--color-muted)] absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             </div>
           ) : activeWorkspaceName ? (
-            <div className="flex items-center gap-1.5 bg-slate-50 text-slate-700 px-2 py-0.5 rounded-lg text-[11px] font-semibold border border-slate-200 shadow-2xs">
-              <Building2 className="w-3 h-3 text-[#193f53] shrink-0" />
+            <div className="hm-app-badge hm-app-badge--neutral">
+              <Building2 className="w-3 h-3 text-[var(--color-accent)] shrink-0" />
               <span>Workspace: <strong>{activeWorkspaceName}</strong></span>
             </div>
           ) : null}

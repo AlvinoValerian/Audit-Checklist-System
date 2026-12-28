@@ -325,94 +325,82 @@ export default function LiburTokoPage() {
       {/* Stats and Calendar Section */}
       <div className="flex flex-col lg:flex-row gap-5 mb-8 items-start">
         {/* Metric Cards (Left Side) */}
-        <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4 transition-all duration-500 ease-in-out">
-          {/* Card 1: TOTAL LIBUR */}
-          <div className="relative overflow-hidden bg-white rounded-xl border border-slate-200/90 p-3.5 sm:p-4 shadow-2xs hover:shadow-xs hover:border-slate-300 transition-all flex flex-col justify-between group min-h-[118px]">
-            <div className="absolute -top-10 -right-10 w-28 h-28 rounded-full bg-gradient-to-br from-emerald-400/12 via-emerald-300/5 to-transparent blur-xl pointer-events-none group-hover:scale-125 transition-transform duration-500" />
-            
-            {/* Header: Judul & Ikon (Satu baris, aman dari bentrok) */}
+        <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4 transition-[grid-template-columns] duration-300 ease-out">
+          {/* Card 1: Total Libur */}
+          <div className="hm-app-card--board relative overflow-hidden p-3.5 sm:p-4 flex flex-col justify-between min-h-[118px]">
             <div className="flex items-center justify-between relative z-10 gap-2">
-              <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 tracking-wider uppercase truncate">
-                TOTAL LIBUR
+              <span className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight truncate">
+                Total Libur
               </span>
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                <CalendarIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+                <CalendarIcon className="w-3.5 h-3.5 stroke-[2.2]" />
               </div>
             </div>
 
-            {/* Body: Angka Besar + Pill Badge Bersebelahan */}
             <div className="mt-2.5 relative z-10">
-              <div className="flex items-baseline gap-2 flex-wrap">
-                <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-none">
-                  {stats.total}
-                </span>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-100 shadow-2xs whitespace-nowrap">
+              <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
+                {stats.total}
+              </div>
+              <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
+                <span className="hm-app-badge hm-app-badge--board shrink-0">
                   Agenda Libur
                 </span>
+                <span className="truncate opacity-90" title="Semua libur cabang tercatat">
+                  Semua libur cabang tercatat
+                </span>
               </div>
-              <p className="text-[11px] text-slate-400 mt-1 truncate" title="Semua libur cabang tercatat">
-                Semua libur cabang tercatat
-              </p>
             </div>
           </div>
 
-          {/* Card 2: LIBUR AKTIF */}
-          <div className="relative overflow-hidden bg-white rounded-xl border border-slate-200/90 p-3.5 sm:p-4 shadow-2xs hover:shadow-xs hover:border-slate-300 transition-all flex flex-col justify-between group min-h-[118px]">
-            <div className="absolute -top-10 -right-10 w-28 h-28 rounded-full bg-gradient-to-br from-purple-400/15 via-purple-300/5 to-transparent blur-xl pointer-events-none group-hover:scale-125 transition-transform duration-500" />
-            
-            {/* Header: Judul & Ikon */}
+          {/* Card 2: Libur Aktif */}
+          <div className="hm-app-card--board relative overflow-hidden p-3.5 sm:p-4 flex flex-col justify-between min-h-[118px]">
             <div className="flex items-center justify-between relative z-10 gap-2">
-              <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 tracking-wider uppercase truncate">
-                LIBUR AKTIF
+              <span className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight truncate">
+                Libur Aktif
               </span>
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+                <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.2]" />
               </div>
             </div>
 
-            {/* Body: Angka Besar + Pill Badge Bersebelahan */}
             <div className="mt-2.5 relative z-10">
-              <div className="flex items-baseline gap-2 flex-wrap">
-                <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-none">
-                  {stats.active}
-                </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200/70 shadow-2xs whitespace-nowrap">
+              <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
+                {stats.active}
+              </div>
+              <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
+                <span className="hm-app-badge hm-app-badge--board hm-app-num shrink-0">
                   {stats.total > 0 ? `${Math.round((stats.active / stats.total) * 100)}% aktif` : "0% aktif"}
                 </span>
+                <span className="truncate opacity-90" title={`${stats.active} hari libur berlaku aktif`}>
+                  {stats.active} hari libur aktif
+                </span>
               </div>
-              <p className="text-[11px] text-purple-600 font-medium mt-1 truncate" title={`${stats.active} hari libur berlaku aktif`}>
-                {stats.active} hari libur aktif
-              </p>
             </div>
           </div>
 
-          {/* Card 3: DIBATALKAN */}
-          <div className="relative overflow-hidden bg-white rounded-xl border border-slate-200/90 p-3.5 sm:p-4 shadow-2xs hover:shadow-xs hover:border-slate-300 transition-all flex flex-col justify-between group min-h-[118px]">
-            <div className="absolute -top-10 -right-10 w-28 h-28 rounded-full bg-gradient-to-br from-rose-400/12 via-rose-300/5 to-transparent blur-xl pointer-events-none group-hover:scale-125 transition-transform duration-500" />
-            
-            {/* Header: Judul & Ikon */}
+          {/* Card 3: Dibatalkan */}
+          <div className="hm-app-card--board relative overflow-hidden p-3.5 sm:p-4 flex flex-col justify-between min-h-[118px]">
             <div className="flex items-center justify-between relative z-10 gap-2">
-              <span className="text-[10px] sm:text-[11px] font-bold text-slate-500 tracking-wider uppercase truncate">
-                DIBATALKAN
+              <span className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight truncate">
+                Dibatalkan
               </span>
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-rose-50 text-rose-500 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                <XCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+                <XCircle className="w-3.5 h-3.5 stroke-[2.2]" />
               </div>
             </div>
 
-            {/* Body: Angka Besar + Pill Badge Bersebelahan */}
             <div className="mt-2.5 relative z-10">
-              <div className="flex items-baseline gap-2 flex-wrap">
-                <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-none">
-                  {stats.cancelled}
-                </span>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200/70 shadow-2xs whitespace-nowrap">
+              <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
+                {stats.cancelled}
+              </div>
+              <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
+                <span className="hm-app-badge hm-app-badge--board hm-app-num shrink-0">
                   {stats.total > 0 ? `${Math.round((stats.cancelled / stats.total) * 100)}% batal` : "0%"}
                 </span>
+                <span className="truncate opacity-90" title="Jadwal libur yang dibatalkan">
+                  Jadwal libur dibatalkan
+                </span>
               </div>
-              <p className="text-[11px] text-slate-400 mt-1 truncate" title="Jadwal libur yang dibatalkan">
-                Jadwal libur dibatalkan
-              </p>
             </div>
           </div>
         </div>
@@ -437,7 +425,7 @@ export default function LiburTokoPage() {
       </div>
 
       {/* Table Section */}
-      <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+      <div className="hm-app-card overflow-hidden">
         {/* Table Toolbar */}
         <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="relative w-full sm:max-w-md">

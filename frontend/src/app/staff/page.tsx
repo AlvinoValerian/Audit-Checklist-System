@@ -274,102 +274,93 @@ export default function StaffPage() {
         }
       />
 
-      {/* 3 Metric Summary Cards - Compact libur-toko style */}
+      {/* 3 Metric Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4 mb-5 sm:mb-6">
-        {/* Card 1: TOTAL STAFF */}
-        <div className="relative overflow-hidden bg-white rounded-xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs hover:shadow-xs hover:border-slate-300 transition-all flex flex-col justify-between group">
-          <div className="absolute -top-10 -right-10 w-28 h-28 rounded-full bg-gradient-to-br from-sky-400/12 via-sky-300/5 to-transparent blur-xl pointer-events-none group-hover:scale-125 transition-transform duration-500" />
-          <div className="flex justify-between items-start relative z-10">
-            <h3 className="text-[11px] font-bold text-slate-500 tracking-wider uppercase">
-              TOTAL STAFF
+        {/* Card 1: Total Staff */}
+        <div className="hm-app-card--board relative overflow-hidden p-4 sm:p-5 flex flex-col justify-between min-h-[118px]">
+          <div className="flex justify-between items-center gap-2 relative z-10">
+            <h3 className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight">
+              Total Staff
             </h3>
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-100 shadow-2xs">
-                Semua Personil
-              </span>
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              </div>
+            <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+              <Users className="w-3.5 h-3.5 stroke-[2.2]" />
             </div>
           </div>
-          <div className="mt-3 sm:mt-4 relative z-10">
-            <div className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+          <div className="mt-3 relative z-10">
+            <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
               {isLoading ? (
-                <div className="w-8 h-6 bg-slate-200 rounded animate-pulse" />
+                <div className="w-8 h-6 bg-white/15 rounded animate-pulse" />
               ) : (
                 stats.total
               )}
             </div>
-            <p className="text-[11px] text-slate-400 mt-1">
-              Personil operasional terdaftar
-            </p>
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
+              <span className="hm-app-badge hm-app-badge--board shrink-0">
+                Semua Personil
+              </span>
+              <span className="truncate opacity-90">Personil operasional terdaftar</span>
+            </div>
           </div>
         </div>
 
-        {/* Card 2: STAFF AKTIF */}
-        <div className="relative overflow-hidden bg-white rounded-xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs hover:shadow-xs hover:border-slate-300 transition-all flex flex-col justify-between group">
-          <div className="absolute -top-10 -right-10 w-28 h-28 rounded-full bg-gradient-to-br from-emerald-400/15 via-emerald-300/5 to-transparent blur-xl pointer-events-none group-hover:scale-125 transition-transform duration-500" />
-          <div className="flex justify-between items-start relative z-10">
-            <h3 className="text-[11px] font-bold text-slate-500 tracking-wider uppercase">
-              STAFF AKTIF
+        {/* Card 2: Staff Aktif */}
+        <div className="hm-app-card--board relative overflow-hidden p-4 sm:p-5 flex flex-col justify-between min-h-[118px]">
+          <div className="flex justify-between items-center gap-2 relative z-10">
+            <h3 className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight">
+              Staff Aktif
             </h3>
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70 shadow-2xs">
-                <TrendingUp className="w-2.5 h-2.5 stroke-[2.5]" />
-                <span>{stats.activePercentage}% aktif</span>
-              </span>
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.5]" />
-              </div>
+            <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+              <Check className="w-3.5 h-3.5 stroke-[2.5]" />
             </div>
           </div>
-          <div className="mt-3 sm:mt-4 relative z-10">
-            <div className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+          <div className="mt-3 relative z-10">
+            <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
               {isLoading ? (
-                <div className="w-8 h-6 bg-slate-200 rounded animate-pulse" />
+                <div className="w-8 h-6 bg-white/15 rounded animate-pulse" />
               ) : (
                 stats.active
               )}
             </div>
-            <p className="text-[11px] text-emerald-600 font-medium mt-1">
-              {stats.active} dari {stats.total} staff berstatus aktif
-            </p>
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
+              <span className="hm-app-badge hm-app-badge--board hm-app-num shrink-0">
+                <TrendingUp className="w-2.5 h-2.5 stroke-[2.5]" />
+                <span>{stats.activePercentage}% aktif</span>
+              </span>
+              <span className="truncate opacity-90">{stats.active} dari {stats.total} staff berstatus aktif</span>
+            </div>
           </div>
         </div>
 
-        {/* Card 3: STAFF NONAKTIF */}
-        <div className="relative overflow-hidden bg-white rounded-xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs hover:shadow-xs hover:border-slate-300 transition-all flex flex-col justify-between group">
-          <div className="absolute -top-10 -right-10 w-28 h-28 rounded-full bg-gradient-to-br from-rose-400/12 via-rose-300/5 to-transparent blur-xl pointer-events-none group-hover:scale-125 transition-transform duration-500" />
-          <div className="flex justify-between items-start relative z-10">
-            <h3 className="text-[11px] font-bold text-slate-500 tracking-wider uppercase">
-              STAFF NONAKTIF
+        {/* Card 3: Staff Nonaktif */}
+        <div className="hm-app-card--board relative overflow-hidden p-4 sm:p-5 flex flex-col justify-between min-h-[118px]">
+          <div className="flex justify-between items-center gap-2 relative z-10">
+            <h3 className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight">
+              Staff Nonaktif
             </h3>
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200/70 shadow-2xs">
-                {stats.total > 0 ? 100 - stats.activePercentage : 0}% nonaktif
-              </span>
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-red-50 text-red-500 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                <XCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              </div>
+            <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+              <XCircle className="w-3.5 h-3.5 stroke-[2.2]" />
             </div>
           </div>
-          <div className="mt-3 sm:mt-4 relative z-10">
-            <div className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+          <div className="mt-3 relative z-10">
+            <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
               {isLoading ? (
-                <div className="w-8 h-6 bg-slate-200 rounded animate-pulse" />
+                <div className="w-8 h-6 bg-white/15 rounded animate-pulse" />
               ) : (
                 stats.inactive
               )}
             </div>
-            <p className="text-[11px] text-slate-400 mt-1">
-              Akun personil dinonaktifkan
-            </p>
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
+              <span className="hm-app-badge hm-app-badge--board hm-app-num shrink-0">
+                {stats.total > 0 ? 100 - stats.activePercentage : 0}% nonaktif
+              </span>
+              <span className="truncate opacity-90">Akun personil dinonaktifkan</span>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Main Table Container Card - Compact libur-toko style */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+      {/* Main Table Container Card */}
+      <div className="hm-app-card overflow-hidden">
         {/* Toolbar: Search, Filter & Add Staff */}
         <div className="p-3.5 sm:p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           {/* Search Input */}

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { WeeklyTrendItem } from "@/services/dashboard.service";
 
 interface AuditTrendLineChartProps {
@@ -13,6 +13,7 @@ export default function AuditTrendLineChart({
   monthLabel = "Bulan Ini",
 }: AuditTrendLineChartProps) {
   const [activePoint, setActivePoint] = useState<number | null>(null);
+  const gradId = useId().replace(/:/g, "");
 
   const emptyTrend: WeeklyTrendItem[] = [
     { week: "Minggu 1", score: 0 },
@@ -23,36 +24,41 @@ export default function AuditTrendLineChart({
 
   const chartData = data && data.length > 0 ? data : emptyTrend;
 
-  // Tentukan batas min & max sumbu Y secara adaptif
+  // Aturan sumbu Y adaptif tetap sama
   const rawMin = Math.min(...chartData.map((d) => d.score));
   const minY = rawMin < 50 ? 0 : 50;
   const maxY = 100;
   const step = minY === 0 ? 20 : 10;
-  const yValues = [];
+  const yValues: number[] = [];
   for (let v = maxY; v >= minY; v -= step) {
     yValues.push(v);
   }
 
-  // SVG Chart Dimensions
-  const svgWidth = 420;
-  const svgHeight = 142;
-  const paddingLeft = 32;
-  const paddingRight = 16;
-  const paddingTop = 12;
-  const paddingBottom = 22;
+  // SVG Chart Dimensions (ruang kanan luas agar "Minggu 4" tampil penuh)
+  const svgWidth = 480;
+  const svgHeight = 148;
+  const paddingLeft = 34;
+  const paddingRight = 32;
+  const paddingTop = 22;
+  const paddingBottom = 24;
 
   const chartWidth = svgWidth - paddingLeft - paddingRight;
   const chartHeight = svgHeight - paddingTop - paddingBottom;
 
-  // Coordinate mapping
   const points = chartData.map((d, i) => {
-    const x = paddingLeft + (chartData.length > 1 ? (i / (chartData.length - 1)) * chartWidth : chartWidth / 2);
+    const x =
+      paddingLeft +
+      (chartData.length > 1
+        ? (i / (chartData.length - 1)) * chartWidth
+        : chartWidth / 2);
     const range = maxY - minY || 1;
-    const y = paddingTop + chartHeight - ((Math.min(maxY, Math.max(minY, d.score)) - minY) / range) * chartHeight;
+    const y =
+      paddingTop +
+      chartHeight -
+      ((Math.min(maxY, Math.max(minY, d.score)) - minY) / range) * chartHeight;
     return { ...d, x, y };
   });
 
-  // Create smooth Bezier curve SVG path
   const createSmoothPath = (pts: typeof points) => {
     if (pts.length < 2) return pts.length === 1 ? `M ${pts[0].x},${pts[0].y}` : "";
     let path = `M ${pts[0].x},${pts[0].y}`;
@@ -71,32 +77,39 @@ export default function AuditTrendLineChart({
   const linePath = createSmoothPath(points);
   const lastPointX = points[points.length - 1]?.x || paddingLeft;
   const firstPointX = points[0]?.x || paddingLeft;
-  const areaPath = points.length > 1
-    ? `${linePath} L ${lastPointX},${paddingTop + chartHeight} L ${firstPointX},${paddingTop + chartHeight} Z`
-    : "";
+  const areaPath =
+    points.length > 1
+      ? `${linePath} L ${lastPointX},${paddingTop + chartHeight} L ${firstPointX},${paddingTop + chartHeight} Z`
+      : "";
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 shadow-2xs p-3.5 sm:p-4 flex flex-col justify-between h-full">
-      {/* Card Header */}
-      <div className="flex items-center justify-between mb-1.5">
-        <h3 className="font-bold text-slate-900 text-xs sm:text-sm">
-          Tren Hasil Audit
-        </h3>
-        <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded truncate max-w-[140px]">
+    <div className="hm-app-card p-4 flex flex-col justify-between h-full">
+      {/* Header */}
+      <div className="flex items-start justify-between gap-2 mb-2">
+        <div>
+          <h3 className="text-xs sm:text-[13px] font-semibold text-[var(--color-ink)] tracking-tight font-[var(--font-display)]">
+            Tren Hasil Audit
+          </h3>
+          <p className="text-xs text-[var(--color-muted)] mt-0.5">
+            Pergerakan rata-rata skor kepatuhan mingguan
+          </p>
+        </div>
+        <span className="hm-app-badge hm-app-badge--neutral truncate max-w-[160px] shrink-0">
           {monthLabel}
         </span>
       </div>
 
-      {/* SVG Chart */}
-      <div className="relative w-full my-auto overflow-hidden">
+      {/* Inset Surface */}
+      <div className="hm-app-well px-2.5 py-1.5 my-auto">
         <svg
           viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+          aria-label={`Tren hasil audit ${monthLabel}`}
           className="w-full h-auto overflow-visible select-none"
         >
           <defs>
-            <linearGradient id="auditTrendGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.35" />
-              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.02" />
+            <linearGradient id={`auditTrendGrad-${gradId}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--color-accent-mid)" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="var(--color-accent-mid)" stopOpacity="0.01" />
             </linearGradient>
           </defs>
 
@@ -111,15 +124,16 @@ export default function AuditTrendLineChart({
                   y1={y}
                   x2={svgWidth - paddingRight}
                   y2={y}
-                  stroke="#f1f5f9"
+                  stroke="var(--color-rule)"
                   strokeWidth="1"
+                  strokeDasharray="3 3"
                 />
                 <text
-                  x={paddingLeft - 6}
+                  x={paddingLeft - 9}
                   y={y + 3}
                   textAnchor="end"
-                  fontSize="8.5"
-                  className="fill-slate-400 font-medium"
+                  fontSize="9"
+                  className="fill-[var(--color-muted)] font-medium"
                 >
                   {val}
                 </text>
@@ -127,89 +141,100 @@ export default function AuditTrendLineChart({
             );
           })}
 
-          {/* Area Fill */}
-          {areaPath && <path d={areaPath} fill="url(#auditTrendGrad)" />}
+          {/* Soft Area Fill */}
+          {areaPath && <path d={areaPath} fill={`url(#auditTrendGrad-${gradId})`} />}
 
-          {/* Smooth Line Curve */}
+          {/* Harbor Navy Smooth Curve */}
           {linePath && (
             <path
               d={linePath}
               fill="none"
-              stroke="#193f53"
-              strokeWidth="2.2"
+              stroke="var(--color-accent)"
+              strokeWidth="2.8"
               strokeLinecap="round"
             />
           )}
 
-          {/* Data Points and Interactivity */}
+          {/* Interactive Data Points */}
           {points.map((p, i) => {
             const isActive = activePoint === i;
             return (
               <g key={p.week} className="cursor-pointer">
-                {/* Active Indicator Pulse Ring */}
+                {isActive && (
+                  <line
+                    x1={p.x}
+                    y1={paddingTop}
+                    x2={p.x}
+                    y2={paddingTop + chartHeight}
+                    stroke="var(--color-accent-mid)"
+                    strokeOpacity="0.25"
+                    strokeWidth="1.2"
+                    strokeDasharray="3 3"
+                  />
+                )}
+
                 {isActive && (
                   <circle
                     cx={p.x}
                     cy={p.y}
-                    r="7"
-                    fill="#193f53"
-                    fillOpacity="0.15"
-                    className="animate-ping"
+                    r="8"
+                    fill="var(--color-accent-mid)"
+                    fillOpacity="0.16"
                   />
                 )}
 
-                {/* Visible Point Dot */}
                 <circle
                   cx={p.x}
                   cy={p.y}
-                  r={isActive ? "4" : "3"}
-                  fill="#ffffff"
-                  stroke="#193f53"
-                  strokeWidth={isActive ? "2" : "1.8"}
-                  className="transition-all duration-200"
+                  r={isActive ? "5" : "3.8"}
+                  fill="var(--color-paper)"
+                  stroke="var(--color-accent)"
+                  strokeWidth={isActive ? "2.6" : "2.2"}
+                  className="transition-transform duration-150"
                 />
 
-                {/* Transparent hit area for hover */}
                 <circle
                   cx={p.x}
                   cy={p.y}
-                  r="14"
+                  r="18"
                   fill="transparent"
                   onMouseEnter={() => setActivePoint(i)}
                   onMouseLeave={() => setActivePoint(null)}
                 />
 
-                {/* X-axis Label (Week Name) */}
                 <text
                   x={p.x}
-                  y={svgHeight - 4}
+                  y={svgHeight - 7}
                   textAnchor="middle"
-                  fontSize="9"
-                  className={`font-medium transition-colors select-none ${
-                    isActive ? "fill-slate-800 font-bold" : "fill-slate-400"
+                  fontSize="9.5"
+                  className={`transition-colors select-none ${
+                    isActive
+                      ? "fill-[var(--color-ink)] font-bold"
+                      : "fill-[var(--color-muted)] font-medium"
                   }`}
                 >
                   {p.week}
                 </text>
 
-                {/* Tooltip on Hover */}
+                {/* Floating Pill Tooltip */}
                 {isActive && (
-                  <g className="animate-in fade-in zoom-in-95 duration-100">
+                  <g>
                     <rect
                       x={p.x - 24}
-                      y={p.y - 24}
+                      y={p.y - 28}
                       width="48"
-                      height="18"
-                      rx="3.5"
-                      fill="#0f172a"
-                      className="shadow-md"
+                      height="20"
+                      rx="10"
+                      fill="var(--color-paper)"
+                      stroke="var(--color-rule-2)"
+                      strokeWidth="1"
                     />
                     <text
                       x={p.x}
-                      y={p.y - 12}
+                      y={p.y - 15}
                       textAnchor="middle"
                       fontSize="9.5"
-                      fill="#ffffff"
+                      fill="var(--color-accent)"
                       fontWeight="bold"
                     >
                       {p.score}%

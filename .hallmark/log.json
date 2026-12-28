@@ -1,0 +1,578 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "page",
+  "shape": "Feature Stack",
+  "theme": "coral",
+  "axes": "light/grotesk-sans/cool-blue",
+  "hero": "Banner",
+  "nav": "masthead",
+  "footer": "index columns",
+  "entry": "Banner",
+  "imagery": "built audit stationery on frost desk + pinned Dashboard Monitoring capture + interactive mobile groove + day-1 onboarding slip",
+  "photos": [],
+  "fingerprint": [
+   "BannerDeskHero",
+   "PinnedFeatureRun",
+   "WorkflowTable",
+   "ComparisonSheets",
+   "InkBoardPricing",
+   "RuledFAQ",
+   "IndexColumnsFooter"
+  ],
+  "sections": [
+   "DeskBannerHero",
+   "PinnedFeatures",
+   "WorkflowTable",
+   "ComparisonSheets",
+   "PricingBoard",
+   "MobileGrooveStage",
+   "FAQ",
+   "OnboardingClose",
+   "IndexColumnsFooter"
+  ],
+  "signature": "letterpress-audit-slip-with-algolia-palette",
+  "waived": [
+   "47b"
+  ],
+  "prompt": "StoreAudit Coral with Algolia DESIGN.md colors, reordered Fitur -> Alur Kerja -> Keunggulan -> Harga -> Mobile -> FAQ and day-1 onboarding slip close",
+  "date": "2026-12-25"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "page",
+  "shape": "Feature Stack",
+  "theme": "coral",
+  "axes": "light/grotesk-sans/warm",
+  "hero": "Banner",
+  "nav": "masthead",
+  "footer": "index columns",
+  "entry": "Banner",
+  "imagery": "built cotton audit stationery on felt desk + pinned Dashboard Monitoring capture + interactive mobile cotton groove",
+  "photos": [],
+  "fingerprint": [
+   "BannerDeskHero",
+   "RuledFAQ",
+   "InkBoardPricing",
+   "PinnedFeatureRun",
+   "WorkflowTable",
+   "IndexColumnsFooter"
+  ],
+  "sections": [
+   "DeskBannerHero",
+   "FAQ",
+   "PricingBoard",
+   "PinnedFeatures",
+   "WorkflowTable",
+   "ComparisonSheets",
+   "MobileGrooveStage",
+   "CloseCodeSample",
+   "IndexColumnsFooter"
+  ],
+  "signature": "letterpress-audit-slip-with-coral-seal",
+  "waived": [
+   "47b"
+  ],
+  "prompt": "StoreAudit Coral felt desk stationery and Feature Stack redesign (draw f868d3)",
+  "date": "2026-12-25"
+ },
+ {
+  "mode": "redesign",
+  "depth": "restyle",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "blueprint",
+  "axes": "mid/geometric-sans/neutral",
+  "hero": "app",
+  "nav": "Blueprint Prussian-blue sidebar register",
+  "footer": "none",
+  "entry": "app",
+  "imagery": "cyanotype keylined bento grid + drafting-grid charts",
+  "photos": [],
+  "fingerprint": [
+   "AppScreenRestyle",
+   "BlueprintCyanotype",
+   "KeylinedKPI",
+   "DraftGridCharts"
+  ],
+  "sections": [
+   "MonitoringHeader",
+   "KPIBentoRow",
+   "ComplianceBars",
+   "AuditStatusArch",
+   "AuditTrendLine",
+   "StoreRanking",
+   "FindingsAnalysis"
+  ],
+  "signature": "double-keylined-monitoring-register",
+  "waived": [],
+  "prompt": "Restyle Admin Dashboard Monitoring (/dashboard-monitoring) using Blueprint cyanotype theme (scope app, depth restyle)",
+  "date": "2026-12-25"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "page",
+  "shape": "Split Studio",
+  "theme": "blueprint",
+  "axes": "mid/geometric-sans/neutral",
+  "hero": "Corridor",
+  "nav": "edge-aligned",
+  "footer": "mast",
+  "entry": "Corridor",
+  "imagery": "dimension corridor hero + pinned double-keyline dashboard capture + cyanotype mobile stage",
+  "photos": [],
+  "fingerprint": [
+   "CorridorDimensionHero",
+   "RuledFAQTop",
+   "DoubleKeylineSync",
+   "SplitStudioPinned",
+   "DrawingRegisterTable",
+   "MastFooter"
+  ],
+  "sections": [
+   "CorridorHero",
+   "FAQ",
+   "SyncBlock",
+   "SplitStudioFeatures",
+   "WorkflowRegister",
+   "ElevationCompare",
+   "PricingRegister",
+   "MobileElevation",
+   "CloseBand",
+   "MastFooter"
+  ],
+  "signature": "dimension-string-split-studio",
+  "waived": [
+   "47b"
+  ],
+  "prompt": "StoreAudit Blueprint cyanotype Split Studio and Corridor hero redesign (draw c7a691)",
+  "date": "2026-12-25"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "page",
+  "shape": "Conversational FAQ",
+  "theme": "dusk",
+  "axes": "dark/grotesk-sans/cool",
+  "hero": "Counter",
+  "nav": "banner over a retracting bar",
+  "footer": "statement",
+  "entry": "Counter",
+  "imagery": "misty twilight valley hero + smoked glass ledger + bone-well dashboard capture + mobile stage",
+  "photos": [
+   "Vallee-brouillard.jpg"
+  ],
+  "fingerprint": [
+   "FogSmokedGlassHero",
+   "GlassSyncTop",
+   "SlateFAQ",
+   "TourBoneCapture",
+   "SlateWorkflowLedger",
+   "BonePricingTable"
+  ],
+  "sections": [
+   "HeroFogGlass",
+   "SyncSnippetTop",
+   "FAQ",
+   "RuledTourBoneWell",
+   "WorkflowLedger",
+   "BoneCompare",
+   "PricingTable",
+   "MobileApp",
+   "CloseGlassSnippet",
+   "StatementFooter"
+  ],
+  "signature": "smoked-glass-algolia-midnight-dusk",
+  "waived": [
+   "47b"
+  ],
+  "prompt": "StoreAudit Dusk twilight fog and smoked-glass architecture dressed in algolia DESIGN.md midnight and electric blue palette",
+  "date": "2026-12-25"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "page",
+  "shape": "Workbench",
+  "theme": "furrow",
+  "axes": "light/grotesk-sans/cool",
+  "hero": "Corridor",
+  "nav": "search-led bar",
+  "footer": "index columns",
+  "entry": "Corridor",
+  "imagery": "generated store contour map + notebook entry card + pinned dashboard sheet + phone frame",
+  "photos": [],
+  "fingerprint": [
+   "SurveyNotebookHero",
+   "SyncRecordSheet",
+   "RuledFAQ",
+   "PinnedFeaturesSheet",
+   "WorkflowLedgerTable",
+   "MidnightPricingStage"
+  ],
+  "sections": [
+   "SurveyHero",
+   "SyncSheetTop",
+   "FAQ",
+   "FeaturesSheet",
+   "WorkflowTable",
+   "Compare",
+   "MidnightPricing",
+   "MobileApp",
+   "CloseStrip",
+   "IndexFooter"
+  ],
+  "signature": "survey-contour-notebook-algolia-palette",
+  "waived": [
+   "47b"
+  ],
+  "prompt": "StoreAudit Furrow survey contour and notebook layout dressed in algolia DESIGN.md color palette",
+  "date": "2026-12-25"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "page",
+  "shape": "Feature Stack",
+  "theme": "custom",
+  "axes": "light-dark/grotesk-sans/cool",
+  "hero": "Banner",
+  "nav": "floating pill",
+  "footer": "letter close",
+  "entry": "Banner",
+  "imagery": "blue plastic organiser + audit slip + pinned dashboard capture + phone stage",
+  "photos": [],
+  "fingerprint": [
+   "BannerOrganiser",
+   "SyncSnippetTop",
+   "HairlineFAQ",
+   "SolutionCards",
+   "PinnedAccordion",
+   "InkPricingStage"
+  ],
+  "sections": [
+   "HeroOrganiser",
+   "SyncSnippetTop",
+   "FAQ",
+   "FeaturesCards",
+   "PinnedWorkflow",
+   "Compare",
+   "MobileApp",
+   "MidnightPricing",
+   "CloseSnippet",
+   "LetterFooter"
+  ],
+  "signature": "moulded-organiser-algolia-palette",
+  "waived": [
+   "47b"
+  ],
+  "prompt": "StoreAudit Dose moulded layout dressed in algolia DESIGN.md color palette",
+  "date": "2026-12-25"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "page",
+  "shape": "Feature Stack",
+  "theme": "dose",
+  "axes": "light/grotesk-sans/chromatic-green",
+  "hero": "Banner",
+  "nav": "floating pill",
+  "footer": "letter close",
+  "entry": "Banner",
+  "imagery": "translucent organiser tray + audit slip + pinned dashboard capture + phone stage",
+  "photos": [],
+  "fingerprint": [
+   "BannerOrganiser",
+   "SyncSnippetTop",
+   "HairlineFAQ",
+   "SolutionCards",
+   "PinnedAccordion",
+   "InkPricingStage"
+  ],
+  "sections": [
+   "HeroOrganiser",
+   "SyncSnippetTop",
+   "FAQ",
+   "FeaturesCards",
+   "PinnedWorkflow",
+   "Compare",
+   "MobileApp",
+   "InkPricing",
+   "CloseSnippet",
+   "LetterFooter"
+  ],
+  "signature": "moulded-organiser-algolia-rhythm",
+  "waived": [
+   "47b"
+  ],
+  "prompt": "StoreAudit retail store audit and SOP compliance landing page combining Hallmark Dose theme with algolia DESIGN.md architecture",
+  "date": "2026-12-25"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "page",
+  "shape": "Dark-Light Alternating Console",
+  "theme": "custom",
+  "axes": "dark-light/grotesk-sans/cool",
+  "hero": "midnight split with framed dashboard capture",
+  "nav": "dark utility search-pill bar",
+  "footer": "midnight lavender colophon",
+  "entry": "midnight split with framed dashboard capture",
+  "imagery": "framed Dashboard Monitoring capture + dark mobile stage",
+  "photos": [],
+  "fingerprint": [
+   "MidnightSplitHero",
+   "SolutionCardsGrid",
+   "UseCaseAccordion",
+   "MidnightPricingStage",
+   "WhiteMobileStage",
+   "FAQRows"
+  ],
+  "sections": [
+   "Hero",
+   "SolutionCards",
+   "WorkflowAccordion",
+   "Compare",
+   "MidnightPricing",
+   "MobileApp",
+   "FAQ",
+   "ClosingBand",
+   "MidnightFooter"
+  ],
+  "signature": "electric-blue-midnight-pricing-bands",
+  "waived": [
+   "47b"
+  ],
+  "prompt": "StoreAudit retail store audit and SOP compliance landing page following algolia DESIGN.md under Hallmark",
+  "date": "2026-12-25"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "page",
+  "shape": "Conversational FAQ",
+  "theme": "rim",
+  "axes": "dark/grotesk-sans/warm",
+  "hero": "Settled",
+  "nav": "search-led bar",
+  "footer": "statement",
+  "entry": "Settled",
+  "imagery": "telemetry window timeline + pinned product capture + mobile stage",
+  "photos": [],
+  "fingerprint": [
+   "SettledQueue",
+   "HairlineFAQ",
+   "TelemetryWells",
+   "PinnedDashboard",
+   "MeasuredFigures",
+   "SquarePricing"
+  ],
+  "sections": [
+   "Hero",
+   "FAQ",
+   "IntegrationWells",
+   "PinnedFeatures",
+   "MeasuredWorkflow",
+   "Compare",
+   "MobileApp",
+   "Pricing",
+   "CloseStrip",
+   "StatementFooter"
+  ],
+  "signature": "utc-wib-timeline-queue",
+  "waived": [
+   "47b"
+  ],
+  "prompt": "StoreAudit retail store audit and SOP compliance landing page in Rim theme",
+  "date": "2026-12-25"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "page",
+  "shape": "Marquee Hero",
+  "theme": "vantage",
+  "axes": "dark/grotesk-sans/chromatic-lime",
+  "hero": "Counter",
+  "nav": "masthead",
+  "footer": "colophon block",
+  "entry": "Counter",
+  "imagery": "3D interior point cloud hero + pinned product capture + mobile stage",
+  "photos": [],
+  "fingerprint": [
+   "CounterDelta",
+   "PinnedLayers",
+   "ScanLogTable",
+   "TicksCompare",
+   "MobileStage",
+   "PricingSchedule"
+  ],
+  "sections": [
+   "Hero",
+   "PinnedFeatures",
+   "WorkflowLog",
+   "Compare",
+   "MobileApp",
+   "FAQ",
+   "Pricing",
+   "CloseSnippet",
+   "Footer"
+  ],
+  "signature": "store-point-cloud-sweep",
+  "waived": [
+   "47b"
+  ],
+  "prompt": "StoreAudit retail store audit and SOP compliance landing page in Vantage theme",
+  "date": "2026-12-25"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "page",
+  "shape": "Bento Grid",
+  "theme": "cobalt",
+  "axes": "light/grotesk-sans/cool",
+  "hero": "Corridor",
+  "nav": "slab",
+  "footer": "letter close",
+  "entry": "Corridor",
+  "imagery": "generated ASCII field hero + product capture bento + mobile phone stage",
+  "photos": [],
+  "fingerprint": [
+   "Corridor",
+   "PricingSchedule",
+   "BentoDashboard",
+   "GraphiteMapping",
+   "ElevationCompare",
+   "CodeSampleClose"
+  ],
+  "sections": [
+   "Hero",
+   "Pricing",
+   "FeaturesBento",
+   "WorkflowGraphite",
+   "Compare",
+   "MobileApp",
+   "FAQ",
+   "CloseSnippet",
+   "Footer"
+  ],
+  "signature": "ascii-telemetry-keycaps",
+  "waived": [
+   "47b"
+  ],
+  "prompt": "StoreAudit retail store audit and SOP compliance landing page in Cobalt theme",
+  "date": "2026-12-24"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "page",
+  "shape": "Stage + Drawing Register + Elevation Split + Switcher",
+  "theme": "blueprint",
+  "axes": "mid/geometric-sans/neutral",
+  "hero": "Stage",
+  "nav": "keylined three-part bar",
+  "footer": "mast + keylined register",
+  "imagery": "product capture hero + cyanotype mobile stage",
+  "photos": [],
+  "fingerprint": [
+   "Stage",
+   "SpecGrid",
+   "Statement",
+   "DrawingRegister",
+   "ElevationCompare",
+   "KeylinePricing"
+  ],
+  "sections": [
+   "Hero",
+   "Features",
+   "Statement",
+   "WorkflowRegister",
+   "Compare",
+   "Pricing",
+   "MobileApp",
+   "FAQ",
+   "CloseBand",
+   "Footer"
+  ],
+  "signature": "dimension-spec-sheet",
+  "waived": [
+   "47b"
+  ],
+  "prompt": "StoreAudit retail store audit and SOP compliance landing page in Blueprint cyanotype theme",
+  "date": "2026-12-24"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "page",
+  "shape": "Asymmetric Auth Split",
+  "theme": "brand",
+  "axes": "light/grotesk-sans/cool",
+  "hero": "Split",
+  "nav": "back link",
+  "footer": "colophon",
+  "imagery": "none",
+  "photos": [],
+  "fingerprint": [
+   "AuthSplit",
+   "BrandPane",
+   "RoleList",
+   "FormPanel"
+  ],
+  "sections": [
+   "BrandPane",
+   "LoginFormPanel"
+  ],
+  "signature": "role-destinations-list",
+  "waived": [],
+  "prompt": "Audit Pro multi-role store audit login portal",
+  "date": "2026-12-24"
+ },
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "page",
+  "shape": "Stage + Definition Grid + Steps + Switcher",
+  "theme": "brand",
+  "axes": "light/grotesk-sans/cool",
+  "hero": "Stage",
+  "nav": "three-part bar",
+  "footer": "mast + columns",
+  "imagery": "product capture hero + interactive mobile frame",
+  "photos": [],
+  "fingerprint": [
+   "Stage",
+   "DefinitionGrid",
+   "Statement",
+   "Steps",
+   "CompareSplit",
+   "PricingSwitcher"
+  ],
+  "sections": [
+   "Hero",
+   "Features",
+   "Statement",
+   "Workflow",
+   "Compare",
+   "Pricing",
+   "MobileApp",
+   "FAQ",
+   "CloseBand",
+   "Footer"
+  ],
+  "signature": "live-audit-stage",
+  "waived": [
+   "47b"
+  ],
+  "prompt": "StoreAudit retail store audit and SOP compliance landing page",
+  "date": "2026-12-24"
+ }
+]

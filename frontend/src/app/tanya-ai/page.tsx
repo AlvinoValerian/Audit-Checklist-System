@@ -551,7 +551,7 @@ export default function TanyaAIPage() {
           </div>
         ) : aiRestriction?.restricted ? (
           <div className="flex-1 flex items-center justify-center p-4 sm:p-6">
-            <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 sm:p-7 space-y-5">
+            <div className="hm-app-card max-w-md w-full p-6 sm:p-7 space-y-5">
               <div className="flex items-start gap-3.5">
                 <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-600 flex items-center justify-center shrink-0">
                   <Lock className="w-4.5 h-4.5" />
@@ -612,7 +612,7 @@ export default function TanyaAIPage() {
           </div>
         ) : (
           /* Main Chat Card Canvas (hanya tampil saat fitur AI aktif) */
-          <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden flex flex-col flex-1 min-h-0">
+          <div className="hm-app-card overflow-hidden flex flex-col flex-1 min-h-0">
             {/* Card Header Bar */}
             <div className="px-4 py-2.5 border-b border-slate-100 bg-white flex flex-wrap items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">

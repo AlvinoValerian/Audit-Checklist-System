@@ -6,7 +6,7 @@ import { isPublicRoute } from "@/lib/routes-acl";
 
 let isHandlingAuthFailure = false;
 
-export type AuthFailureReason = "expired" | "inactive";
+export type AuthFailureReason = "expired" | "inactive" | "staff_blocked";
 
 export function isForcedLogoutInProgress(): boolean {
   return isHandlingAuthFailure;
@@ -33,7 +33,9 @@ export function triggerForcedLogout(
 
   const message =
     customMessage ||
-    (reason === "inactive"
+    (reason === "staff_blocked"
+      ? "Akses web untuk akun Staff saat ini diblokir sementara."
+      : reason === "inactive"
       ? "Akun Anda dinonaktifkan oleh administrator."
       : "Sesi login Anda telah berakhir. Silakan masuk kembali.");
 
@@ -106,6 +108,14 @@ export async function handleUnauthorizedResponse(
 
   if (res.status === 403) {
     const body = await res.clone().json().catch(() => null);
+    if (body?.code === "STAFF_WEB_ACCESS_BLOCKED") {
+      triggerForcedLogout(
+        "staff_blocked",
+        body?.message || "Akses web untuk akun Staff saat ini diblokir sementara."
+      );
+      return true;
+    }
+
     if (body?.code === "ACCOUNT_INACTIVE") {
       triggerForcedLogout(
         "inactive",

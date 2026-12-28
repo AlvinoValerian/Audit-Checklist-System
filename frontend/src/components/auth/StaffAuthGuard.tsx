@@ -23,6 +23,7 @@ const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 menit
 const IDLE_WARNING_MS = 28 * 60 * 1000; // Peringatan mulai menit ke-28 (hitung mundur 2 menit)
 const SILENT_REFRESH_MS = 20 * 60 * 1000; // Silent refresh tiap 20 menit saat aktif & online
 const ACTIVITY_THROTTLE_MS = 10 * 1000; // Maksimal 1x tulis localStorage tiap 10 detik
+const STAFF_WEB_ACCESS_BLOCKED = process.env.NEXT_PUBLIC_ALLOW_STAFF_WEB_LOGIN !== "true";
 
 const SSR_SENTINEL = "__SSR__";
 
@@ -65,6 +66,7 @@ export default function StaffAuthGuard({ children }: { children: React.ReactNode
 
   const isAuthorized =
     isHydrated &&
+    !STAFF_WEB_ACCESS_BLOCKED &&
     Boolean(currentUser) &&
     normalizedRole === "staff" &&
     canRoleAccessPath(currentUser?.role, pathname);
@@ -204,6 +206,12 @@ export default function StaffAuthGuard({ children }: { children: React.ReactNode
       return () => {
         cancelled = true;
       };
+    }
+
+    if (STAFF_WEB_ACCESS_BLOCKED && normalizedRole === "staff") {
+      AuthService.logout({ broadcast: false });
+      window.location.replace("/login?reason=staff_blocked");
+      return;
     }
 
     if (normalizedRole !== "staff") {

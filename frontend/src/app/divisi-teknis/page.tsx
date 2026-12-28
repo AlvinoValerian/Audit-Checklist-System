@@ -1,37 +1,34 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import DashboardLayout from "@/components/layout/DashboardLayout";
-import Header from "@/components/layout/Header";
+import FernlyBentoDashboard, {
+  BentoKpiItem,
+  BentoPillBarItem,
+  getBentoInitials,
+} from "@/components/bento/FernlyBentoDashboard";
 import {
   Wrench,
   Plus,
   Search,
-  Filter,
   Building2,
   Cpu,
-  Mail,
   Phone,
-  Calendar,
-  CheckCircle2,
-  XCircle,
-  Loader2,
-  ChevronLeft,
-  ChevronRight,
-  ShieldAlert,
   Zap,
+  Brain,
+  CreditCard,
+  Settings,
+  ExternalLink,
 } from "lucide-react";
 import { TeknisUser, TeknisStats as ITeknisStats } from "@/types/teknis";
 import { Workspace } from "@/types/workspace";
 import { TeknisService } from "@/services/teknis.service";
 import { WorkspaceService } from "@/services/workspace.service";
-import { AuthService } from "@/lib/auth";
 import ActionButtons from "@/components/ui/ActionButtons";
 import SmartAuditPagination from "@/components/ui/SmartAuditPagination";
 import TableSkeleton from "@/components/ui/TableSkeleton";
 import EmptyStateTable from "@/components/ui/EmptyStateTable";
-import TeknisStats from "./components/TeknisStats";
 import CreateTeknisModal from "./components/CreateTeknisModal";
 import EditTeknisModal from "./components/EditTeknisModal";
 import DetailTeknisModal from "./components/DetailTeknisModal";
@@ -40,14 +37,14 @@ import RestoreTeknisModal from "./components/RestoreTeknisModal";
 import { toast } from "sonner";
 
 export default function DivisiTeknisPage() {
+  const router = useRouter();
   const [users, setUsers] = useState<TeknisUser[]>([]);
   const [stats, setStats] = useState<ITeknisStats>(TeknisService.getStats([]));
   const [isLoading, setIsLoading] = useState(true);
 
   // Workspace Switcher State
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
-  const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string>("all");
-  const [isSuperAdminOrTeknis, setIsSuperAdminOrTeknis] = useState(false);
+  const [selectedWorkspaceId] = useState<string>("all");
 
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState("");
@@ -103,25 +100,24 @@ export default function DivisiTeknisPage() {
 
   // Initial Load
   useEffect(() => {
+    let active = true;
     const init = async () => {
-      setIsLoading(true);
-      const currentUser = AuthService.getCurrentUser();
-      const hasFullControl =
-        currentUser?.role === "Super Admin" || currentUser?.role === "Divisi Teknis";
-      setIsSuperAdminOrTeknis(hasFullControl);
-
       try {
         const wsList = await WorkspaceService.fetchAll();
-        setWorkspaces(wsList);
+        if (active) setWorkspaces(wsList);
       } catch (e) {
         console.warn("Gagal memuat workspaces:", e);
       }
 
-      await loadData(false);
-      setIsLoading(false);
+      if (active) {
+        await loadData(false);
+      }
     };
 
-    init();
+    void init();
+    return () => {
+      active = false;
+    };
   }, [loadData]);
 
   // Handle Create User Teknis
@@ -246,53 +242,256 @@ export default function DivisiTeknisPage() {
     return filteredUsers.slice(start, start + itemsPerPage);
   }, [filteredUsers, currentPage, itemsPerPage]);
 
+  const handleScrollToTable = () => {
+    const el = document.getElementById("teknis-table-section");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
+  // Data Bento Dashboard khusus Divisi Teknis
+  const teknisKpis: BentoKpiItem[] = useMemo(
+    () => [
+      {
+        id: "teknis-total",
+        title: "Total Personil Teknis",
+        value: stats.total,
+        badge: `${uniqueSpecializations.length} Bidang`,
+        subtitle: "Lingkungan sandbox terisolasi",
+        variant: "hero",
+        onClick: handleScrollToTable,
+        actionTitle: "Lihat daftar personil teknis",
+      },
+      {
+        id: "teknis-active",
+        title: "Personil Aktif",
+        value: stats.active,
+        badge: `${stats.activePercentage}%`,
+        badgeTone: "emerald",
+        subtitle: "Siap operasional sistem",
+        onClick: () => {
+          setStatusFilter("Aktif");
+          setCurrentPage(1);
+          handleScrollToTable();
+        },
+        actionTitle: "Filter personil aktif",
+      },
+      {
+        id: "teknis-workspaces",
+        title: "Workspace Sistem",
+        value: workspaces.length,
+        badge: "Multi-Tenant",
+        badgeTone: "neutral",
+        subtitle: "Unit kerja terpantau",
+        onClick: () => router.push("/workspace"),
+        actionTitle: "Lihat daftar workspace",
+      },
+      {
+        id: "teknis-inactive",
+        title: "Personil Nonaktif",
+        value: stats.inactive,
+        subtitle:
+          stats.inactive > 0 ? "Arsip / dinonaktifkan" : "Semua personil aktif",
+        onClick: () => {
+          setStatusFilter("Nonaktif");
+          setCurrentPage(1);
+          handleScrollToTable();
+        },
+        actionTitle: "Filter personil nonaktif",
+      },
+    ],
+    [stats, uniqueSpecializations.length, workspaces.length, router]
+  );
+
+  const teknisAnalyticsBars: BentoPillBarItem[] = useMemo(() => {
+    const maxSlots = 7;
+    const specCounts = new Map<string, number>();
+    users.forEach((u) => {
+      const key = u.specialization || "IT Support";
+      specCounts.set(key, (specCounts.get(key) || 0) + 1);
+    });
+
+    const entries = Array.from(specCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, maxSlots);
+    const maxCount = Math.max(1, ...entries.map(([, c]) => c));
+
+    const bars: BentoPillBarItem[] = entries.map(([spec, count], idx) => {
+      const ratio = count / maxCount;
+      const heightPct = Math.max(38, Math.round(36 + ratio * 60));
+      const shortLabel =
+        spec.trim().split(/\s+/)[0]?.slice(0, 4).toUpperCase() || `S${idx + 1}`;
+      const trimmedSpec = spec.length > 13 ? `${spec.slice(0, 13)}…` : spec;
+
+      return {
+        id: `spec-${spec}`,
+        shortLabel,
+        fullLabel: spec,
+        valueLabel: `${trimmedSpec} · ${count} Org`,
+        heightPct,
+        variant: idx === 0 || ratio >= 0.75 ? "dark" : "mid",
+        onClick: () => {
+          setSpecializationFilter(spec);
+          setCurrentPage(1);
+          handleScrollToTable();
+        },
+      };
+    });
+
+    const placeholderHeights = [46, 62, 54, 70, 48, 58, 64];
+    while (bars.length < maxSlots) {
+      const slotIdx = bars.length;
+      bars.push({
+        id: `spec-slot-${slotIdx}`,
+        shortLabel: `B${slotIdx + 1}`,
+        fullLabel: "Slot Bidang",
+        valueLabel: "Belum ada personil",
+        heightPct: placeholderHeights[slotIdx % placeholderHeights.length],
+        variant: "hatched",
+      });
+    }
+
+    return bars;
+  }, [users]);
+
   return (
-    <DashboardLayout>
-      {/* Header Bar */}
-      <Header
-        title="Divisi Teknis"
-        subtitle="Manajemen akun personil teknis & IT sistem, konfigurasi hak akses, dan monitoring infrastruktur audit."
-      />
-
-      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
-        {/* Environment Sandbox Banner (Divisi Teknis Terisolasi dari Tenant Umum) */}
-        <div className="bg-gradient-to-r from-sky-50 via-slate-50 to-white p-3.5 sm:p-4 rounded-2xl border border-sky-100/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-              <Cpu className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <p className="text-xs font-bold text-slate-800 leading-tight">
-                  Lingkungan Sandbox Internal Divisi Teknis
-                </p>
-                <span className="px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 text-[10px] font-extrabold uppercase tracking-wider border border-sky-200">
-                  Data Terisolasi
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                Semua personil teknis terhubung dalam satu ruang kerja pengujian mandiri tanpa terhubung ke data penyewa umum.
-              </p>
-            </div>
-          </div>
-
-          <Link
-            href="/pengaturan?tab=sparkpay"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0 shadow-xs transition-all"
-          >
-            <Zap className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Sandbox SparkPay (Snap.js)</span>
-          </Link>
-        </div>
-
-        {/* 1. Statistics Cards */}
-        <TeknisStats stats={stats} />
+    <DashboardLayout contentClassName="flex-1 overflow-y-auto bg-[#f4f6f6] p-3 sm:p-4 lg:p-5 w-full">
+      <div className="max-w-7xl mx-auto space-y-4">
+        {/* 1. Reusable Fernly Bento Dashboard untuk Role Divisi Teknis */}
+        <FernlyBentoDashboard
+          title="Dashboard Divisi Teknis"
+          subtitle="Manajemen personil IT & teknis, kontrol AI Knowledge, rekap pembayaran, serta sandbox infrastruktur Audit Pro."
+          isLoading={isLoading}
+          primaryAction={{
+            label: "Tambah Personil",
+            icon: <Plus className="w-4 h-4 stroke-[2.2]" />,
+            onClick: () => setIsCreateOpen(true),
+          }}
+          secondaryAction={{
+            label: "Sandbox SparkPay",
+            icon: <Zap className="w-4 h-4 text-[#0c3a48]" />,
+            onClick: () => router.push("/pengaturan?tab=sparkpay"),
+          }}
+          kpis={teknisKpis}
+          analyticsTitle="Distribusi Spesialisasi Teknis"
+          analyticsSubtitle="Klik batang bidang untuk menyaring tabel personil"
+          analyticsBadge={`${stats.total} Personil`}
+          analyticsBars={teknisAnalyticsBars}
+          spotlight={{
+            title: "Sandbox Internal",
+            statusBadge: "Terisolasi",
+            statusTone: "sky",
+            headline: "SparkPay Snap.js",
+            description:
+              "Semua personil teknis terhubung dalam ruang kerja pengujian mandiri tanpa memengaruhi data tenant umum.",
+            metaText: "Simulasi webhook & verifikasi langganan tersedia",
+            ctaLabel: "Buka Sandbox SparkPay",
+            ctaIcon: <Zap className="w-4 h-4 text-teal-200" />,
+            onCtaClick: () => router.push("/pengaturan?tab=sparkpay"),
+          }}
+          quickList={{
+            title: "Modul Sistem",
+            actionLabel: "Pengaturan",
+            onActionClick: () => router.push("/pengaturan"),
+            emptyText: "Tidak ada modul tersedia.",
+            items: [
+              {
+                id: "mod-rekap",
+                title: "Rekap Pembayaran & ACC Demo",
+                subtitle: "Verifikasi langganan & pengajuan demo user",
+                icon: <CreditCard className="w-4 h-4" />,
+                actionIcon: <ExternalLink className="w-3.5 h-3.5" />,
+                actionTitle: "Buka Rekap Pembayaran",
+                onItemClick: () => router.push("/rekap-pembayaran"),
+                onActionClick: () => router.push("/rekap-pembayaran"),
+              },
+              {
+                id: "mod-ai",
+                title: "Aturan & Pengetahuan AI",
+                subtitle: "Kelola prompt & knowledge base Tanya AI",
+                icon: <Brain className="w-4 h-4" />,
+                actionIcon: <ExternalLink className="w-3.5 h-3.5" />,
+                actionTitle: "Buka AI Knowledge",
+                onItemClick: () => router.push("/ai-knowledge"),
+                onActionClick: () => router.push("/ai-knowledge"),
+              },
+              {
+                id: "mod-settings",
+                title: "Konfigurasi & Pengaturan",
+                subtitle: "Pengaturan SparkPay, webhook & sistem",
+                icon: <Settings className="w-4 h-4" />,
+                actionIcon: <ExternalLink className="w-3.5 h-3.5" />,
+                actionTitle: "Buka Pengaturan",
+                onItemClick: () => router.push("/pengaturan"),
+                onActionClick: () => router.push("/pengaturan"),
+              },
+              {
+                id: "mod-workspace",
+                title: "Monitoring Workspace",
+                subtitle: `${workspaces.length} workspace terdata pada sistem`,
+                icon: <Building2 className="w-4 h-4" />,
+                actionIcon: <ExternalLink className="w-3.5 h-3.5" />,
+                actionTitle: "Buka Workspaces",
+                onItemClick: () => router.push("/workspace"),
+                onActionClick: () => router.push("/workspace"),
+              },
+            ],
+          }}
+          people={{
+            title: "Tim Divisi Teknis",
+            actionLabel: "Tambah",
+            onActionClick: () => setIsCreateOpen(true),
+            emptyTitle: "Belum ada personil Divisi Teknis",
+            emptyDescription:
+              "Tambahkan personil IT & teknis untuk mengelola konfigurasi sistem.",
+            items: users.slice(0, 4).map((u) => ({
+              id: u.id,
+              name: u.fullName,
+              initials: getBentoInitials(u.fullName, "TK"),
+              prefixText: "Bidang",
+              highlightText: u.specialization || "IT Support",
+              statusLabel: u.status,
+              statusTone: u.status === "Aktif" ? "emerald" : "rose",
+              onClick: () => setSelectedUserToView(u),
+            })),
+          }}
+          gauge={{
+            title: "Kesiapan Personil",
+            detailText: `${stats.active}/${stats.total} personil aktif`,
+            percentage: stats.activePercentage,
+            centerLabel: "Personil Siaga",
+            legends: ["Aktif", "Terdaftar", "Nonaktif"],
+          }}
+          darkClock={{
+            title: "Kontrol Sistem (WIB)",
+            roleBadge: "Divisi Teknis",
+            roleBadgeIcon: <Cpu className="w-3 h-3" />,
+            subtitle: `${stats.active} Teknis Aktif · ${workspaces.length} Workspace`,
+            actions: [
+              {
+                icon: <CreditCard className="w-4 h-4 stroke-[2.2]" />,
+                title: "Buka Rekap Pembayaran User",
+                variant: "white",
+                onClick: () => router.push("/rekap-pembayaran"),
+              },
+              {
+                icon: <Brain className="w-4 h-4 stroke-[2.2]" />,
+                title: "Buka Aturan & Pengetahuan AI",
+                variant: "accent",
+                onClick: () => router.push("/ai-knowledge"),
+              },
+            ],
+          }}
+        />
 
         {/* 2. Control Bar (Search, Filters & Add Button) */}
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div
+          id="teknis-table-section"
+          className="hm-app-card scroll-mt-6 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+        >
           {/* Search Box */}
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
@@ -301,14 +500,14 @@ export default function DivisiTeknisPage() {
                 setCurrentPage(1);
               }}
               placeholder="Cari nama, email, nomor telepon, atau spesialisasi..."
-              className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#193f53]/15 focus:border-[#193f53]"
+              className="w-full pl-10 pr-4 py-2.5 bg-[#f4f6f6] border border-[#e2e8ea] rounded-full text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#06232c]/15 focus:border-[#06232c]"
             />
           </div>
 
           {/* Filter Pills & Add Button */}
           <div className="flex flex-wrap items-center gap-2.5">
             {/* Status Filter */}
-            <div className="flex items-center gap-1 bg-slate-50 p-0.5 rounded-xl border border-slate-200">
+            <div className="flex items-center gap-1 bg-[#f4f6f6] p-1 rounded-full border border-[#e2e8ea]">
               {(["Semua", "Aktif", "Nonaktif"] as const).map((st) => (
                 <button
                   key={st}
@@ -317,9 +516,9 @@ export default function DivisiTeknisPage() {
                     setStatusFilter(st);
                     setCurrentPage(1);
                   }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                     statusFilter === st
-                      ? "bg-white text-slate-900 shadow-2xs font-bold"
+                      ? "bg-white text-[#0b1f26] shadow-2xs font-bold"
                       : "text-slate-500 hover:text-slate-800"
                   }`}
                 >
@@ -336,7 +535,7 @@ export default function DivisiTeknisPage() {
                   setSpecializationFilter(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#193f53]/15 cursor-pointer max-w-[180px]"
+                className="px-3.5 py-2 rounded-full border border-[#cfd8da] bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#06232c]/15 cursor-pointer max-w-[180px]"
               >
                 <option value="Semua">Semua Spesialisasi</option>
                 {uniqueSpecializations.map((spec) => (
@@ -351,7 +550,7 @@ export default function DivisiTeknisPage() {
             <button
               type="button"
               onClick={() => setIsCreateOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#193f53] hover:bg-[#123040] text-white text-xs font-semibold shadow-xs hover:shadow-sm transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#06232c] hover:bg-[#0c3a48] text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
               <span>Tambah User Teknis</span>
@@ -360,7 +559,7 @@ export default function DivisiTeknisPage() {
         </div>
 
         {/* 3. Main Data Table */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div className="hm-app-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>

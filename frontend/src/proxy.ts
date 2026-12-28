@@ -10,7 +10,8 @@ import {
 } from "@/lib/routes-acl";
 
 const AUTH_COOKIE_NAME = "audit_pro_token";
-const REASON_SKIP_AUTO_REDIRECT = new Set(["timeout", "expired", "inactive", "logout"]);
+const REASON_SKIP_AUTO_REDIRECT = new Set(["timeout", "expired", "inactive", "logout", "staff_blocked"]);
+const STAFF_WEB_ACCESS_BLOCKED = process.env.NEXT_PUBLIC_ALLOW_STAFF_WEB_LOGIN !== "true";
 
 interface VerifiedJwtPayload {
   id: string;
@@ -133,6 +134,13 @@ export function proxy(request: NextRequest) {
     }
 
     if (verifiedPayload && (pathname === "/login" || pathname === "/register")) {
+      if (STAFF_WEB_ACCESS_BLOCKED && normalizeRole(verifiedPayload.role) === "staff") {
+        const res = NextResponse.next();
+        if (rawToken) {
+          res.cookies.delete(AUTH_COOKIE_NAME);
+        }
+        return res;
+      }
       const homeUrl = new URL(getHomeRouteForRole(verifiedPayload.role), request.url);
       return NextResponse.redirect(homeUrl);
     }
@@ -141,6 +149,15 @@ export function proxy(request: NextRequest) {
   }
 
   const isProtected = isKnownProtectedRoute(pathname);
+
+  // Blokir akses web sementara untuk akun Staff yang masih menyimpan cookie lama
+  if (verifiedPayload && STAFF_WEB_ACCESS_BLOCKED && normalizeRole(verifiedPayload.role) === "staff") {
+    const loginUrl = new URL("/login", request.url);
+    loginUrl.searchParams.set("reason", "staff_blocked");
+    const res = NextResponse.redirect(loginUrl);
+    res.cookies.delete(AUTH_COOKIE_NAME);
+    return res;
+  }
 
   // Semua rute terproteksi (atau selain publik) mewajibkan sesi cookie valid
   if (!verifiedPayload) {

@@ -263,10 +263,10 @@ export default function TopBar({
 
   return (
     <>
-      <div className="w-full bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-30 hidden md:flex">
+      <div className="hm-app-topbar w-full px-4 sm:px-6 lg:px-8 py-3 flex-wrap items-center justify-between gap-4 sticky top-0 z-30 hidden md:flex">
         {/* Workspace Pill (Hanya tampil jika ada workspace terpilih dan bukan pada halaman konfigurasi superadmin) */}
         {!isSuperAdminPage && currentWorkspaceName ? (
-          <div className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#f0f5ff] border border-[#d6e4ff] text-[#1e4ed8] text-[10px] font-bold tracking-wider uppercase">
+          <div className="hm-app-badge hm-app-badge--neutral">
             {currentWorkspaceName}
           </div>
         ) : (
@@ -278,7 +278,7 @@ export default function TopBar({
           {/* Label Paket yang Dibeli di samping Pengaturan (Eksklusif Khusus Super Admin) */}
           {currentAdminRole === "Super Admin" && purchasedPlan && (
             <div
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200/90 text-emerald-800 text-xs font-bold shadow-2xs"
+              className="hm-app-badge hm-app-badge--success"
               title={`Paket Langganan Aktif: ${purchasedPlan}`}
             >
               <span>{purchasedPlan}</span>
@@ -290,19 +290,19 @@ export default function TopBar({
             <button
               type="button"
               onClick={() => setIsDropdownOpen((prev) => !prev)}
-              className={`p-1.5 rounded-lg transition-all duration-300 cursor-pointer ${
+              className={`hm-app-icon-btn ${
                 isDropdownOpen
-                  ? "text-[#193f53] bg-slate-100 ring-2 ring-slate-200"
-                  : "text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                  ? "text-[var(--color-accent)] bg-[var(--color-paper-2)]"
+                  : "text-[var(--color-muted)] hover:text-[var(--color-ink)]"
               }`}
               title="Pengaturan"
               aria-label="Settings"
               aria-expanded={isDropdownOpen}
             >
               <Settings
-                className={`w-4 h-4 stroke-[2] transition-transform duration-500 ease-in-out ${
+                className={`w-4 h-4 stroke-[2] transition-transform duration-300 ease-in-out ${
                   isDropdownOpen
-                    ? "rotate-180 text-[#193f53]"
+                    ? "rotate-180 text-[var(--color-accent)]"
                     : "rotate-0 hover:rotate-45"
                 }`}
               />
@@ -310,16 +310,16 @@ export default function TopBar({
 
             {/* Dropdown Menu */}
             {isDropdownOpen && (
-              <div className="absolute right-0 top-full mt-2 w-44 bg-white rounded-xl shadow-xl border border-slate-200/90 py-1.5 z-50 animate-in fade-in zoom-in-95 duration-150">
+              <div className="hm-app-card absolute right-0 top-full mt-2 w-44 py-1.5 z-50">
                 <button
                   type="button"
                   onClick={() => {
                     setIsDropdownOpen(false);
                     setIsProfileModalOpen(true);
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-slate-700 hover:text-[#193f53] hover:bg-slate-50 transition-colors text-left cursor-pointer group"
+                  className="hm-app-row w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--color-ink)] text-left cursor-pointer group focus-visible:outline-2 focus-visible:outline-[var(--color-focus)] focus-visible:outline-offset-[-2px]"
                 >
-                  <div className="w-6 h-6 rounded-md bg-slate-100 group-hover:bg-sky-50 flex items-center justify-center text-slate-500 group-hover:text-[#193f53] transition-colors">
+                  <div className="w-6 h-6 rounded-[var(--radius-input)] bg-[var(--color-paper-2)] flex items-center justify-center text-[var(--color-muted)] group-hover:text-[var(--color-accent)] transition-colors">
                     <User className="w-3.5 h-3.5 stroke-[2.2]" />
                   </div>
                   <span>Profil</span>
@@ -328,17 +328,17 @@ export default function TopBar({
             )}
           </div>
 
-          <div className="w-px h-5 bg-slate-200 mx-1"></div>
+          <div className="w-px h-5 bg-[var(--color-rule)] mx-1" />
 
           {/* Profile Trigger Button */}
           <button
             type="button"
             onClick={() => setIsProfileModalOpen(true)}
-            className="flex items-center gap-2.5 p-1 -m-1 rounded-xl hover:bg-slate-100/80 transition-colors cursor-pointer group text-left focus:outline-none focus:ring-2 focus:ring-[#193f53]/20"
+            className="hm-app-row flex items-center gap-2.5 px-2 py-1 -m-1 cursor-pointer group text-left focus-visible:outline-2 focus-visible:outline-[var(--color-focus)] focus-visible:outline-offset-2"
             title="Lihat Profil Pengguna"
             aria-label="Lihat Profil Pengguna"
           >
-            <div className="w-8 h-8 rounded-full bg-[#e0e7ff] text-[#1d4ed8] group-hover:bg-[#dbeafe] flex items-center justify-center font-bold text-xs shrink-0 border border-[#c7d2fe] transition-colors shadow-2xs overflow-hidden">
+            <div className="w-8 h-8 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)] flex items-center justify-center font-semibold text-xs shrink-0 border border-[var(--color-rule-2)] overflow-hidden">
               {avatar ? (
                 <DecryptedImage
                   src={avatar}
@@ -348,15 +348,15 @@ export default function TopBar({
               ) : getInitials(currentAdminName) ? (
                 <span>{getInitials(currentAdminName)}</span>
               ) : (
-                <User className="w-4 h-4 text-[#1d4ed8]" />
+                <User className="w-4 h-4 text-[var(--color-accent)]" />
               )}
             </div>
             <div className="text-left">
-              <p className="text-xs font-bold text-slate-900 group-hover:text-[#193f53] leading-tight transition-colors">
+              <p className="text-xs font-semibold text-[var(--color-ink)] group-hover:text-[var(--color-accent)] leading-tight transition-colors">
                 {currentAdminName || "Pengguna"}
               </p>
               {currentAdminRole ? (
-                <p className="text-[10px] text-slate-400 group-hover:text-slate-500 font-normal mt-0.5 transition-colors">
+                <p className="text-[11px] text-[var(--color-muted)] mt-0.5">
                   {currentAdminRole}
                 </p>
               ) : null}

@@ -337,7 +337,7 @@ export default function GaleriPage() {
       {/* Main Container */}
       <div className="space-y-3.5">
         {/* Search & Filter Toolbar */}
-        <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-3.5 shadow-2xs">
+        <div className="hm-app-card p-3 sm:p-3.5">
           <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5">
             {/* Search Box */}
             <div className="relative flex-1">
@@ -481,7 +481,7 @@ export default function GaleriPage() {
             {paginatedLogs.map((log) => (
               <div
                 key={log.id}
-                className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 shadow-xs transition-shadow hover:shadow-sm"
+                className="hm-app-card p-3.5 sm:p-4"
               >
                 {/* Card Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
@@ -580,7 +580,7 @@ export default function GaleriPage() {
 
         {/* Pagination Section */}
         {!isLoading && paginatedLogs.length > 0 && (
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+          <div className="hm-app-card overflow-hidden">
             <SmartAuditPagination
               currentPage={currentPage}
               totalPages={totalPages}

@@ -17,6 +17,9 @@ import {
 } from "@/lib/api-client";
 import { WorkspaceService } from "@/services/workspace.service";
 
+export const SUPER_ADMIN_CONTENT_CLASS =
+  "flex-1 overflow-y-auto bg-[#FFFFFF] p-3 sm:p-4 lg:p-5 w-full";
+
 interface DashboardLayoutProps {
   children: React.ReactNode;
   contentClassName?: string;
@@ -130,7 +133,7 @@ export default function DashboardLayout({ children, contentClassName }: Dashboar
 
   return (
     <SessionManager>
-      <div className="min-h-screen md:h-screen md:overflow-hidden bg-[#f8fafc] text-slate-800 font-sans flex flex-col md:flex-row">
+      <div className="hm-app-shell md:h-screen md:overflow-hidden flex flex-col md:flex-row">
         <Toaster position="top-right" richColors />
         <Sidebar />
         <div className="flex-1 min-w-0 md:h-screen flex flex-col md:overflow-hidden">
@@ -138,24 +141,24 @@ export default function DashboardLayout({ children, contentClassName }: Dashboar
           <main
             className={
               contentClassName ||
-              "flex-1 overflow-y-auto p-3.5 sm:p-6 md:p-8 lg:p-10 w-full mx-auto max-w-7xl"
+              "flex-1 overflow-y-auto bg-[var(--color-paper)] p-3.5 sm:p-6 md:p-8 lg:p-10 w-full mx-auto max-w-7xl"
             }
           >
             {showBanner && restriction && (
               <div
                 role="alert"
-                className={`mb-5 rounded-2xl border p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs ${
+                className={`mb-5 rounded-[var(--radius-card)] border p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                   isExpiredOrInactive
-                    ? "border-rose-300 bg-rose-50 text-rose-950"
-                    : "border-amber-300 bg-amber-50 text-amber-950"
+                    ? "border-[var(--color-error-rule)] bg-[var(--color-error-bg)] text-[var(--color-error-ink)]"
+                    : "border-[var(--color-warning-rule)] bg-[var(--color-warning-bg)] text-[var(--color-warning-ink)]"
                 }`}
               >
                 <div className="flex items-start gap-3">
                   <div
-                    className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
+                    className={`w-8 h-8 rounded-[var(--radius-input)] flex items-center justify-center shrink-0 mt-0.5 ${
                       isExpiredOrInactive
-                        ? "bg-rose-100 text-rose-600"
-                        : "bg-amber-100 text-amber-700"
+                        ? "bg-[var(--color-cotton)] text-[var(--color-error-ink)] border border-[var(--color-error-rule)]"
+                        : "bg-[var(--color-cotton)] text-[var(--color-warning-ink)] border border-[var(--color-warning-rule)]"
                     }`}
                   >
                     {isExpiredOrInactive ? (
@@ -165,7 +168,7 @@ export default function DashboardLayout({ children, contentClassName }: Dashboar
                     )}
                   </div>
                   <div className="text-xs leading-relaxed">
-                    <div className="font-extrabold flex items-center gap-2 flex-wrap">
+                    <div className="font-semibold flex items-center gap-2 flex-wrap">
                       <span>
                         {restriction.code === "SUBSCRIPTION_EXPIRED"
                           ? "Langganan Perusahaan Berakhir"
@@ -175,7 +178,7 @@ export default function DashboardLayout({ children, contentClassName }: Dashboar
                           ? "Batas Kuota Paket Tercapai"
                           : "Langganan Perusahaan Belum Aktif"}
                       </span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-white/80 border border-slate-200/80 text-slate-700">
+                      <span className="hm-app-badge hm-app-badge--neutral hm-app-num">
                         {restriction.code}
                       </span>
                     </div>
@@ -192,11 +195,7 @@ export default function DashboardLayout({ children, contentClassName }: Dashboar
                           localStorage.setItem("checkout_return_url", "/workspace");
                         } catch {}
                       }}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white shadow-2xs transition-colors ${
-                        isExpiredOrInactive
-                          ? "bg-rose-600 hover:bg-rose-700"
-                          : "bg-amber-600 hover:bg-amber-700"
-                      }`}
+                      className="hm-app-btn hm-app-btn--primary hm-app-btn--sm"
                     >
                       <CreditCard className="w-3.5 h-3.5" />
                       <span>{isExpiredOrInactive ? "Perpanjang Paket" : "Upgrade Paket"}</span>
@@ -206,7 +205,7 @@ export default function DashboardLayout({ children, contentClassName }: Dashboar
                       restriction.code === "PLAN_LIMIT_EXCEEDED") && (
                       <Link
                         href="/toko"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-2xs transition-colors"
+                        className="hm-app-btn hm-app-btn--primary hm-app-btn--sm"
                       >
                         <span>Kelola Toko Aktif</span>
                       </Link>
@@ -217,7 +216,7 @@ export default function DashboardLayout({ children, contentClassName }: Dashboar
                     type="button"
                     onClick={() => setBannerDismissed(true)}
                     aria-label="Tutup pemberitahuan"
-                    className="p-1.5 rounded-lg hover:bg-black/5 text-slate-500 cursor-pointer"
+                    className="hm-app-icon-btn"
                   >
                     <X className="w-4 h-4" />
                   </button>

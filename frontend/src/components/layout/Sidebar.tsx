@@ -4,6 +4,7 @@ import React, { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import NextImage from "next/image";
 import { usePathname } from "next/navigation";
+import { motion, LayoutGroup } from "motion/react";
 import {
   BookOpen,
   UserPlus,
@@ -25,6 +26,7 @@ import {
   CreditCard,
   Lock,
   Brain,
+  Flag,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AuthService } from "@/lib/auth";
@@ -281,7 +283,7 @@ export default function Sidebar() {
     },
   ];
 
-  // Helper untuk merender tautan navigasi
+  // Helper untuk merender tautan navigasi dengan animasi perpindahan Fernly
   const renderNavLink = (
     item: {
       name: string;
@@ -297,6 +299,7 @@ export default function Sidebar() {
     const isBillingAllowedHref =
       item.href === "/langganan" || item.href === "/checkout";
     const isLocked = isSuperAdminBillingOnly && !isBillingAllowedHref;
+    const scopePrefix = isMobile ? "mobile-sidebar" : "desktop-sidebar";
 
     if (isLocked) {
       return (
@@ -311,11 +314,11 @@ export default function Sidebar() {
           }}
           title="Menu terkunci — perpanjang atau aktifkan paket di Langganan"
           aria-disabled="true"
-          className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-[13px] text-slate-400 bg-slate-50/70 hover:bg-slate-100/80 font-medium transition-colors cursor-not-allowed opacity-75 text-left"
+          className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-xs text-slate-400/70 hover:bg-white/5 font-medium transition-colors cursor-not-allowed text-left"
         >
-          <Icon className="w-4 h-4 shrink-0 text-slate-300" />
+          <Icon className="w-4 h-4 shrink-0 text-slate-400/75" />
           <span className="truncate">{item.name}</span>
-          <Lock className="w-3.5 h-3.5 ml-auto shrink-0 text-amber-500" />
+          <Lock className="w-3.5 h-3.5 ml-auto shrink-0 text-slate-400/75" />
         </button>
       );
     }
@@ -325,21 +328,39 @@ export default function Sidebar() {
         key={item.name}
         href={item.href}
         onClick={isMobile ? () => setIsMobileMenuOpen(false) : undefined}
-        className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs sm:text-[13px] transition-all ${
+        className={`relative w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-colors group overflow-hidden ${
           isActive
-            ? "border border-sky-400 bg-sky-50/70 text-sky-600 font-semibold shadow-2xs"
-            : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium"
+            ? "text-white font-bold"
+            : "text-slate-200/85 hover:text-white hover:bg-white/10 font-medium"
         }`}
       >
+        {isActive && (
+          <>
+            <motion.span
+              layoutId={`${scopePrefix}-active-bg`}
+              transition={{ type: "spring", stiffness: 420, damping: 34 }}
+              className="absolute inset-0 rounded-[var(--radius-card)] bg-white/15 border border-white/20"
+            />
+            <motion.span
+              layoutId={`${scopePrefix}-active-bar`}
+              transition={{ type: "spring", stiffness: 480, damping: 32 }}
+              className="absolute left-0 top-1.5 bottom-1.5 w-[3.5px] rounded-r-full bg-[var(--color-paper-3)]"
+            />
+          </>
+        )}
+
         <Icon
-          className={`w-4 h-4 shrink-0 ${
-            isActive ? "text-sky-600" : "text-slate-400"
+          className={`relative z-10 w-4 h-4 shrink-0 transition-transform duration-200 ${
+            isActive
+              ? "text-[var(--color-paper-3)] scale-105"
+              : "text-[var(--color-paper-3)]/80 group-hover:text-[var(--color-board-type)] group-hover:translate-x-0.5"
           }`}
         />
-        <span className="truncate">{item.name}</span>
+        <span className="relative z-10 truncate">{item.name}</span>
+
         {typeof item.countBadge === "number" && item.countBadge > 0 && (
           <span
-            className="ml-auto inline-flex items-center gap-1 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-amber-500 text-white shadow-2xs shrink-0"
+            className="hm-app-num relative z-10 ml-auto inline-flex items-center justify-center text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[var(--color-paper-3)] text-[var(--color-board)] shrink-0"
             title={`${item.countBadge} pengajuan Demo 7 Hari menunggu ACC Teknis`}
           >
             {item.countBadge > 99 ? "99+" : item.countBadge}
@@ -347,10 +368,10 @@ export default function Sidebar() {
         )}
         {item.badge && !item.countBadge && (
           <span
-            className={`ml-auto text-[9px] font-bold px-1.5 py-0.5 rounded tracking-wider ${
+            className={`relative z-10 ml-auto text-[11px] font-semibold px-1.5 py-0.5 rounded-full shrink-0 ${
               isActive
-                ? "bg-[#102d3c] text-white"
-                : "text-slate-400 bg-slate-100 border border-slate-200"
+                ? "bg-[var(--color-paper-3)] text-[var(--color-board)]"
+                : "text-[var(--color-board-type)] bg-white/15 border border-white/15"
             }`}
           >
             {item.badge}
@@ -365,11 +386,29 @@ export default function Sidebar() {
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="h-8 w-full rounded-lg bg-slate-100 border border-slate-100/80"
+          className="h-8 w-full rounded-xl bg-white/10 border border-white/10"
         />
       ))}
     </div>
   );
+
+  // Kartu gelap bergelombang di kiri bawah sidebar (hanya untuk Divisi Teknis)
+  const sidebarCardConfig = (() => {
+    if (!isAuthResolved) return null;
+    if (isDivisiTeknis) {
+      return {
+        title: "Sandbox Teknis",
+        subtitle:
+          pendingDemoCount > 0
+            ? `${pendingDemoCount} demo menunggu ACC`
+            : "Infrastruktur & SparkPay siap",
+        ctaLabel: "Rekap Pembayaran",
+        ctaHref: "/rekap-pembayaran",
+        progressPct: pendingDemoCount > 0 ? 45 : 88,
+      };
+    }
+    return null;
+  })();
 
   const portalHref = !isAuthResolved
     ? "#"
@@ -396,30 +435,30 @@ export default function Sidebar() {
   return (
     <>
       {/* Mobile Top Header Bar (Shown only on < md) */}
-      <div className="md:hidden w-full bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
-        <Link href={portalHref} className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#0a2342] overflow-hidden flex items-center justify-center shrink-0 shadow-xs ring-1 ring-slate-900/10">
+      <div className="md:hidden w-full bg-[var(--color-board)] border-b border-[var(--color-midnight-line)] px-4 py-3 flex items-center justify-between sticky top-0 z-40 text-[var(--color-board-type)]">
+        <Link href={portalHref} className="hm-nav-focus flex items-center gap-2.5 rounded-lg">
+          <div className="w-8 h-8 rounded-lg bg-[var(--color-midnight-line)] p-1 overflow-hidden flex items-center justify-center shrink-0 ring-1 ring-white/20">
             <NextImage
-              src="/audit-pro-logo.jpg"
+              src="/audit-pro-symbol-dark.svg"
               alt="Logo Audit Pro"
-              width={40}
-              height={45}
+              width={28}
+              height={28}
               unoptimized
-              className="w-full h-full object-cover object-[50%_46%] scale-[1.22]"
+              className="w-full h-full object-contain"
             />
           </div>
           <div>
-            <h1 className="text-base font-bold text-slate-900 leading-tight">
+            <h1 className="text-base font-semibold text-[var(--color-board-type)] leading-tight font-[var(--font-display)]">
               Audit Pro
             </h1>
-            <p className="text-[10px] text-slate-400">{portalLabel}</p>
+            <p className="text-[11px] text-[var(--color-paper-3)]">{portalLabel}</p>
           </div>
         </Link>
 
         <button
           type="button"
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          className="p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+          className="hm-nav-focus p-2 rounded-lg text-[var(--color-paper-3)] hover:text-[var(--color-board-type)] hover:bg-white/10 transition-colors cursor-pointer"
           aria-label="Toggle menu"
         >
           {isMobileMenuOpen ? (
@@ -432,166 +471,239 @@ export default function Sidebar() {
 
       {/* Mobile Dropdown Menu (Overlay) */}
       {isMobileMenuOpen && (
-        <div className="md:hidden fixed inset-0 top-[53px] bg-slate-900/40 backdrop-blur-xs z-30 animate-in fade-in duration-150">
-          <div className="bg-white border-b border-slate-200 p-4 space-y-3 shadow-xl max-h-[calc(100vh-60px)] overflow-y-auto">
-            {!isAuthResolved ? (
-              renderSidebarSkeleton(6)
-            ) : isDivisiTeknis ? (
-              /* Navigasi Khusus Divisi Teknis: 3 Bagian Terpisah */
-              <div className="space-y-3">
-                {/* 1. Fitur Super Admin */}
-                <div className="space-y-1">
-                  <p className="px-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 select-none">
-                    Fitur Super Admin
+        <div className="md:hidden fixed inset-0 top-[53px] bg-[var(--color-scrim)] backdrop-blur-xs z-30">
+          <div className="bg-[var(--color-board)] text-[var(--color-board-type)] border-b border-[var(--color-midnight-line)] p-4 space-y-3 shadow-xl max-h-[calc(100vh-60px)] overflow-y-auto">
+            <LayoutGroup id="mobile-sidebar-nav">
+              {!isAuthResolved ? (
+                renderSidebarSkeleton(6)
+              ) : isDivisiTeknis ? (
+                /* Navigasi Khusus Divisi Teknis: 3 Bagian Terpisah */
+                <div className="space-y-3">
+                  {/* 1. Fitur Super Admin */}
+                  <div className="space-y-1">
+                    <p className="px-3 pb-1 text-xs font-medium text-[var(--color-paper-3)] opacity-75 select-none">
+                      Fitur Super Admin
+                    </p>
+                    {superAdminNavItems.map((item) => renderNavLink(item, true))}
+                  </div>
+
+                  {/* 2. Fitur Admin */}
+                  <div className="pt-2 space-y-1">
+                    <p className="px-3 pb-1 text-xs font-medium text-[var(--color-paper-3)] opacity-75 select-none">
+                      Fitur Admin
+                    </p>
+                    {adminNavItems.map((item) => renderNavLink(item, true))}
+                  </div>
+
+                  {/* 3. Fitur Teknis */}
+                  <div className="pt-2 space-y-1">
+                    <p className="px-3 pb-1 text-xs font-medium text-[var(--color-paper-3)] opacity-75 select-none">
+                      Fitur Teknis
+                    </p>
+                    {teknisNavItems.map((item) => renderNavLink(item, true))}
+                  </div>
+                </div>
+              ) : isAdminPortal ? (
+                <div className="space-y-2">
+                  {isSuperAdmin && (
+                    <Link
+                      href="/workspace"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="hm-nav-focus w-full flex items-center gap-2 px-3 py-2 rounded-[var(--radius-input)] text-xs font-semibold text-[var(--color-board-type)] bg-white/10 hover:bg-white/15 border border-white/15 transition-colors"
+                    >
+                      <ArrowLeft className="w-4 h-4 text-[var(--color-paper-3)]" />
+                      <span>Kembali ke Workspace</span>
+                    </Link>
+                  )}
+                  <p className="px-3 pb-0.5 text-xs font-medium text-[var(--color-paper-3)] opacity-75 select-none">
+                    Menu
+                  </p>
+                  <nav className="space-y-1">
+                    {adminNavItems.map((item) => renderNavLink(item, true))}
+                  </nav>
+                </div>
+              ) : (
+                <nav className="space-y-1">
+                  <p className="px-3 pb-0.5 text-xs font-medium text-[var(--color-paper-3)] opacity-75 select-none">
+                    Menu
                   </p>
                   {superAdminNavItems.map((item) => renderNavLink(item, true))}
-                </div>
-
-                {/* Spasi / 2. Fitur Admin */}
-                <div className="pt-2 space-y-1">
-                  <p className="px-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 select-none">
-                    Fitur Admin
-                  </p>
-                  {adminNavItems.map((item) => renderNavLink(item, true))}
-                </div>
-
-                {/* Spasi / 3. Fitur Teknis */}
-                <div className="pt-2 space-y-1">
-                  <p className="px-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 select-none">
-                    Fitur Teknis
-                  </p>
-                  {teknisNavItems.map((item) => renderNavLink(item, true))}
-                </div>
-              </div>
-            ) : isAdminPortal ? (
-              <div className="space-y-2">
-                {isSuperAdmin && (
-                  <Link
-                    href="/workspace"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-lg text-xs font-bold text-[#193f53] bg-slate-100 hover:bg-slate-200 transition-colors"
-                  >
-                    <ArrowLeft className="w-4 h-4 text-[#193f53]" />
-                    <span>Kembali ke Workspace</span>
-                  </Link>
-                )}
-                <nav className="space-y-1">
-                  {adminNavItems.map((item) => renderNavLink(item, true))}
                 </nav>
-              </div>
-            ) : (
-              <nav className="space-y-1">
-                {superAdminNavItems.map((item) => renderNavLink(item, true))}
-              </nav>
-            )}
+              )}
+            </LayoutGroup>
 
-            <div className="pt-3 border-t border-slate-100">
+            <div className="pt-3 border-t border-white/15">
               <button
+                type="button"
                 onClick={() => {
                   setIsMobileMenuOpen(false);
                   handleLogout();
                 }}
-                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-rose-600 hover:bg-rose-50 rounded-lg text-sm font-semibold transition-colors cursor-pointer"
+                className="hm-nav-focus w-full flex items-center gap-2.5 px-3 py-2 text-[var(--color-error-rule)] hover:bg-white/10 rounded-[var(--radius-input)] text-xs font-semibold transition-colors cursor-pointer"
               >
                 <LogOut className="w-4 h-4 stroke-[2.2]" />
-                <span>Logout</span>
+                <span>Keluar</span>
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Desktop Sticky Sidebar (Shown on md:) */}
-      <aside className="hidden md:flex w-64 bg-white border-r border-slate-200 flex-col justify-between p-5 shrink-0 h-screen sticky top-0 overflow-y-auto">
+      {/* Desktop Sticky Sidebar (#143343) */}
+      <aside className="hidden md:flex w-56 lg:w-[232px] hm-app-sidebar flex-col justify-between p-4 shrink-0 h-screen sticky top-0 overflow-y-auto">
         <div>
           {/* Brand Header */}
-          <div className="mb-6 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#0a2342] overflow-hidden flex items-center justify-center shrink-0 shadow-xs ring-1 ring-slate-900/10">
+          <div className="mb-5 px-1.5 flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-[var(--radius-card)] bg-[var(--color-midnight-line)] p-1 overflow-hidden flex items-center justify-center shrink-0 ring-1 ring-white/20">
               <NextImage
-                src="/audit-pro-logo.jpg"
+                src="/audit-pro-symbol-dark.svg"
                 alt="Logo Audit Pro"
-                width={44}
-                height={49}
+                width={28}
+                height={28}
                 unoptimized
-                className="w-full h-full object-cover object-[50%_46%] scale-[1.22]"
+                className="w-full h-full object-contain"
               />
             </div>
-            <div>
-              <Link href={portalHref}>
-                <h1 className="text-base font-bold text-slate-900 tracking-tight hover:opacity-90 transition-opacity">
+            <div className="min-w-0">
+              <Link href={portalHref} className="hm-nav-focus rounded">
+                <h1 className="text-sm sm:text-[15px] font-semibold text-[var(--color-board-type)] tracking-tight hover:opacity-85 transition-opacity truncate font-[var(--font-display)]">
                   Audit Pro
                 </h1>
               </Link>
-              <p className="text-[11px] text-slate-400">{portalLabel}</p>
+              <p className="text-[11px] text-[var(--color-paper-3)] truncate">{portalLabel}</p>
             </div>
           </div>
 
           {/* Quick Back to Super Admin Portal if Super Admin in Admin Portal */}
           {isAuthResolved && !isDivisiTeknis && isSuperAdmin && isAdminPortal && (
-            <div className="mb-4">
+            <div className="mb-3.5">
               <Link
                 href="/workspace"
-                className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-bold text-[#193f53] bg-slate-100 hover:bg-slate-200/90 transition-colors group shadow-2xs"
+                className="hm-nav-focus w-full flex items-center gap-2 px-3 py-1.5 rounded-[var(--radius-input)] text-xs font-semibold text-[var(--color-board-type)] bg-white/10 hover:bg-white/15 border border-white/15 transition-colors group"
                 title="Kembali ke Daftar Workspace"
               >
-                <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5 text-[#193f53]" />
+                <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5 text-[var(--color-paper-3)]" />
                 <span>Kembali ke Workspace</span>
               </Link>
             </div>
           )}
 
-          {/* Navigation Items */}
-          {!isAuthResolved ? (
-            renderSidebarSkeleton(8)
-          ) : isDivisiTeknis ? (
-            /* Sidebar Khusus Divisi Teknis dengan Judul Kecil Pembagi & Spasi */
-            <div className="space-y-4">
-              {/* 1. Fitur Super Admin */}
-              <div className="space-y-1">
-                <p className="px-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 select-none">
-                  Fitur Super Admin
-                </p>
-                {superAdminNavItems.map((item) => renderNavLink(item))}
-              </div>
+          {/* Navigation Items with Smooth Spring Transition */}
+          <LayoutGroup id="desktop-sidebar-nav">
+            {!isAuthResolved ? (
+              renderSidebarSkeleton(8)
+            ) : isDivisiTeknis ? (
+              <div className="space-y-3.5">
+                {/* 1. Fitur Super Admin */}
+                <div className="space-y-0.5">
+                  <p className="px-3 pb-1 text-xs font-medium text-[var(--color-paper-3)] opacity-75 select-none">
+                    Fitur Super Admin
+                  </p>
+                  {superAdminNavItems.map((item) => renderNavLink(item))}
+                </div>
 
-              {/* Spasi / 2. Fitur Admin */}
-              <div className="pt-2 space-y-1">
-                <p className="px-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 select-none">
-                  Fitur Admin
+                {/* 2. Fitur Admin */}
+                <div className="pt-1 space-y-0.5">
+                  <p className="px-3 pb-1 text-xs font-medium text-[var(--color-paper-3)] opacity-75 select-none">
+                    Fitur Admin
+                  </p>
+                  {adminNavItems.map((item) => renderNavLink(item))}
+                </div>
+
+                {/* 3. Fitur Teknis */}
+                <div className="pt-1 space-y-0.5">
+                  <p className="px-3 pb-1 text-xs font-medium text-[var(--color-paper-3)] opacity-75 select-none">
+                    Fitur Teknis
+                  </p>
+                  {teknisNavItems.map((item) => renderNavLink(item))}
+                </div>
+              </div>
+            ) : isAdminPortal ? (
+              <nav className="space-y-0.5">
+                <p className="px-3 pb-1 text-xs font-medium text-[var(--color-paper-3)] opacity-75 select-none">
+                  Menu
                 </p>
                 {adminNavItems.map((item) => renderNavLink(item))}
-              </div>
-
-              {/* Spasi / 3. Fitur Teknis */}
-              <div className="pt-2 space-y-1">
-                <p className="px-3 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 select-none">
-                  Fitur Teknis
+              </nav>
+            ) : (
+              <nav className="space-y-0.5">
+                <p className="px-3 pb-1 text-xs font-medium text-[var(--color-paper-3)] opacity-75 select-none">
+                  Menu
                 </p>
-                {teknisNavItems.map((item) => renderNavLink(item))}
-              </div>
-            </div>
-          ) : isAdminPortal ? (
-            /* Portal Admin Biasa (Tanpa Divisi Teknis) */
-            <nav className="space-y-1">
-              {adminNavItems.map((item) => renderNavLink(item))}
-            </nav>
-          ) : (
-            /* Portal Super Admin (Workspaces & Kelola Admin Saja - Tanpa Divisi Teknis) */
-            <nav className="space-y-1">
-              {superAdminNavItems.map((item) => renderNavLink(item))}
-            </nav>
-          )}
+                {superAdminNavItems.map((item) => renderNavLink(item))}
+              </nav>
+            )}
+          </LayoutGroup>
         </div>
 
-        {/* Bottom Section */}
-        <div className="pt-4 border-t border-slate-100">
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-2.5 text-rose-600 hover:text-rose-700 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
-          >
-            <LogOut className="w-4 h-4 stroke-[2.2]" />
-            <span>Logout</span>
-          </button>
+        {/* Bottom Section: Hallmark Board Contour Card + Logout */}
+        <div className="pt-4 space-y-2.5">
+          {sidebarCardConfig && (
+            <div className="relative overflow-hidden rounded-[var(--radius-card)] p-3.5 bg-[var(--color-midnight-line)] border border-white/15 text-[var(--color-board-type)]">
+              <svg
+                aria-hidden
+                viewBox="0 0 220 140"
+                preserveAspectRatio="none"
+                className="pointer-events-none absolute inset-0 w-full h-full opacity-35"
+              >
+                <path
+                  d="M -15 30 C 40 10, 95 60, 165 35 C 195 25, 215 15, 235 30"
+                  fill="none"
+                  stroke="var(--color-accent-light)"
+                  strokeWidth="1.2"
+                />
+                <path
+                  d="M -15 62 C 45 40, 100 90, 170 65 C 200 54, 220 44, 235 60"
+                  fill="none"
+                  stroke="var(--color-accent-light)"
+                  strokeWidth="1.2"
+                />
+                <path
+                  d="M -15 96 C 50 72, 105 120, 175 95 C 205 84, 220 74, 235 90"
+                  fill="none"
+                  stroke="var(--color-accent-light)"
+                  strokeWidth="1.2"
+                />
+              </svg>
+
+              <div className="relative z-10">
+                <div className="w-6 h-6 rounded-[var(--radius-input)] bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center mb-2">
+                  <Flag className="w-3.5 h-3.5 stroke-[2.2]" />
+                </div>
+                <p className="text-xs font-semibold leading-snug text-[var(--color-board-type)]">
+                  {sidebarCardConfig.title}
+                </p>
+                <p className="text-[11px] text-[var(--color-paper-3)] opacity-85 mt-0.5 truncate">
+                  {sidebarCardConfig.subtitle}
+                </p>
+
+                <div className="mt-2.5 h-1.5 w-full rounded-full bg-white/15 overflow-hidden">
+                  <div
+                    className="h-full w-full origin-left rounded-full bg-[var(--color-board-type)] transition-transform duration-300"
+                    style={{ transform: `scaleX(${Math.max(0.04, sidebarCardConfig.progressPct / 100)})` }}
+                  />
+                </div>
+
+                <Link
+                  href={sidebarCardConfig.ctaHref}
+                  className="hm-nav-focus mt-2.5 w-full inline-flex items-center justify-center py-1.5 px-3 rounded-[var(--radius-input)] bg-[var(--color-accent-mid)] hover:bg-[var(--color-board)] text-[var(--color-board-type)] text-xs font-medium border border-white/15 transition-colors"
+                >
+                  {sidebarCardConfig.ctaLabel}
+                </Link>
+              </div>
+            </div>
+          )}
+
+          <div className="pt-1 border-t border-white/15">
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="hm-nav-focus w-full flex items-center gap-2.5 px-3 py-1.5 rounded-[var(--radius-input)] text-[var(--color-error-rule)] hover:text-[var(--color-board-type)] hover:bg-white/10 text-xs font-medium transition-colors cursor-pointer"
+            >
+              <LogOut className="w-4 h-4 stroke-[2.2]" />
+              <span>Logout</span>
+            </button>
+          </div>
         </div>
       </aside>
     </>

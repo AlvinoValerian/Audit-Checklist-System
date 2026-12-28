@@ -588,7 +588,7 @@ export default function LaporanPage() {
           {/* Main Container */}
           <div className="space-y-4">
             {/* Filter Toolbar Card */}
-            <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 shadow-2xs space-y-4">
+            <div className="hm-app-card p-4 sm:p-5 space-y-4">
               {/* Top Controls Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
                 {/* 1. Pencarian */}
@@ -994,7 +994,7 @@ export default function LaporanPage() {
             </div>
 
             {/* Table Container */}
-            <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
+            <div className="hm-app-card overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>

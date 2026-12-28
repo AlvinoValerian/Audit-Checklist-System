@@ -2,6 +2,7 @@ const jwt = require('jsonwebtoken');
 const prisma = require('../config/prisma');
 
 const AUTH_COOKIE_NAME = 'audit_pro_token';
+const STAFF_WEB_ACCESS_BLOCKED = process.env.ALLOW_STAFF_WEB_LOGIN !== 'true';
 const getJwtSecret = () => {
   const secret = (process.env.JWT_SECRET || '').trim().replace(/^["']|["']$/g, '');
   if (!secret) {
@@ -218,44 +219,48 @@ const extractUser = async (req) => {
       tokenRole === 'Auditor Lapangan' ||
       String(decoded.id).startsWith('staff-')
     ) {
-      const stRows = await prisma.$queryRawUnsafe(
-        `SELECT s.staff_id, s.name, s.email, s.phone_number, s.status, s.store_id, s.position, s.deleted_at,
-                COALESCE(s.token_version, 0) AS token_version,
-                st.store_name, st.address, st.city, st.workspace_id
-         FROM staff s
-         LEFT JOIN store st ON s.store_id = st.store_id
-         WHERE s.staff_id = $1 LIMIT 1`,
-        idBigInt
-      );
-      const st = stRows && stRows[0] ? stRows[0] : null;
-
-      if (!st) {
-        if (req) req._authError = 'USER_NOT_FOUND';
+      if (STAFF_WEB_ACCESS_BLOCKED) {
+        if (req) req._authError = 'STAFF_WEB_ACCESS_BLOCKED';
       } else {
-        const stStatus = String(st.status || '').toLowerCase();
-        if (stStatus === 'inactive' || stStatus === 'nonaktif' || st.deleted_at) {
-          if (req) req._authError = 'ACCOUNT_INACTIVE';
+        const stRows = await prisma.$queryRawUnsafe(
+          `SELECT s.staff_id, s.name, s.email, s.phone_number, s.status, s.store_id, s.position, s.deleted_at,
+                  COALESCE(s.token_version, 0) AS token_version,
+                  st.store_name, st.address, st.city, st.workspace_id
+           FROM staff s
+           LEFT JOIN store st ON s.store_id = st.store_id
+           WHERE s.staff_id = $1 LIMIT 1`,
+          idBigInt
+        );
+        const st = stRows && stRows[0] ? stRows[0] : null;
+
+        if (!st) {
+          if (req) req._authError = 'USER_NOT_FOUND';
         } else {
-          const dbTv = Number(st.token_version ?? 0);
-          if (tokenVersion !== null && tokenVersion < dbTv) {
-            if (req) req._authError = 'TOKEN_REVOKED';
+          const stStatus = String(st.status || '').toLowerCase();
+          if (stStatus === 'inactive' || stStatus === 'nonaktif' || st.deleted_at) {
+            if (req) req._authError = 'ACCOUNT_INACTIVE';
           } else {
-            verifiedUser = {
-              rawId: st.staff_id.toString(),
-              id: `staff-${st.staff_id.toString()}`,
-              role: 'Staff',
-              position: st.position || 'Auditor Lapangan',
-              email: st.email,
-              fullName: st.name,
-              status: st.status,
-              deletedAt: st.deleted_at || null,
-              storeId: st.store_id ? st.store_id.toString() : null,
-              storeName: st.store_name || null,
-              storeLocation: st.address || st.city || 'Cabang',
-              storeCode: st.store_id ? `ST-${st.store_id.toString()}` : 'ST-01',
-              workspaceId: st.workspace_id ? st.workspace_id.toString() : '',
-              tokenVersion: dbTv,
-            };
+            const dbTv = Number(st.token_version ?? 0);
+            if (tokenVersion !== null && tokenVersion < dbTv) {
+              if (req) req._authError = 'TOKEN_REVOKED';
+            } else {
+              verifiedUser = {
+                rawId: st.staff_id.toString(),
+                id: `staff-${st.staff_id.toString()}`,
+                role: 'Staff',
+                position: st.position || 'Auditor Lapangan',
+                email: st.email,
+                fullName: st.name,
+                status: st.status,
+                deletedAt: st.deleted_at || null,
+                storeId: st.store_id ? st.store_id.toString() : null,
+                storeName: st.store_name || null,
+                storeLocation: st.address || st.city || 'Cabang',
+                storeCode: st.store_id ? `ST-${st.store_id.toString()}` : 'ST-01',
+                workspaceId: st.workspace_id ? st.workspace_id.toString() : '',
+                tokenVersion: dbTv,
+              };
+            }
           }
         }
       }
@@ -313,6 +318,16 @@ const extractUser = async (req) => {
 const requireAuth = async (req, res, next) => {
   const user = await extractUser(req);
   if (!user) {
+    if (req._authError === 'STAFF_WEB_ACCESS_BLOCKED') {
+      res.clearCookie(AUTH_COOKIE_NAME, { path: '/' });
+      return res.status(403).json({
+        success: false,
+        status: 'error',
+        code: 'STAFF_WEB_ACCESS_BLOCKED',
+        message: 'Akses web untuk akun Staff saat ini diblokir sementara.',
+      });
+    }
+
     if (req._authError === 'ACCOUNT_INACTIVE') {
       res.clearCookie(AUTH_COOKIE_NAME, { path: '/' });
       return res.status(403).json({
@@ -360,6 +375,16 @@ const requireRole = (...allowedRoles) => {
   return async (req, res, next) => {
     const user = req.user || (await extractUser(req));
     if (!user) {
+      if (req._authError === 'STAFF_WEB_ACCESS_BLOCKED') {
+        res.clearCookie(AUTH_COOKIE_NAME, { path: '/' });
+        return res.status(403).json({
+          success: false,
+          status: 'error',
+          code: 'STAFF_WEB_ACCESS_BLOCKED',
+          message: 'Akses web untuk akun Staff saat ini diblokir sementara.',
+        });
+      }
+
       if (req._authError === 'ACCOUNT_INACTIVE') {
         res.clearCookie(AUTH_COOKIE_NAME, { path: '/' });
         return res.status(403).json({

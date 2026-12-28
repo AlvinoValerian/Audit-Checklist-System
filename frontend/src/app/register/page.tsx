@@ -84,6 +84,7 @@ export default function RegisterPage() {
       }
     };
   }, []);
+
   const [isLoading, setIsLoading] = useState(false);
   const [legalModal, setLegalModal] = useState<"terms" | "privacy" | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<string>("");
@@ -188,7 +189,6 @@ export default function RegisterPage() {
       toast.error("Silakan masukkan Email Perusahaan.");
       return;
     }
-    // Standar format email: memiliki nama, @, domain, dan ekstensi TLD (.com, .id, .co.id, dll)
     const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
     if (!emailRegex.test(cleanEmail)) {
       toast.error(
@@ -439,68 +439,47 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen lg:h-screen w-full flex flex-col lg:flex-row font-sans bg-white overflow-y-auto lg:overflow-hidden select-none">
+    <>
       <Toaster position="top-right" richColors />
+      <div className="hm-auth-shell hm-auth-shell--locked">
 
-      {/* =========================================================================
-          LEFT SIDE: Presentation & Branding Panel
-         ========================================================================= */}
-      <section className="w-full lg:w-1/2 bg-[#193f53] text-white flex flex-col justify-between p-6 sm:p-10 lg:p-16 xl:p-20 lg:h-full relative shrink-0">
-        {/* Top: Logo & Brand Name */}
-        <div className="flex items-center gap-3 z-10">
-          <div className="w-9 h-9 rounded-xl border border-white/25 overflow-hidden flex items-center justify-center bg-[#0a2342] shrink-0 shadow-xs">
-            <Image
-              src="/audit-pro-logo.jpg"
-              alt="Logo Audit Pro"
-              width={44}
-              height={49}
-              unoptimized
-              className="w-full h-full object-cover object-[50%_46%] scale-[1.22]"
-            />
+      {/* Panel Kiri: Identitas Harbor Navy (#143343) */}
+      <section className="hm-auth-board">
+        <div className="hm-auth-board__top">
+          <div className="hm-auth-brand">
+            <div className="hm-auth-brand__mark">
+              <Image
+                src="/audit-pro-symbol-dark.svg"
+                alt="Logo Audit Pro"
+                width={32}
+                height={32}
+                unoptimized
+                className="w-full h-full object-contain"
+              />
+            </div>
+            <span className="hm-auth-brand__name">Audit Pro</span>
           </div>
-          <span className="text-xl font-bold tracking-tight text-white">
-            Audit Pro
-          </span>
         </div>
 
-        {/* Center: Main Headline & Description */}
-        <div className="my-auto py-7 sm:py-10 lg:py-0 z-10 max-w-xl">
-          <h1 className="text-2xl sm:text-4xl xl:text-[42px] font-bold text-white tracking-tight leading-[1.2]">
-            Standarisasi Operasional &amp;
-            <br />
-            Audit Checklist
-          </h1>
-          <p className="mt-3 sm:mt-5 text-xs sm:text-base text-slate-300 font-normal leading-relaxed max-w-md">
-            Instrumen pelaksanaan inspeksi berkala, dokumentasi bukti fisik, dan
-            penilaian kepatuhan SOP gerai.
+        <div className="hm-auth-copy">
+          <h1>Standarisasi Operasional &amp; Audit Checklist</h1>
+          <p>
+            Instrumen pelaksanaan inspeksi berkala, dokumentasi bukti fisik, dan penilaian kepatuhan SOP gerai.
           </p>
         </div>
 
-        {/* Bottom: Copyright Footer */}
-        <div className="z-10 pt-2 lg:pt-6">
-          <p className="text-xs text-white/45 font-normal tracking-wide">
-            © 2026 Audit Pro. All rights reserved.
-          </p>
-        </div>
+        <p className="hm-auth-foot">© 2026 Audit Pro</p>
       </section>
 
-      {/* =========================================================================
-          RIGHT SIDE: Clean, Normal-Sized Form (Comfortable & Validated)
-         ========================================================================= */}
-      <main className="w-full lg:w-1/2 flex-1 bg-white flex flex-col p-6 sm:p-8 lg:p-10 xl:p-12 lg:h-full overflow-y-auto">
-        <div className="w-full max-w-[460px] mx-auto my-auto py-2">
+      {/* Panel Kanan: Kartu Cotton Stationery Kompak tanpa Scroll */}
+      <main className="hm-auth-canvas hm-auth-canvas--compact">
+        <div className="cr-stock hm-auth-card hm-auth-card--compact">
           {registeredUser ? (
             <div className="space-y-4">
-              <div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200 mb-2">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Langkah Lanjutan Aktivasi Akun</span>
-                </div>
-                <h2 className="text-2xl sm:text-[26px] font-bold text-slate-900 tracking-tight">
-                  Pilih Aktivasi Akun Anda
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                  Ajukan Demo 7 Hari untuk uji coba atau langsung pilih paket langganan berbayar.
+              <div className="hm-auth-head">
+                <h2>Pilih Aktivasi Akun Anda</h2>
+                <p>
+                  Langkah lanjutan aktivasi: ajukan Demo 7 Hari untuk uji coba atau langsung pilih paket langganan berbayar.
                 </p>
               </div>
 
@@ -515,52 +494,37 @@ export default function RegisterPage() {
             </div>
           ) : registerStep === 2 ? (
             <div className="space-y-4">
-              <div>
+              <div className="hm-auth-head">
                 <button
                   type="button"
                   disabled={Boolean(isSubmittingChoice)}
                   onClick={handleBackToStep1}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 mb-3 cursor-pointer disabled:opacity-50"
+                  className="hm-auth-step-back"
                 >
-                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Kembali Edit Data Diri</span>
                 </button>
-
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-sky-50 text-sky-700 text-xs font-semibold border border-sky-200 mb-2 ml-2">
-                  <span>Langkah 2 dari 2</span>
-                </div>
-                <h2 className="text-2xl sm:text-[26px] font-bold text-slate-900 tracking-tight">
-                  Pilih Aktivasi Akun Anda
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                <h2>Pilih Aktivasi Akun Anda (2/2)</h2>
+                <p>
                   Akun untuk <strong>{companyName}</strong> ({companyEmail}) baru akan disimpan setelah Anda memilih opsi di bawah.
                 </p>
               </div>
 
               {/* Opsi 1: Ajukan Demo 7 Hari */}
-              <form
-                onSubmit={handleCompleteWithDemo}
-                className="rounded-2xl border-2 border-[#193f53]/25 bg-white p-4 sm:p-5 shadow-2xs space-y-3"
-              >
+              <form onSubmit={handleCompleteWithDemo} className="hm-auth-option space-y-3">
                 <div>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-extrabold uppercase tracking-wider">
-                    <Sparkles className="w-3 h-3" />
-                    Khusus Akun Baru
-                  </span>
-                  <h3 className="text-sm sm:text-base font-extrabold text-slate-900 mt-1">
+                  <h3 className="text-base font-semibold">
                     Daftar &amp; Ajukan Demo 7 Hari (Gratis)
                   </h3>
-                  <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
-                    Kuota Demo 7 Hari: <strong>1 Workspace &amp; 1 Toko Aktif (1/1)</strong> setelah disetujui Divisi Teknis.
+                  <p className="text-xs cr-muted mt-1 leading-relaxed">
+                    Khusus akun baru: kuota Demo 7 Hari adalah <strong>1 Workspace &amp; 1 Toko Aktif (1/1)</strong> setelah disetujui Divisi Teknis.
                   </p>
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="demoNotesStep2"
-                    className="block text-xs font-semibold text-slate-700 mb-1"
-                  >
-                    Alasan / Catatan Uji Coba <span className="text-slate-400 font-normal">(Opsional)</span>
+                  <label htmlFor="demoNotesStep2" className="hm-field-label">
+                    Alasan / Catatan Uji Coba{" "}
+                    <span className="font-normal cr-meta">(Opsional)</span>
                   </label>
                   <textarea
                     id="demoNotesStep2"
@@ -569,23 +533,23 @@ export default function RegisterPage() {
                     value={demoNotes}
                     onChange={(e) => setDemoNotes(e.target.value)}
                     placeholder="Contoh: Ingin menguji fitur checklist audit & validasi GPS toko..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-[#193f53] focus:ring-2 focus:ring-[#193f53]/15 resize-none"
+                    className="hm-textarea-control"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={Boolean(isSubmittingChoice)}
-                  className="w-full py-2.5 px-4 rounded-xl bg-[#193f53] hover:bg-[#133140] text-white text-xs sm:text-sm font-bold shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  className="cr-btn cr-btn--primary cr-btn--full whitespace-nowrap"
                 >
                   {isSubmittingChoice === "demo" ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Menyimpan &amp; Mengirim Pengajuan...</span>
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                      <span>Mengirim…</span>
                     </>
                   ) : (
                     <>
-                      <Sparkles className="w-4 h-4 text-sky-300" />
+                      <Sparkles className="w-4 h-4" aria-hidden="true" />
                       <span>Ajukan Demo 7 Hari</span>
                     </>
                   )}
@@ -593,15 +557,13 @@ export default function RegisterPage() {
               </form>
 
               {/* Opsi 2: Langsung Beli Paket di Landing Page */}
-              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-3">
+              <div className="hm-auth-option space-y-3">
                 <div>
-                  <h3 className="text-sm font-extrabold text-slate-900">
-                    Langsung Beli Paket Berbayar
-                  </h3>
-                  <ul className="mt-1.5 space-y-1 text-[11px] text-slate-600">
+                  <h3 className="text-sm font-semibold">Langsung Beli Paket Berbayar</h3>
+                  <ul className="mt-1.5 space-y-1 text-xs cr-muted">
                     <li className="flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                      <span>Lite (1/3) • Standard (2/10) • Enterprise (3/20)</span>
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-[var(--color-accent)]" aria-hidden="true" />
+                      <span>Pilihan Lite (1/3), Standard (2/10), atau Enterprise (3/20)</span>
                     </li>
                   </ul>
                 </div>
@@ -610,18 +572,18 @@ export default function RegisterPage() {
                   type="button"
                   disabled={Boolean(isSubmittingChoice)}
                   onClick={handleCompleteWithPricing}
-                  className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-[#193f53] border border-slate-300 text-xs sm:text-sm font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  className="cr-btn cr-btn--full whitespace-nowrap"
                 >
                   {isSubmittingChoice === "package" ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Menyimpan Akun &amp; Membuka Harga...</span>
+                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                      <span>Membuka…</span>
                     </>
                   ) : (
                     <>
-                      <CreditCard className="w-4 h-4 text-emerald-600" />
+                      <CreditCard className="w-4 h-4" aria-hidden="true" />
                       <span>Langsung Beli Paket</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
                     </>
                   )}
                 </button>
@@ -629,327 +591,306 @@ export default function RegisterPage() {
             </div>
           ) : (
             <>
-          {/* Header */}
-          <div className="mb-4 sm:mb-5">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-sky-50 text-sky-700 text-xs font-semibold border border-sky-100 mb-2">
-              <ShieldCheck className="w-3.5 h-3.5 text-sky-600" />
-              <span>Registrasi Akun Super Admin</span>
-            </div>
-            <h2 className="text-2xl sm:text-[26px] font-bold text-slate-900 tracking-tight">
-              Daftar Akun Baru
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1">
-              Lengkapi formulir untuk membuat akun Super Admin dan workspace perusahaan Anda.
-            </p>
-          </div>
-
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-3.5">
-            {/* 1. Nama Lengkap */}
-            <div>
-              <label
-                htmlFor="fullName"
-                className="block text-xs font-semibold text-slate-700 mb-1.5"
-              >
-                Nama Lengkap <span className="text-red-500">*</span>
-              </label>
-              <div className="relative flex items-center h-10 rounded-lg border border-slate-200 bg-white transition-all hover:border-slate-300 focus-within:border-[#193f53] focus-within:ring-2 focus-within:ring-[#193f53]/15">
-                <div className="pl-3.5 pr-2 flex items-center pointer-events-none text-slate-400">
-                  <User className="w-4 h-4 stroke-[1.8]" />
-                </div>
-                <input
-                  id="fullName"
-                  type="text"
-                  value={fullName}
-                  onChange={handleFullNameChange}
-                  placeholder="Hanya huruf (contoh: Budi Santoso)"
-                  autoComplete="name"
-                  required
-                  suppressHydrationWarning
-                  className="w-full h-full pr-4 text-sm text-slate-800 placeholder:text-slate-400 bg-transparent border-none outline-none focus:ring-0"
-                />
+              <div className="hm-auth-head">
+                <h2>Daftar Akun Baru</h2>
+                <p>
+                  Lengkapi formulir untuk membuat akun Super Admin dan workspace perusahaan Anda.
+                </p>
               </div>
-            </div>
 
-            {/* 2. Email Perusahaan & Nomor Telepon (2 Kolom) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
-              <div>
-                <label
-                  htmlFor="companyEmail"
-                  className="block text-xs font-semibold text-slate-700 mb-1.5"
-                >
-                  Email Perusahaan <span className="text-red-500">*</span>
-                </label>
-                <div className="relative flex items-center h-10 rounded-lg border border-slate-200 bg-white transition-all hover:border-slate-300 focus-within:border-[#193f53] focus-within:ring-2 focus-within:ring-[#193f53]/15">
-                  <div className="pl-3.5 pr-2 flex items-center pointer-events-none text-slate-400">
-                    <Mail className="w-4 h-4 stroke-[1.8]" />
+              <form onSubmit={handleSubmit} className="hm-field-group">
+                {/* 1. Nama Lengkap */}
+                <div>
+                  <label htmlFor="fullName" className="hm-field-label">
+                    Nama Lengkap <span className="text-[var(--color-error)]">*</span>
+                  </label>
+                  <div className="hm-field-control">
+                    <span className="hm-field-icon" aria-hidden="true">
+                      <User className="w-4 h-4" />
+                    </span>
+                    <input
+                      id="fullName"
+                      type="text"
+                      value={fullName}
+                      onChange={handleFullNameChange}
+                      placeholder="Hanya huruf (contoh: Budi Santoso)"
+                      autoComplete="name"
+                      required
+                      aria-required="true"
+                      suppressHydrationWarning
+                      className="hm-field-input"
+                    />
                   </div>
-                  <input
-                    id="companyEmail"
-                    type="email"
-                    value={companyEmail}
-                    onChange={(e) => setCompanyEmail(e.target.value)}
-                    placeholder="nama@perusahaan.com"
-                    autoComplete="email"
-                    required
-                    suppressHydrationWarning
-                    className="w-full h-full pr-3 text-sm text-slate-800 placeholder:text-slate-400 bg-transparent border-none outline-none focus:ring-0"
-                  />
                 </div>
-              </div>
 
-              <div>
-                <label
-                  htmlFor="phoneNumber"
-                  className="block text-xs font-semibold text-slate-700 mb-1.5"
-                >
-                  Nomor Telepon <span className="text-red-500">*</span>
-                </label>
-                <div className="relative flex items-center h-10 rounded-lg border border-slate-200 bg-white transition-all hover:border-slate-300 focus-within:border-[#193f53] focus-within:ring-2 focus-within:ring-[#193f53]/15">
-                  <div className="pl-3.5 pr-2 flex items-center pointer-events-none text-slate-400">
-                    <Phone className="w-4 h-4 stroke-[1.8]" />
+                {/* 2. Email Perusahaan & Nomor Telepon */}
+                <div className="hm-field-row-2">
+                  <div>
+                    <label htmlFor="companyEmail" className="hm-field-label">
+                      Email Perusahaan <span className="text-[var(--color-error)]">*</span>
+                    </label>
+                    <div className="hm-field-control">
+                      <span className="hm-field-icon" aria-hidden="true">
+                        <Mail className="w-4 h-4" />
+                      </span>
+                      <input
+                        id="companyEmail"
+                        type="email"
+                        value={companyEmail}
+                        onChange={(e) => setCompanyEmail(e.target.value)}
+                        placeholder="nama@perusahaan.com"
+                        autoComplete="email"
+                        required
+                        aria-required="true"
+                        suppressHydrationWarning
+                        className="hm-field-input"
+                      />
+                    </div>
                   </div>
-                  <input
-                    id="phoneNumber"
-                    type="tel"
-                    inputMode="numeric"
-                    value={phoneNumber}
-                    onChange={handlePhoneChange}
-                    placeholder="0812xxxxxxxx"
-                    autoComplete="tel"
-                    required
-                    suppressHydrationWarning
-                    className="w-full h-full pr-3 text-sm text-slate-800 placeholder:text-slate-400 bg-transparent border-none outline-none focus:ring-0"
-                  />
-                </div>
-              </div>
-            </div>
 
-            {/* 3. Nama Perusahaan */}
-            <div>
-              <label
-                htmlFor="companyName"
-                className="block text-xs font-semibold text-slate-700 mb-1.5"
-              >
-                Nama Perusahaan <span className="text-red-500">*</span>
-              </label>
-              <div className="relative flex items-center h-10 rounded-lg border border-slate-200 bg-white transition-all hover:border-slate-300 focus-within:border-[#193f53] focus-within:ring-2 focus-within:ring-[#193f53]/15">
-                <div className="pl-3.5 pr-2 flex items-center pointer-events-none text-slate-400">
-                  <Building2 className="w-4 h-4 stroke-[1.8]" />
-                </div>
-                <input
-                  id="companyName"
-                  type="text"
-                  value={companyName}
-                  onChange={handleCompanyNameChange}
-                  placeholder="Huruf & angka tanpa simbol (PT Retail Jaya)"
-                  autoComplete="organization"
-                  required
-                  suppressHydrationWarning
-                  className="w-full h-full pr-4 text-sm text-slate-800 placeholder:text-slate-400 bg-transparent border-none outline-none focus:ring-0"
-                />
-              </div>
-            </div>
-
-            {/* 4. Kata Sandi & Konfirmasi Kata Sandi (2 Kolom) */}
-            <div
-              ref={passwordSectionRef}
-              onFocus={() => {
-                pendingCloseRef.current = false;
-                if (closeTimerRef.current !== null) {
-                  window.clearTimeout(closeTimerRef.current);
-                  closeTimerRef.current = null;
-                }
-                setIsPasswordFocused(true);
-              }}
-              onBlur={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                  if (isPointerDownRef.current) {
-                    pendingCloseRef.current = true;
-                  } else {
-                    setIsPasswordFocused(false);
-                  }
-                }
-              }}
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
-              <div>
-                <label
-                  htmlFor="password"
-                  className="block text-xs font-semibold text-slate-700 mb-1.5"
-                >
-                  Kata Sandi <span className="text-red-500">*</span>
-                </label>
-                <div className="relative flex items-center h-10 rounded-lg border border-slate-200 bg-white transition-all hover:border-slate-300 focus-within:border-[#193f53] focus-within:ring-2 focus-within:ring-[#193f53]/15">
-                  <div className="pl-3.5 pr-2 flex items-center pointer-events-none text-slate-400">
-                    <Lock className="w-4 h-4 stroke-[1.8]" />
+                  <div>
+                    <label htmlFor="phoneNumber" className="hm-field-label">
+                      Nomor Telepon <span className="text-[var(--color-error)]">*</span>
+                    </label>
+                    <div className="hm-field-control">
+                      <span className="hm-field-icon" aria-hidden="true">
+                        <Phone className="w-4 h-4" />
+                      </span>
+                      <input
+                        id="phoneNumber"
+                        type="tel"
+                        inputMode="numeric"
+                        value={phoneNumber}
+                        onChange={handlePhoneChange}
+                        placeholder="0812xxxxxxxx"
+                        autoComplete="tel"
+                        required
+                        aria-required="true"
+                        suppressHydrationWarning
+                        className="hm-field-input"
+                      />
+                    </div>
                   </div>
-                  <input
-                    id="password"
-                    type={showPassword ? "text" : "password"}
-                    value={password}
-                    onChange={handlePasswordChange}
-                    placeholder="Min. 8 (Huruf & Angka)"
-                    autoComplete="new-password"
-                    required
-                    suppressHydrationWarning
-                    className="w-full h-full pr-9 text-sm text-slate-800 placeholder:text-slate-400 bg-transparent border-none outline-none focus:ring-0"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? "Sembunyikan sandi" : "Tampilkan sandi"}
-                    suppressHydrationWarning
-                    className="absolute right-3 text-slate-400 hover:text-slate-600 focus:outline-none transition-colors cursor-pointer"
-                  >
-                    {showPassword ? (
-                      <Eye className="w-4 h-4 stroke-[1.8]" />
-                    ) : (
-                      <EyeOff className="w-4 h-4 stroke-[1.8]" />
+                </div>
+
+                {/* 3. Nama Perusahaan */}
+                <div>
+                  <label htmlFor="companyName" className="hm-field-label">
+                    Nama Perusahaan <span className="text-[var(--color-error)]">*</span>
+                  </label>
+                  <div className="hm-field-control">
+                    <span className="hm-field-icon" aria-hidden="true">
+                      <Building2 className="w-4 h-4" />
+                    </span>
+                    <input
+                      id="companyName"
+                      type="text"
+                      value={companyName}
+                      onChange={handleCompanyNameChange}
+                      placeholder="Huruf & angka tanpa simbol (PT Retail Jaya)"
+                      autoComplete="organization"
+                      required
+                      aria-required="true"
+                      suppressHydrationWarning
+                      className="hm-field-input"
+                    />
+                  </div>
+                </div>
+
+                {/* 4. Kata Sandi & Konfirmasi Kata Sandi */}
+                <div
+                  ref={passwordSectionRef}
+                  onFocus={() => {
+                    pendingCloseRef.current = false;
+                    if (closeTimerRef.current !== null) {
+                      window.clearTimeout(closeTimerRef.current);
+                      closeTimerRef.current = null;
+                    }
+                    setIsPasswordFocused(true);
+                  }}
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                      if (isPointerDownRef.current) {
+                        pendingCloseRef.current = true;
+                      } else {
+                        setIsPasswordFocused(false);
+                      }
+                    }
+                  }}
+                >
+                  <div className="hm-field-row-2">
+                    <div>
+                      <label htmlFor="password" className="hm-field-label">
+                        Kata Sandi <span className="text-[var(--color-error)]">*</span>
+                      </label>
+                      <div className="hm-field-control">
+                        <span className="hm-field-icon" aria-hidden="true">
+                          <Lock className="w-4 h-4" />
+                        </span>
+                        <input
+                          id="password"
+                          type={showPassword ? "text" : "password"}
+                          value={password}
+                          onChange={handlePasswordChange}
+                          placeholder="Min. 8 (Huruf & Angka)"
+                          autoComplete="new-password"
+                          required
+                          aria-required="true"
+                          suppressHydrationWarning
+                          className="hm-field-input"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          aria-label={showPassword ? "Sembunyikan sandi" : "Tampilkan sandi"}
+                          suppressHydrationWarning
+                          className="hm-field-eye"
+                        >
+                          {showPassword ? (
+                            <Eye className="w-4 h-4" aria-hidden="true" />
+                          ) : (
+                            <EyeOff className="w-4 h-4" aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="confirmPassword" className="hm-field-label">
+                        Konfirmasi Sandi <span className="text-[var(--color-error)]">*</span>
+                      </label>
+                      <div className="hm-field-control">
+                        <span className="hm-field-icon" aria-hidden="true">
+                          <Lock className="w-4 h-4" />
+                        </span>
+                        <input
+                          id="confirmPassword"
+                          type={showConfirmPassword ? "text" : "password"}
+                          value={confirmPassword}
+                          onChange={handleConfirmPasswordChange}
+                          placeholder="Ulangi sandi"
+                          autoComplete="new-password"
+                          required
+                          aria-required="true"
+                          suppressHydrationWarning
+                          className="hm-field-input"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                          aria-label={
+                            showConfirmPassword
+                              ? "Sembunyikan konfirmasi sandi"
+                              : "Tampilkan konfirmasi sandi"
+                          }
+                          suppressHydrationWarning
+                          className="hm-field-eye"
+                        >
+                          {showConfirmPassword ? (
+                            <Eye className="w-4 h-4" aria-hidden="true" />
+                          ) : (
+                            <EyeOff className="w-4 h-4" aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Indikator Kekuatan & Syarat Kata Sandi Real-Time (tanpa animasi height/width) */}
+                  <AnimatePresence initial={false}>
+                    {isPasswordFocused && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.16, ease: "easeOut" }}
+                        className="mt-3"
+                      >
+                        <PasswordStrength value={password} confirmValue={confirmPassword} />
+                      </motion.div>
                     )}
-                  </button>
+                  </AnimatePresence>
                 </div>
-              </div>
 
-              <div>
-                <label
-                  htmlFor="confirmPassword"
-                  className="block text-xs font-semibold text-slate-700 mb-1.5"
-                >
-                  Konfirmasi Sandi <span className="text-red-500">*</span>
-                </label>
-                <div className="relative flex items-center h-10 rounded-lg border border-slate-200 bg-white transition-all hover:border-slate-300 focus-within:border-[#193f53] focus-within:ring-2 focus-within:ring-[#193f53]/15">
-                  <div className="pl-3.5 pr-2 flex items-center pointer-events-none text-slate-400">
-                    <Lock className="w-4 h-4 stroke-[1.8]" />
-                  </div>
+                {/* Checkbox Terms */}
+                <div className="hm-checkbox-row pt-0.5">
                   <input
-                    id="confirmPassword"
-                    type={showConfirmPassword ? "text" : "password"}
-                    value={confirmPassword}
-                    onChange={handleConfirmPasswordChange}
-                    placeholder="Ulangi sandi"
-                    autoComplete="new-password"
-                    required
+                    id="agreeTerms"
+                    type="checkbox"
+                    checked={agreeTerms}
+                    onChange={(e) => setAgreeTerms(e.target.checked)}
                     suppressHydrationWarning
-                    className="w-full h-full pr-9 text-sm text-slate-800 placeholder:text-slate-400 bg-transparent border-none outline-none focus:ring-0"
+                    className="hm-checkbox"
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    aria-label={showConfirmPassword ? "Sembunyikan konfirmasi sandi" : "Tampilkan konfirmasi sandi"}
-                    suppressHydrationWarning
-                    className="absolute right-2.5 text-slate-400 hover:text-slate-600 focus:outline-none transition-colors cursor-pointer"
-                  >
-                    {showConfirmPassword ? (
-                      <Eye className="w-4 h-4 stroke-[1.8]" />
-                    ) : (
-                      <EyeOff className="w-4 h-4 stroke-[1.8]" />
-                    )}
-                  </button>
+                  <span>
+                    <label htmlFor="agreeTerms" className="cursor-pointer">
+                      Saya menyetujui{" "}
+                    </label>
+                    <button
+                      type="button"
+                      suppressHydrationWarning
+                      onClick={() => setLegalModal("terms")}
+                      className="cr-inline-link cursor-pointer"
+                    >
+                      Syarat &amp; Ketentuan
+                    </button>
+                    <label htmlFor="agreeTerms" className="cursor-pointer">
+                      {" "}serta{" "}
+                    </label>
+                    <button
+                      type="button"
+                      suppressHydrationWarning
+                      onClick={() => setLegalModal("privacy")}
+                      className="cr-inline-link cursor-pointer"
+                    >
+                      Kebijakan Privasi
+                    </button>
+                  </span>
                 </div>
-              </div>
-              </div>
 
-              {/* Indikator Kekuatan & Syarat Kata Sandi Real-Time (muncul saat fokus di field password) */}
-              <AnimatePresence initial={false}>
-                {isPasswordFocused && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0, marginTop: 0 }}
-                    animate={{ opacity: 1, height: "auto", marginTop: 12 }}
-                    exit={{ opacity: 0, height: 0, marginTop: 0 }}
-                    transition={{ duration: 0.2, ease: "easeOut" }}
-                    className="overflow-hidden"
-                  >
-                    <PasswordStrength value={password} confirmValue={confirmPassword} />
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {/* Checkbox Terms */}
-            <div className="pt-0.5 flex items-center gap-2.5 text-xs text-slate-600 select-none leading-relaxed">
-              <input
-                id="agreeTerms"
-                type="checkbox"
-                checked={agreeTerms}
-                onChange={(e) => setAgreeTerms(e.target.checked)}
-                suppressHydrationWarning
-                className="w-4 h-4 rounded border-slate-300 text-[#193f53] accent-[#193f53] focus:ring-[#193f53]/20 cursor-pointer shrink-0"
-              />
-              <span>
-                <label htmlFor="agreeTerms" className="cursor-pointer">
-                  Saya menyetujui{" "}
-                </label>
+                {/* Submit Button */}
                 <button
-                  type="button"
+                  type="submit"
+                  disabled={isLoading}
                   suppressHydrationWarning
-                  onClick={() => setLegalModal("terms")}
-                  className="text-[#193f53] hover:underline font-semibold cursor-pointer"
+                  className="cr-btn cr-btn--primary cr-btn--full mt-1"
                 >
-                  Syarat &amp; Ketentuan
+                  {isLoading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                  <span>
+                    {hasExplicitPlan && selectedPlan ? "Daftar Sekarang" : "Lanjutkan"}
+                  </span>
                 </button>
-                <label htmlFor="agreeTerms" className="cursor-pointer">
-                  {" "}serta{" "}
-                </label>
-                <button
-                  type="button"
-                  suppressHydrationWarning
-                  onClick={() => setLegalModal("privacy")}
-                  className="text-[#193f53] hover:underline font-semibold cursor-pointer"
-                >
-                  Kebijakan Privasi
-                </button>
-              </span>
-            </div>
+              </form>
 
-            {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={isLoading}
-              suppressHydrationWarning
-              className="w-full mt-3.5 h-10.5 bg-[#193f53] hover:bg-[#143343] active:bg-[#0f2835] text-white font-semibold text-sm rounded-lg transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-75 active:scale-[0.99]"
-            >
-              {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-              <span>
-                {hasExplicitPlan && selectedPlan ? "Daftar Sekarang" : "Lanjutkan"}
-              </span>
-            </button>
-          </form>
-
-          {/* Bottom Login Link */}
-          <div className="mt-4 text-center text-xs text-slate-500">
-            <span>Sudah memiliki akun? </span>
-            <Link
-              href="/login"
-              className="font-bold text-slate-800 hover:text-[#193f53] transition-colors"
-            >
-              Masuk sekarang
-            </Link>
-          </div>
+              <div className="hm-auth-footer-link">
+                <span>Sudah memiliki akun? </span>
+                <Link href="/login" className="cr-inline-link">
+                  Masuk sekarang
+                </Link>
+              </div>
             </>
           )}
         </div>
       </main>
+      </div>
 
       {/* Modal Syarat & Ketentuan / Kebijakan Privasi */}
       <Modal
         isOpen={legalModal !== null}
         onClose={() => setLegalModal(null)}
-        title={
-          legalModal === "terms" ? "Syarat & Ketentuan" : "Kebijakan Privasi"
-        }
-        subtitle="Audit Pro — Standarisasi Operasional & Audit Checklist"
+        title={legalModal === "terms" ? "Syarat & Ketentuan" : "Kebijakan Privasi"}
+        subtitle="Audit Pro: Standarisasi Operasional & Audit Checklist"
         icon={
           legalModal === "terms" ? (
-            <FileText className="w-5 h-5 text-[#193f53]" />
+            <FileText className="w-5 h-5 text-[var(--color-accent)]" />
           ) : (
-            <ShieldCheck className="w-5 h-5 text-[#193f53]" />
+            <ShieldCheck className="w-5 h-5 text-[var(--color-accent)]" />
           )
         }
         maxWidth="max-w-lg"
       >
         {legalModal === "terms" ? (
-          <div className="space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed select-text">
+          <div className="space-y-3 text-xs sm:text-sm text-[var(--color-ink-2)] leading-relaxed select-text">
             <p>
               Dengan mendaftarkan akun Super Admin pada <strong>Audit Pro</strong>, Anda menyetujui ketentuan penggunaan platform berikut:
             </p>
@@ -966,7 +907,7 @@ export default function RegisterPage() {
             </ul>
           </div>
         ) : (
-          <div className="space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed select-text">
+          <div className="space-y-3 text-xs sm:text-sm text-[var(--color-ink-2)] leading-relaxed select-text">
             <p>
               <strong>Audit Pro</strong> berkomitmen menjaga keamanan dan kerahasiaan data organisasi Anda:
             </p>
@@ -987,12 +928,12 @@ export default function RegisterPage() {
           <button
             type="button"
             onClick={() => setLegalModal(null)}
-            className="px-4 py-2 rounded-lg bg-[#193f53] hover:bg-[#143343] text-white text-xs font-semibold transition-colors cursor-pointer"
+            className="cr-btn cr-btn--primary cr-btn--sm"
           >
             Saya Mengerti
           </button>
         </div>
       </Modal>
-    </div>
+    </>
   );
 }
