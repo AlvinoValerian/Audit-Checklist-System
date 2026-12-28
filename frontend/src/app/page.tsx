@@ -495,6 +495,58 @@ export default function LandingPage() {
     };
   }, []);
 
+  useEffect(() => {
+    const storeEl = heroStoreRef.current;
+    const photoGpsEl = heroPhotoGpsRef.current;
+    const platformEl = heroPlatformRef.current;
+    if (!storeEl || !photoGpsEl || !platformEl) return;
+
+    let cancelled = false;
+    let groupTimer: number | undefined;
+    const annotations: ReturnType<typeof annotate>[] = [];
+
+    const setupAnnotations = () => {
+      if (cancelled) return;
+      const accentColor =
+        getComputedStyle(document.documentElement)
+          .getPropertyValue("--color-accent")
+          .trim() || "#143343";
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const config = {
+        type: "underline" as const,
+        color: accentColor,
+        strokeWidth: 2,
+        padding: 2,
+        iterations: 2,
+        multiline: true,
+        animate: !reduceMotion,
+        animationDuration: 550,
+      };
+
+      const a1 = annotate(storeEl, config);
+      const a2 = annotate(photoGpsEl, config);
+      const a3 = annotate(platformEl, config);
+      annotations.push(a1, a2, a3);
+
+      const group = annotationGroup([a1, a2, a3]);
+      groupTimer = window.setTimeout(() => {
+        if (!cancelled) group.show();
+      }, 180);
+    };
+
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(setupAnnotations).catch(setupAnnotations);
+    } else {
+      setupAnnotations();
+    }
+
+    return () => {
+      cancelled = true;
+      if (groupTimer !== undefined) window.clearTimeout(groupTimer);
+      annotations.forEach((ann) => ann.remove());
+    };
+  }, []);
+
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
