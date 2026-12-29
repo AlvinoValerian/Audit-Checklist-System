@@ -1,5 +1,6 @@
-import React from "react";  
-import { X, Trash2, CalendarDays, AlertCircle, Loader2 } from "lucide-react";
+import React from "react";
+import Modal from "@/components/ui/Modal";
+import { Trash2, CalendarDays, AlertCircle, Loader2 } from "lucide-react";
 import { Holiday } from "@/types/holiday";
 
 interface SoftDeleteModalProps {
@@ -54,101 +55,87 @@ export default function SoftDeleteModal({
     : 0;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-      <div 
-        className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" 
-        onClick={isSubmitting ? undefined : onClose}
-      ></div>
-      
-      <div className="bg-white rounded-2xl w-full max-w-lg relative flex flex-col max-h-[90vh] shadow-2xl overflow-hidden my-auto">
-        <div className="p-6 pb-4 overflow-y-auto flex-1">
-          <button
-            onClick={onClose}
-            disabled={isSubmitting}
-            className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
+    <Modal
+      isOpen={isOpen}
+      onClose={isLoading ? () => {} : onClose}
+      title="Konfirmasi Batalkan Libur Toko"
+      subtitle="Penonaktifan atau pembatalan penetapan libur operasional cabang toko."
+      maxWidth="max-w-lg"
+    >
+      <div className="space-y-4">
+        <p className="text-xs text-[var(--color-muted)] leading-relaxed">
+          Apakah Anda yakin ingin membatalkan penetapan libur untuk toko{" "}
+          <strong className="font-semibold text-[var(--color-ink)]">{holiday.storeName}</strong>? Jadwal audit yang sebelumnya dinonaktifkan/diliburkan akan diaktifkan kembali sesuai jadwal reguler.
+        </p>
 
-          <div className="flex gap-4 items-start mb-6">
-            <div className="w-12 h-12 rounded-xl bg-red-50 flex items-center justify-center shrink-0 border border-red-100">
-              <Trash2 className="w-6 h-6 text-red-500" />
+        <div className="hm-app-well border border-[var(--color-rule)] p-4">
+          <div className="grid grid-cols-[120px_1fr] gap-y-2.5 text-xs">
+            <div className="text-[var(--color-muted)] font-medium">Nama Toko:</div>
+            <div className="font-semibold text-[var(--color-ink)]">
+              {holiday.storeName}{" "}
+              <span className="font-normal text-[var(--color-muted)] text-[11px]">({holiday.storeLocation})</span>
             </div>
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <h2 className="text-lg font-bold text-slate-900">Konfirmasi Batalkan Libur Toko</h2>
-                <span className="px-2 py-0.5 rounded bg-red-50 text-red-600 text-[9px] font-extrabold uppercase tracking-wider">Soft Delete</span>
-              </div>
-              <p className="text-xs text-slate-500">Penonaktifan atau pembatalan penetapan libur operasional cabang toko.</p>
+
+            <div className="text-[var(--color-muted)] font-medium">Periode Libur:</div>
+            <div className="font-semibold text-[var(--color-ink)] hm-app-num">
+              {formattedPeriod}{" "}
+              <span className="font-normal text-[var(--color-muted)] text-[11px] font-sans">({holiday.durationDays} Hari)</span>
             </div>
-          </div>
 
-          <p className="text-xs text-slate-700 leading-relaxed mb-6">
-            Apakah Anda yakin ingin membatalkan penetapan libur untuk toko <span className="font-bold text-slate-900">{holiday.storeName}</span>? Jadwal audit yang sebelumnya dinonaktifkan/diliburkan akan diaktifkan kembali sesuai jadwal reguler.
-          </p>
-
-          <div className="bg-slate-50 border border-slate-100 rounded-xl p-4 mb-6">
-            <div className="grid grid-cols-[120px_1fr] gap-y-3 text-xs">
-              <div className="text-slate-500 font-medium">Nama Toko:</div>
-              <div className="font-bold text-slate-900 flex items-center gap-1">
-                {holiday.storeName} <span className="font-normal text-slate-500 text-[11px]">({holiday.storeLocation})</span>
-              </div>
-              
-              <div className="text-slate-500 font-medium">Periode Libur:</div>
-              <div className="font-bold text-slate-900">{formattedPeriod} <span className="font-normal text-slate-500 text-[11px]">({holiday.durationDays} Hari)</span></div>
-              
-              <div className="text-slate-500 font-medium">Tipe Libur:</div>
-              <div className="font-bold text-slate-900">{holiday.liburType === "partial" ? "Libur Sebagian (Partial)" : "Libur Toko Penuh (Full)"}</div>
-              
-              <div className="text-slate-500 font-medium pt-0.5">Alasan:</div>
-              <div className="font-bold text-slate-900 break-words max-h-24 overflow-y-auto pr-1">
-                {holiday.reason}
-              </div>
-              
-              <div className="text-slate-500 font-medium mt-1">Dampak Jadwal:</div>
-              <div className="font-bold text-blue-600 flex items-center gap-1.5 mt-1">
-                <CalendarDays className="w-4 h-4" /> {diliburkanCount} Jadwal Audit akan kembali aktif
-              </div>
+            <div className="text-[var(--color-muted)] font-medium">Tipe Libur:</div>
+            <div className="font-semibold text-[var(--color-ink)]">
+              {holiday.liburType === "partial" ? "Libur Sebagian (Partial)" : "Libur Toko Penuh (Full)"}
             </div>
-          </div>
 
-          <div className="flex items-start gap-3 p-4 bg-yellow-50/80 border border-yellow-200 rounded-xl">
-            <AlertCircle className="w-5 h-5 text-yellow-600 shrink-0 mt-0.5" />
-            <p className="text-xs text-yellow-800 leading-relaxed">
-              Tindakan ini adalah <span className="font-bold">soft delete</span> dan dapat dipulihkan atau dijadwalkan ulang kembali oleh Admin kapan saja.
-            </p>
+            <div className="text-[var(--color-muted)] font-medium pt-0.5">Alasan:</div>
+            <div className="font-semibold text-[var(--color-ink)] break-words max-h-24 overflow-y-auto pr-1">
+              {holiday.reason}
+            </div>
+
+            <div className="text-[var(--color-muted)] font-medium mt-0.5">Dampak Jadwal:</div>
+            <div className="font-semibold text-[var(--color-accent)] flex items-center gap-1.5 mt-0.5">
+              <CalendarDays className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="hm-app-num">{diliburkanCount} Jadwal Audit akan kembali aktif</span>
+            </div>
           </div>
         </div>
 
-        <div className="p-4 border-t border-slate-100 flex justify-end items-center gap-3 bg-slate-50 rounded-b-2xl shrink-0">
-          <button 
+        <div className="hm-app-well--warning flex items-start gap-2.5 p-3.5 text-xs leading-relaxed">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+          <p>
+            Tindakan ini adalah <strong>soft delete</strong> dan dapat dipulihkan atau dijadwalkan ulang kembali oleh Admin kapan saja.
+          </p>
+        </div>
+
+        <div className="hm-modal-footer flex-col-reverse sm:flex-row">
+          <button
             type="button"
             onClick={onClose}
             disabled={isLoading}
-            className="px-5 py-2.5 bg-white border border-slate-200 text-slate-700 font-semibold text-xs rounded-lg hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            className="hm-app-btn hm-app-btn--secondary w-full sm:w-auto px-5"
           >
             Batal
           </button>
-          <button 
+          <button
             type="button"
             onClick={handleConfirm}
             disabled={isLoading}
-            className="flex items-center gap-2 px-5 py-2.5 bg-red-500 hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer shadow-sm"
+            className="hm-app-btn hm-app-btn--danger w-full sm:w-auto px-5"
           >
             {isLoading ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                 <span>Membatalkan...</span>
               </>
             ) : (
               <>
-                <Trash2 className="w-4 h-4" />
+                <Trash2 className="w-4 h-4" aria-hidden="true" />
                 <span>Ya, Batalkan Libur Toko</span>
               </>
             )}
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

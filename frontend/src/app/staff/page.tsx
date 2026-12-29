@@ -277,83 +277,83 @@ export default function StaffPage() {
       {/* 3 Metric Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4 mb-5 sm:mb-6">
         {/* Card 1: Total Staff */}
-        <div className="hm-app-card--board relative overflow-hidden p-4 sm:p-5 flex flex-col justify-between min-h-[118px]">
+        <div className="hm-app-card relative overflow-hidden p-4 sm:p-5 flex flex-col justify-between min-h-[118px]">
           <div className="flex justify-between items-center gap-2 relative z-10">
-            <h3 className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight">
+            <h3 className="text-xs font-medium text-[var(--color-muted)] tracking-tight">
               Total Staff
             </h3>
-            <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)] border border-[var(--color-rule)] flex items-center justify-center shrink-0">
               <Users className="w-3.5 h-3.5 stroke-[2.2]" />
             </div>
           </div>
           <div className="mt-3 relative z-10">
-            <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
+            <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-ink)] tracking-tight leading-none">
               {isLoading ? (
-                <div className="w-8 h-6 bg-white/15 rounded animate-pulse" />
+                <div className="w-8 h-6 bg-[var(--color-paper-2)] rounded animate-pulse" />
               ) : (
                 stats.total
               )}
             </div>
-            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
-              <span className="hm-app-badge hm-app-badge--board shrink-0">
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
+              <span className="hm-app-badge hm-app-badge--neutral shrink-0">
                 Semua Personil
               </span>
-              <span className="truncate opacity-90">Personil operasional terdaftar</span>
+              <span className="truncate">Personil operasional terdaftar</span>
             </div>
           </div>
         </div>
 
         {/* Card 2: Staff Aktif */}
-        <div className="hm-app-card--board relative overflow-hidden p-4 sm:p-5 flex flex-col justify-between min-h-[118px]">
+        <div className="hm-app-card relative overflow-hidden p-4 sm:p-5 flex flex-col justify-between min-h-[118px]">
           <div className="flex justify-between items-center gap-2 relative z-10">
-            <h3 className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight">
+            <h3 className="text-xs font-medium text-[var(--color-muted)] tracking-tight">
               Staff Aktif
             </h3>
-            <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)] border border-[var(--color-rule)] flex items-center justify-center shrink-0">
               <Check className="w-3.5 h-3.5 stroke-[2.5]" />
             </div>
           </div>
           <div className="mt-3 relative z-10">
-            <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
+            <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-ink)] tracking-tight leading-none">
               {isLoading ? (
-                <div className="w-8 h-6 bg-white/15 rounded animate-pulse" />
+                <div className="w-8 h-6 bg-[var(--color-paper-2)] rounded animate-pulse" />
               ) : (
                 stats.active
               )}
             </div>
-            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
-              <span className="hm-app-badge hm-app-badge--board hm-app-num shrink-0">
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
+              <span className="hm-app-badge hm-app-badge--success hm-app-num shrink-0">
                 <TrendingUp className="w-2.5 h-2.5 stroke-[2.5]" />
                 <span>{stats.activePercentage}% aktif</span>
               </span>
-              <span className="truncate opacity-90">{stats.active} dari {stats.total} staff berstatus aktif</span>
+              <span className="truncate">{stats.active} dari {stats.total} staff berstatus aktif</span>
             </div>
           </div>
         </div>
 
         {/* Card 3: Staff Nonaktif */}
-        <div className="hm-app-card--board relative overflow-hidden p-4 sm:p-5 flex flex-col justify-between min-h-[118px]">
+        <div className="hm-app-card relative overflow-hidden p-4 sm:p-5 flex flex-col justify-between min-h-[118px]">
           <div className="flex justify-between items-center gap-2 relative z-10">
-            <h3 className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight">
+            <h3 className="text-xs font-medium text-[var(--color-muted)] tracking-tight">
               Staff Nonaktif
             </h3>
-            <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)] border border-[var(--color-rule)] flex items-center justify-center shrink-0">
               <XCircle className="w-3.5 h-3.5 stroke-[2.2]" />
             </div>
           </div>
           <div className="mt-3 relative z-10">
-            <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
+            <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-ink)] tracking-tight leading-none">
               {isLoading ? (
-                <div className="w-8 h-6 bg-white/15 rounded animate-pulse" />
+                <div className="w-8 h-6 bg-[var(--color-paper-2)] rounded animate-pulse" />
               ) : (
                 stats.inactive
               )}
             </div>
-            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
-              <span className="hm-app-badge hm-app-badge--board hm-app-num shrink-0">
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
+              <span className="hm-app-badge hm-app-badge--error hm-app-num shrink-0">
                 {stats.total > 0 ? 100 - stats.activePercentage : 0}% nonaktif
               </span>
-              <span className="truncate opacity-90">Akun personil dinonaktifkan</span>
+              <span className="truncate">Akun personil dinonaktifkan</span>
             </div>
           </div>
         </div>
@@ -362,10 +362,10 @@ export default function StaffPage() {
       {/* Main Table Container Card */}
       <div className="hm-app-card overflow-hidden">
         {/* Toolbar: Search, Filter & Add Staff */}
-        <div className="p-3.5 sm:p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-3.5 sm:p-4 border-b border-[var(--color-rule)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           {/* Search Input */}
           <div className="relative w-full sm:max-w-md">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-[var(--color-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
             <input
               type="text"
               value={searchTerm}
@@ -374,7 +374,7 @@ export default function StaffPage() {
                 setCurrentPage(1);
               }}
               placeholder="Cari nama staff atau toko..."
-              className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#193f53]/15 focus:border-[#193f53] transition-all placeholder:text-slate-400"
+              className="hm-app-input w-full pl-9 pr-3 py-2 text-xs font-medium"
             />
           </div>
 
@@ -385,13 +385,13 @@ export default function StaffPage() {
               <button
                 type="button"
                 onClick={() => setIsFilterOpen(!isFilterOpen)}
-                className={`flex items-center gap-1.5 px-3 py-2 bg-white border ${
+                className={`hm-app-btn hm-app-btn--secondary ${
                   filterStatus !== "Semua"
-                    ? "border-sky-500 text-sky-600"
-                    : "border-slate-200 text-slate-700"
-                } rounded-lg text-xs font-semibold hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer`}
+                    ? "text-[var(--color-accent)] ring-1 ring-[var(--color-accent)]"
+                    : ""
+                }`}
               >
-                <Filter className="w-3.5 h-3.5" />
+                <Filter className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{filterStatus === "Semua" ? "Filter" : filterStatus}</span>
               </button>
 
@@ -401,7 +401,7 @@ export default function StaffPage() {
                     className="fixed inset-0 z-10"
                     onClick={() => setIsFilterOpen(false)}
                   />
-                  <div className="absolute right-0 mt-2 w-40 bg-white rounded-xl shadow-lg border border-slate-100 py-1.5 z-20 overflow-hidden">
+                  <div className="hm-app-popover absolute right-0 mt-2 w-40 py-1.5 z-20 overflow-hidden">
                     {(["Semua", "Aktif", "Nonaktif"] as const).map((status) => (
                       <button
                         key={status}
@@ -411,10 +411,10 @@ export default function StaffPage() {
                           setIsFilterOpen(false);
                           setCurrentPage(1);
                         }}
-                        className={`w-full text-left px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                        className={`hm-app-row w-full text-left px-3.5 py-1.5 text-xs font-medium cursor-pointer ${
                           filterStatus === status
-                            ? "bg-sky-50 text-sky-600 font-semibold"
-                            : "text-slate-600 hover:bg-slate-50"
+                            ? "bg-[var(--color-accent-soft)] text-[var(--color-accent)] font-semibold"
+                            : "text-[var(--color-ink-2)]"
                         }`}
                       >
                         {status}
@@ -432,9 +432,9 @@ export default function StaffPage() {
                 setStaffToEdit(null);
                 setIsStaffModalOpen(true);
               }}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-[#193f53] hover:bg-[#143343] text-white rounded-lg text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
+              className="hm-app-btn hm-app-btn--primary"
             >
-              <Plus className="w-3.5 h-3.5 stroke-[2.2]" />
+              <Plus className="w-3.5 h-3.5 stroke-[2.2]" aria-hidden="true" />
               <span>Tambah Staff</span>
             </button>
           </div>
@@ -442,24 +442,24 @@ export default function StaffPage() {
 
         {/* Table Content */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="hm-app-table">
             <thead>
-              <tr className="bg-slate-50/70 border-b border-slate-200 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                <th className="px-5 py-3">NAMA STAFF</th>
-                <th className="px-5 py-3">EMAIL</th>
-                <th className="px-5 py-3">PENEMPATAN TOKO</th>
-                <th className="px-5 py-3">POSISI</th>
-                <th className="px-5 py-3 text-center">STATUS</th>
-                <th className="px-5 py-3 text-center">ACTION</th>
+              <tr>
+                <th className="px-5 py-3">Nama Staff</th>
+                <th className="px-5 py-3">Email</th>
+                <th className="px-5 py-3">Penempatan Toko</th>
+                <th className="px-5 py-3">Posisi</th>
+                <th className="px-5 py-3 text-center">Status</th>
+                <th className="px-5 py-3 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-xs">
+            <tbody className="text-xs">
               {isLoading ? (
                 <TableSkeleton rows={itemsPerPage} cols={6} hasThumbnail={true} />
               ) : paginatedStaffs.length === 0 ? (
                 <EmptyStateTable
                   colSpan={6}
-                  icon={<Users className="w-6 h-6 text-slate-400 stroke-[1.8]" />}
+                  icon={<Users className="w-6 h-6 text-[var(--color-muted)] stroke-[1.8]" />}
                   title={isFiltered ? "Tidak Ada Data Staff Ditemukan" : `Tidak Ada Staff di ${currentWorkspaceName}`}
                   description={
                     isFiltered
@@ -480,34 +480,34 @@ export default function StaffPage() {
                   return (
                     <tr
                       key={staff.id}
-                      className="hover:bg-slate-50/60 transition-colors group"
+                      className="group"
                     >
                       {/* 1. NAMA STAFF */}
-                      <td className={`relative px-5 py-3.5 ${isSoftDeleted ? "opacity-40 grayscale" : ""}`}>
-                        <div className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-[#193f53] rounded-r opacity-0 group-hover:opacity-100 transition-opacity" />
-                        <span className="font-bold text-slate-900 text-xs sm:text-[13px]">
+                      <td className={`relative px-5 py-3.5 ${isSoftDeleted ? "opacity-45 grayscale" : ""}`}>
+                        <div className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-[var(--color-accent)] rounded-r opacity-0 group-hover:opacity-100 transition-opacity" />
+                        <span className="font-semibold text-[var(--color-ink)] text-xs sm:text-[13px]">
                           {staff.fullName}
                         </span>
                       </td>
 
                       {/* 2. EMAIL */}
-                      <td className={`px-5 py-3.5 text-slate-500 font-normal text-xs ${isSoftDeleted ? "opacity-40 grayscale" : ""}`}>
+                      <td className={`px-5 py-3.5 text-[var(--color-muted)] font-normal text-xs ${isSoftDeleted ? "opacity-45 grayscale" : ""}`}>
                         {staff.email}
                       </td>
 
                       {/* 3. PENEMPATAN TOKO */}
-                      <td className={`px-5 py-3.5 ${isSoftDeleted ? "opacity-40 grayscale" : ""}`}>
-                        <div className="font-bold text-slate-900 text-xs leading-tight">
+                      <td className={`px-5 py-3.5 ${isSoftDeleted ? "opacity-45 grayscale" : ""}`}>
+                        <div className="font-semibold text-[var(--color-ink)] text-xs leading-tight">
                           {staff.storeName}
                         </div>
-                        <div className="text-[11px] text-slate-500 mt-0.5">
+                        <div className="text-[11px] text-[var(--color-muted)] mt-0.5">
                           {staff.storeLocation}
                         </div>
                       </td>
 
                       {/* 4. POSISI */}
-                      <td className={`px-5 py-3.5 ${isSoftDeleted ? "opacity-40 grayscale" : ""}`}>
-                        <span className="inline-block px-2.5 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-semibold rounded-md">
+                      <td className={`px-5 py-3.5 ${isSoftDeleted ? "opacity-45 grayscale" : ""}`}>
+                        <span className="hm-app-badge hm-app-badge--neutral">
                           {staff.position}
                         </span>
                       </td>
@@ -515,11 +515,11 @@ export default function StaffPage() {
                       {/* 5. STATUS */}
                       <td className="px-5 py-3.5 text-center">
                         {staff.status === "Aktif" ? (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200">
+                          <span className="hm-app-badge hm-app-badge--success">
                             Aktif
                           </span>
                         ) : (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-600 border border-rose-200">
+                          <span className="hm-app-badge hm-app-badge--error">
                             Nonaktif
                           </span>
                         )}

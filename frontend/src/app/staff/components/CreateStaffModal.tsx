@@ -200,43 +200,48 @@ export default function CreateStaffModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
-        onClick={isSubmitting ? undefined : onClose}
-      />
-
+    <div
+      className="hm-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label={isEditMode ? "Edit Data Staff" : "Tambah Staff Baru"}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !isSubmitting) onClose();
+      }}
+    >
       {/* Modal Container */}
-      <div className="bg-white rounded-2xl w-full max-w-lg max-h-[92vh] relative flex flex-col shadow-2xl border border-slate-100 overflow-hidden z-10 animate-in fade-in zoom-in-95 duration-150">
+      <div className="hm-modal-panel max-w-lg max-h-[92vh]">
         {/* Header */}
-        <div className="p-6 pb-2.5 relative shrink-0">
+        <div className="hm-modal-head">
+          <div>
+            <h2 className="hm-modal-title">
+              {isEditMode ? "Edit Data Staff" : "Tambah Staff Baru"}
+            </h2>
+            <p className="hm-modal-subtitle">
+              {isEditMode
+                ? `Perbarui informasi profil, penugasan toko, dan kredensial staf auditor di ${activeWorkspace?.name || "workspace ini"}.`
+                : `Lengkapi data identitas, kredensial login, dan penugasan staf auditor baru ke dalam ${activeWorkspace?.name || "workspace ini"}.`}
+            </p>
+          </div>
           <button
             onClick={onClose}
             disabled={isSubmitting}
             type="button"
-            className="absolute top-5 right-5 text-slate-400 hover:text-slate-600 disabled:opacity-40 transition-colors p-1 rounded-lg hover:bg-slate-100 cursor-pointer"
+            aria-label="Tutup dialog"
+            className="hm-app-icon-btn hm-app-icon-btn--ghost shrink-0 disabled:opacity-40"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
-          <h2 className="text-base sm:text-lg font-bold text-slate-900">
-            {isEditMode ? "Edit Data Staff" : "Tambah Staff Baru"}
-          </h2>
-          <p className="text-xs text-slate-500 mt-1">
-            {isEditMode
-              ? `Perbarui informasi profil, penugasan toko, dan kredensial staf auditor di ${activeWorkspace?.name || "workspace ini"}.`
-              : `Lengkapi data identitas, kredensial login, dan penugasan staf auditor baru ke dalam ${activeWorkspace?.name || "workspace ini"}.`}
-          </p>
         </div>
 
         {/* Form Body - Scrollable */}
         <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0 overflow-hidden">
-          <div className="px-6 py-4 space-y-3.5 overflow-y-auto flex-1">
+          <div className="hm-modal-body space-y-3.5 flex-1">
             {/* Row 1: Nama Lengkap & Email Staff */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Nama Lengkap <span className="text-rose-500">*</span>
+                <label className="hm-app-label">
+                  Nama Lengkap <span className="text-[var(--color-error-ink)]">*</span>
                 </label>
                 <input
                   type="text"
@@ -244,22 +249,22 @@ export default function CreateStaffModal({
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Contoh: Dina Lestari"
                   disabled={isSubmitting}
-                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#193f53]/15 focus:border-[#193f53] disabled:bg-slate-50 disabled:opacity-70 transition-all"
+                  className="hm-app-input w-full px-3 py-2 text-xs font-medium disabled:bg-[var(--color-paper-2)] disabled:opacity-70"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Email Staff <span className="text-rose-500">*</span>
+                <label className="hm-app-label">
+                  Email Staff <span className="text-[var(--color-error-ink)]">*</span>
                 </label>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="staff@gacoan.com"
+                  placeholder="staff@perusahaan.com"
                   disabled={isSubmitting}
-                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#193f53]/15 focus:border-[#193f53] disabled:bg-slate-50 disabled:opacity-70 transition-all"
+                  className="hm-app-input w-full px-3 py-2 text-xs font-medium disabled:bg-[var(--color-paper-2)] disabled:opacity-70"
                   required
                 />
               </div>
@@ -268,32 +273,32 @@ export default function CreateStaffModal({
             {/* Row 2: No. Telepon / WhatsApp & Posisi */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="hm-app-label">
                   No. Telepon / WhatsApp
                 </label>
                 <div className="relative">
-                  <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Phone className="w-3.5 h-3.5 text-[var(--color-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                   <input
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="081234567890"
                     disabled={isSubmitting}
-                    className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#193f53]/15 focus:border-[#193f53] disabled:bg-slate-50 disabled:opacity-70 transition-all"
+                    className="hm-app-input hm-app-num w-full pl-9 pr-3 py-2 text-xs font-medium disabled:bg-[var(--color-paper-2)] disabled:opacity-70"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Posisi / Peran <span className="text-rose-500">*</span>
+                <label className="hm-app-label">
+                  Posisi / Peran <span className="text-[var(--color-error-ink)]">*</span>
                 </label>
                 <div className="relative">
                   <select
                     value={position}
                     onChange={(e) => setPosition(e.target.value)}
                     disabled={isSubmitting}
-                    className="w-full appearance-none px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#193f53]/15 focus:border-[#193f53] disabled:bg-slate-50 disabled:opacity-70 transition-all pr-8 cursor-pointer"
+                    className="hm-app-select w-full appearance-none px-3 py-2 text-xs font-medium disabled:bg-[var(--color-paper-2)] disabled:opacity-70 pr-8 cursor-pointer"
                   >
                     {POSITION_OPTIONS.map((pos) => (
                       <option key={pos} value={pos}>
@@ -301,77 +306,77 @@ export default function CreateStaffModal({
                       </option>
                     ))}
                   </select>
-                  <ChevronDown className="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <ChevronDown className="w-4 h-4 text-[var(--color-muted)] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                 </div>
               </div>
             </div>
 
             {/* Row 3: Password & Konfirmasi Password */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 p-3 bg-slate-50/70 border border-slate-200/80 rounded-xl">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 p-3.5 hm-app-well border border-[var(--color-rule)]">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
+                <label className="hm-app-label flex items-center justify-between">
                   <span>
                     {isEditMode ? "Password Baru" : "Password"}{" "}
-                    {!isEditMode && <span className="text-rose-500">*</span>}
+                    {!isEditMode && <span className="text-[var(--color-error-ink)]">*</span>}
                   </span>
                   {isEditMode && (
-                    <span className="text-[10px] text-slate-400 font-normal">Opsional</span>
+                    <span className="text-[11px] text-[var(--color-muted)] font-normal">Opsional</span>
                   )}
                 </label>
                 <div className="relative">
-                  <Lock className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Lock className="w-3.5 h-3.5 text-[var(--color-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                   <input
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder={isEditMode ? "Kosongkan jika tak diubah" : "Minimal 6 karakter"}
                     disabled={isSubmitting}
-                    className="w-full pl-9 pr-9 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#193f53]/15 focus:border-[#193f53] disabled:bg-slate-50 disabled:opacity-70 transition-all"
+                    className="hm-app-input w-full pl-9 pr-9 py-2 text-xs font-medium disabled:bg-[var(--color-paper-2)] disabled:opacity-70"
                     required={!isEditMode}
                   />
                   <button
                     type="button"
+                    aria-label={showPassword ? "Sembunyikan password" : "Lihat password"}
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-0.5 cursor-pointer"
-                    tabIndex={-1}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--color-muted)] hover:text-[var(--color-ink)] p-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-focus)] rounded"
                   >
                     {showPassword ? (
-                      <EyeOff className="w-3.5 h-3.5" />
+                      <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
                     ) : (
-                      <Eye className="w-3.5 h-3.5" />
+                      <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                     )}
                   </button>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label className="hm-app-label">
                   {isEditMode ? "Konfirmasi Password Baru" : "Konfirmasi Password"}{" "}
                   {(!isEditMode || Boolean(password)) && (
-                    <span className="text-rose-500">*</span>
+                    <span className="text-[var(--color-error-ink)]">*</span>
                   )}
                 </label>
                 <div className="relative">
-                  <Lock className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Lock className="w-3.5 h-3.5 text-[var(--color-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                   <input
                     type={showConfirmPassword ? "text" : "password"}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Ulangi password"
                     disabled={isSubmitting}
-                    className="w-full pl-9 pr-9 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#193f53]/15 focus:border-[#193f53] disabled:bg-slate-50 disabled:opacity-70 transition-all"
+                    className="hm-app-input w-full pl-9 pr-9 py-2 text-xs font-medium disabled:bg-[var(--color-paper-2)] disabled:opacity-70"
                     required={!isEditMode || Boolean(password)}
                   />
                   <button
                     type="button"
+                    aria-label={showConfirmPassword ? "Sembunyikan konfirmasi password" : "Lihat konfirmasi password"}
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-0.5 cursor-pointer"
-                    tabIndex={-1}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--color-muted)] hover:text-[var(--color-ink)] p-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-focus)] rounded"
                   >
                     {showConfirmPassword ? (
-                      <EyeOff className="w-3.5 h-3.5" />
+                      <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
                     ) : (
-                      <Eye className="w-3.5 h-3.5" />
+                      <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                     )}
                   </button>
                 </div>
@@ -379,8 +384,8 @@ export default function CreateStaffModal({
 
               {isEditMode && (
                 <div className="col-span-1 sm:col-span-2">
-                  <p className="text-[10px] text-slate-500 leading-relaxed">
-                    💡 <em>Tips:</em> Biarkan kolom password dan konfirmasi password kosong jika Anda tidak ingin memperbarui password staf.
+                  <p className="text-[11px] text-[var(--color-muted)] leading-relaxed">
+                    Tips: Biarkan kolom password dan konfirmasi password kosong jika tidak ingin mengubah password staf.
                   </p>
                 </div>
               )}
@@ -388,13 +393,13 @@ export default function CreateStaffModal({
 
             {/* Row 4: Penempatan Toko (Dynamic from DB) */}
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center justify-between">
+              <label className="hm-app-label flex items-center justify-between">
                 <span>
-                  Penempatan Toko <span className="text-rose-500">*</span>
+                  Penempatan Toko <span className="text-[var(--color-error-ink)]">*</span>
                 </span>
                 {isLoadingStores && (
-                  <span className="text-[10px] text-slate-400 flex items-center gap-1 font-normal">
-                    <Loader2 className="w-3 h-3 animate-spin" /> Memuat toko...
+                  <span className="text-[11px] text-[var(--color-muted)] flex items-center gap-1 font-normal">
+                    <Loader2 className="w-3 h-3 motion-safe:animate-spin" aria-hidden="true" /> Memuat toko…
                   </span>
                 )}
               </label>
@@ -403,7 +408,7 @@ export default function CreateStaffModal({
                   value={selectedStoreName}
                   onChange={(e) => setSelectedStoreName(e.target.value)}
                   disabled={isSubmitting || isLoadingStores}
-                  className="w-full appearance-none px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#193f53]/15 focus:border-[#193f53] disabled:bg-slate-50 disabled:opacity-70 transition-all pr-8 cursor-pointer"
+                  className="hm-app-select w-full appearance-none px-3 py-2 text-xs font-medium disabled:bg-[var(--color-paper-2)] disabled:opacity-70 pr-8 cursor-pointer"
                   required
                 >
                   <option value="" disabled>
@@ -414,24 +419,23 @@ export default function CreateStaffModal({
                       {store.name} ({store.location})
                     </option>
                   ))}
-                  {/* Fallback jika toko edit tidak ada di list */}
                   {selectedStoreName && !stores.some((s) => s.name === selectedStoreName) && (
                     <option value={selectedStoreName}>
                       {selectedStoreName} ({staffToEdit?.storeLocation || "Indonesia"})
                     </option>
                   )}
                 </select>
-                <ChevronDown className="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown className="w-4 h-4 text-[var(--color-muted)] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
               </div>
             </div>
 
             {/* Row 5: Status Akun toggle */}
             <div className="flex items-center justify-between pt-1">
               <div>
-                <div className="text-xs font-semibold text-slate-800">
+                <div className="text-xs font-semibold text-[var(--color-ink)]">
                   {isEditMode ? "Status Akun" : "Status Awal Akun"}
                 </div>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-[11px] text-[var(--color-muted)] mt-0.5">
                   {isEditMode
                     ? isActive
                       ? "Staff aktif dan dapat ditugaskan jadwal audit"
@@ -443,14 +447,15 @@ export default function CreateStaffModal({
                 type="button"
                 role="switch"
                 aria-checked={isActive}
+                aria-label="Status Akun Staff"
                 disabled={isSubmitting}
                 onClick={() => setIsActive(!isActive)}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none disabled:opacity-50 ${
-                  isActive ? "bg-emerald-600" : "bg-slate-200"
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] disabled:opacity-50 ${
+                  isActive ? "bg-[var(--color-accent)]" : "bg-[var(--color-rule-2)]"
                 }`}
               >
                 <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-[var(--color-paper)] shadow transition duration-150 motion-reduce:transition-none ${
                     isActive ? "translate-x-5" : "translate-x-0"
                   }`}
                 />
@@ -459,28 +464,28 @@ export default function CreateStaffModal({
           </div>
 
           {/* Footer Actions */}
-          <div className="p-4 sm:px-6 sm:py-4 border-t border-slate-100 flex justify-end items-center gap-2.5 bg-slate-50/50 shrink-0">
+          <div className="px-6 py-4 border-t border-[var(--color-rule)] flex justify-end items-center gap-2.5 bg-[var(--color-paper)] shrink-0">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 bg-white border border-slate-200 text-slate-700 font-semibold text-xs rounded-lg hover:bg-slate-50 disabled:opacity-40 transition-colors cursor-pointer"
+              className="hm-app-btn hm-app-btn--secondary px-4"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex items-center gap-1.5 px-4 py-2 bg-[#193f53] hover:bg-[#143343] disabled:opacity-70 text-white font-semibold text-xs rounded-lg transition-colors shadow-2xs cursor-pointer min-w-[130px] justify-center"
+              className="hm-app-btn hm-app-btn--primary px-4 min-w-[130px]"
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Menyimpan...</span>
+                  <Loader2 className="w-3.5 h-3.5 motion-safe:animate-spin" aria-hidden="true" />
+                  <span>Menyimpan…</span>
                 </>
               ) : (
                 <>
-                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{isEditMode ? "Simpan Perubahan" : "Simpan Staff"}</span>
                 </>
               )}

@@ -558,13 +558,14 @@ export default function LaporanPage() {
             subtitle={`Rekapitulasi dan evaluasi kepatuhan operasional checklist audit toko di ${currentWorkspaceName}.`}
             action={
               isSuperAdmin && workspaces.length > 0 ? (
-                <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-slate-200 shadow-2xs">
-                  <Building2 className="w-4 h-4 text-sky-600 shrink-0" />
-                  <span className="text-xs font-semibold text-slate-600 shrink-0">Workspace:</span>
+                <div className="flex items-center gap-2 bg-[var(--color-paper)] px-3 py-1.5 rounded-[var(--radius-input)] border border-[var(--color-rule-2)]">
+                  <Building2 className="w-4 h-4 text-[var(--color-accent)] shrink-0" aria-hidden="true" />
+                  <span className="text-xs font-semibold text-[var(--color-muted)] shrink-0">Workspace:</span>
                   <select
                     value={selectedWorkspaceId}
                     onChange={(e) => handleWorkspaceChange(e.target.value)}
-                    className="bg-transparent text-slate-800 text-xs font-bold focus:outline-none cursor-pointer pr-1"
+                    aria-label="Pilih workspace"
+                    className="bg-transparent text-[var(--color-ink)] text-xs font-semibold focus:outline-none cursor-pointer pr-1"
                   >
                     {workspaces.map((w) => {
                       const isInactive = w.status === "Nonaktif";
@@ -573,7 +574,7 @@ export default function LaporanPage() {
                           key={w.id}
                           value={w.id}
                           disabled={isInactive}
-                          className={isInactive ? "text-slate-400 bg-slate-100 italic" : "text-slate-800"}
+                          className={isInactive ? "text-[var(--color-muted)] bg-[var(--color-paper-2)] italic" : "text-[var(--color-ink)]"}
                         >
                           {w.companyName || w.name} {isInactive ? "(Nonaktif)" : `(${w.storeCount} Toko)`}
                         </option>
@@ -593,11 +594,11 @@ export default function LaporanPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
                 {/* 1. Pencarian */}
                 <div className="sm:col-span-2 lg:col-span-1">
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1.5">
+                  <label className="hm-app-label">
                     Pencarian
                   </label>
                   <div className="relative">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Search className="w-4 h-4 text-[var(--color-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                     <input
                       type="text"
                       value={searchTerm}
@@ -606,14 +607,14 @@ export default function LaporanPage() {
                         setCurrentPage(1);
                       }}
                       placeholder="Cari toko, auditor, atau checklist..."
-                      className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#193f53]/20 focus:border-[#193f53] transition-all placeholder:text-slate-400"
+                      className="hm-app-input w-full pl-9 pr-3 py-2 text-xs font-medium"
                     />
                   </div>
                 </div>
 
                 {/* 2. Pilih Toko */}
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1.5">
+                  <label className="hm-app-label">
                     Pilih Toko
                   </label>
                   <div className="relative">
@@ -623,7 +624,7 @@ export default function LaporanPage() {
                         setSelectedStore(e.target.value);
                         setCurrentPage(1);
                       }}
-                      className="w-full pl-3 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#193f53]/20 focus:border-[#193f53] appearance-none cursor-pointer"
+                      className="hm-app-select w-full pl-3 pr-8 py-2 text-xs font-medium appearance-none cursor-pointer"
                     >
                       {storeOptions.map((st) => (
                         <option key={st} value={st}>
@@ -631,13 +632,13 @@ export default function LaporanPage() {
                         </option>
                       ))}
                     </select>
-                    <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <ChevronDown className="w-3.5 h-3.5 text-[var(--color-muted)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                   </div>
                 </div>
 
                 {/* 3. Nama Jadwal */}
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1.5">
+                  <label className="hm-app-label">
                     Nama Jadwal
                   </label>
                   <div className="relative">
@@ -647,7 +648,7 @@ export default function LaporanPage() {
                         setSelectedSchedule(e.target.value);
                         setCurrentPage(1);
                       }}
-                      className="w-full pl-3 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#193f53]/20 focus:border-[#193f53] appearance-none cursor-pointer"
+                      className="hm-app-select w-full pl-3 pr-8 py-2 text-xs font-medium appearance-none cursor-pointer"
                     >
                       {scheduleOptions.map((sc) => (
                         <option key={sc} value={sc}>
@@ -655,20 +656,20 @@ export default function LaporanPage() {
                         </option>
                       ))}
                     </select>
-                    <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <ChevronDown className="w-3.5 h-3.5 text-[var(--color-muted)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                   </div>
                 </div>
 
                 {/* 4. Filter Tahun Terpisah */}
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1.5">
+                  <label className="hm-app-label">
                     Tahun
                   </label>
                   <div className="relative">
                     <select
                       value={selectedYear}
                       onChange={(e) => handleYearChange(e.target.value)}
-                      className="w-full pl-3 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#193f53]/20 focus:border-[#193f53] appearance-none cursor-pointer"
+                      className="hm-app-select hm-app-num w-full pl-3 pr-8 py-2 text-xs font-medium appearance-none cursor-pointer"
                     >
                       {yearOptions.map((yr) => (
                         <option key={yr} value={yr}>
@@ -676,20 +677,20 @@ export default function LaporanPage() {
                         </option>
                       ))}
                     </select>
-                    <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <ChevronDown className="w-3.5 h-3.5 text-[var(--color-muted)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                   </div>
                 </div>
 
-                {/* 5. Rentang Bulan (Terfilter sesuai Tahun agar selalu ringkas) */}
+                {/* 5. Rentang Bulan */}
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1.5">
+                  <label className="hm-app-label">
                     Rentang Bulan
                   </label>
                   <div className="relative">
                     <select
                       value={selectedMonth}
                       onChange={(e) => handleMonthChange(e.target.value)}
-                      className="w-full pl-3 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#193f53]/20 focus:border-[#193f53] appearance-none cursor-pointer"
+                      className="hm-app-select w-full pl-3 pr-8 py-2 text-xs font-medium appearance-none cursor-pointer"
                     >
                       <optgroup label="Rentang Cepat">
                         <option value="Bulan Ini">Bulan Ini ({getCurrentMonthLabel()})</option>
@@ -707,48 +708,48 @@ export default function LaporanPage() {
                         </optgroup>
                       )}
                     </select>
-                    <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <ChevronDown className="w-3.5 h-3.5 text-[var(--color-muted)] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                   </div>
                 </div>
 
-                {/* 5. Status Audit (Multi-Select Checkbox) */}
+                {/* 6. Status Audit (Multi-Select Checkbox) */}
                 <div className="relative" ref={statusDropdownRef}>
-                  <label className="text-[11px] font-bold text-slate-600 block mb-1.5">
+                  <label className="hm-app-label">
                     Status Audit
                   </label>
                   <button
                     type="button"
                     onClick={() => setIsStatusDropdownOpen((prev) => !prev)}
-                    className="w-full flex items-center justify-between px-3 py-2 bg-slate-50 hover:bg-slate-100/70 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#193f53]/20 focus:border-[#193f53] transition-colors cursor-pointer text-left"
+                    className="hm-app-select w-full flex items-center justify-between px-3 py-2 text-xs font-medium cursor-pointer text-left"
                   >
                     <div className="truncate pr-2">
                       {selectedStatuses.length === AUDIT_STATUS_OPTIONS.length ? (
-                        <span className="text-slate-700 font-semibold">Semua Status (3)</span>
+                        <span className="text-[var(--color-ink)] font-semibold">Semua Status (3)</span>
                       ) : selectedStatuses.length === 0 ? (
-                        <span className="text-rose-500 font-semibold italic">0 Status Dipilih</span>
+                        <span className="text-[var(--color-error-ink)] font-semibold italic">0 Status Dipilih</span>
                       ) : (
                         <div className="flex items-center gap-1.5 truncate">
-                          <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#193f53] text-[10px] font-bold text-white shrink-0">
+                          <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-[var(--color-accent)] text-[10px] font-semibold text-[var(--color-accent-ink)] shrink-0 hm-app-num">
                             {selectedStatuses.length}
                           </span>
-                          <span className="font-semibold text-slate-800 truncate">
+                          <span className="font-semibold text-[var(--color-ink)] truncate">
                             {selectedStatuses.join(", ")}
                           </span>
                         </div>
                       )}
                     </div>
                     <ChevronDown
-                      className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${
-                        isStatusDropdownOpen ? "rotate-180 text-[#193f53]" : ""
+                      className={`w-3.5 h-3.5 text-[var(--color-muted)] shrink-0 transition-transform duration-200 ${
+                        isStatusDropdownOpen ? "rotate-180 text-[var(--color-accent)]" : ""
                       }`}
+                      aria-hidden="true"
                     />
                   </button>
 
-                  {/* Dropdown Popover (Geser otomatis ke kiri agar tidak terpotong layar/wadah) */}
                   {isStatusDropdownOpen && (
-                    <div className="absolute right-0 mt-1.5 w-64 sm:w-72 max-w-[calc(100vw-2.5rem)] bg-white rounded-xl shadow-xl border border-slate-200 p-2.5 z-50 animate-in fade-in zoom-in-95 duration-100">
-                      <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 px-1">
-                        <span className="text-[11px] font-bold text-slate-700">Filter Status Audit</span>
+                    <div className="hm-app-popover absolute right-0 mt-1.5 w-64 sm:w-72 max-w-[calc(100vw-2.5rem)] p-2.5 z-50">
+                      <div className="flex items-center justify-between pb-2 mb-2 border-b border-[var(--color-rule)] px-1">
+                        <span className="text-xs font-semibold text-[var(--color-ink)]">Filter Status Audit</span>
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
@@ -756,18 +757,18 @@ export default function LaporanPage() {
                               setSelectedStatuses(["Tidak Mengerjakan", "Masalah", "Sesuai"]);
                               setCurrentPage(1);
                             }}
-                            className="text-[10px] font-semibold text-[#193f53] hover:underline cursor-pointer"
+                            className="text-[11px] font-semibold text-[var(--color-accent)] hover:underline cursor-pointer"
                           >
                             Pilih Semua
                           </button>
-                          <span className="text-slate-300">•</span>
+                          <span className="text-[var(--color-rule-2)]">/</span>
                           <button
                             type="button"
                             onClick={() => {
                               setSelectedStatuses([]);
                               setCurrentPage(1);
                             }}
-                            className="text-[10px] font-semibold text-slate-400 hover:text-slate-700 cursor-pointer"
+                            className="text-[11px] font-semibold text-[var(--color-muted)] hover:text-[var(--color-ink)] cursor-pointer"
                           >
                             Kosongkan
                           </button>
@@ -781,24 +782,24 @@ export default function LaporanPage() {
                             <div
                               key={st.id}
                               onClick={() => toggleStatus(st.id)}
-                              className={`flex items-start gap-2.5 p-2 rounded-lg cursor-pointer transition-colors ${
+                              className={`flex items-start gap-2.5 p-2 rounded-[var(--radius-input)] cursor-pointer transition-colors ${
                                 isChecked
-                                  ? "bg-slate-50 hover:bg-slate-100/70"
-                                  : "hover:bg-slate-50/50 opacity-60 hover:opacity-100"
+                                  ? "bg-[var(--color-paper-2)]"
+                                  : "hover:bg-[var(--color-paper-2)] opacity-65 hover:opacity-100"
                               }`}
                             >
                               <div
                                 className={`w-4 h-4 mt-0.5 rounded border flex items-center justify-center transition-colors shrink-0 ${
                                   isChecked
-                                    ? "bg-[#193f53] border-[#193f53] text-white"
-                                    : "border-slate-300 bg-white"
+                                    ? "bg-[var(--color-accent)] border-[var(--color-accent)] text-[var(--color-accent-ink)]"
+                                    : "border-[var(--color-rule-2)] bg-[var(--color-paper)]"
                                 }`}
                               >
-                                {isChecked && <Check className="w-3 h-3 stroke-[3]" />}
+                                {isChecked && <Check className="w-3 h-3 stroke-[3]" aria-hidden="true" />}
                               </div>
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center justify-between gap-1.5">
-                                  <span className="text-xs font-semibold text-slate-800 leading-tight">
+                                  <span className="text-xs font-semibold text-[var(--color-ink)] leading-tight">
                                     {st.label}
                                   </span>
                                   <span
@@ -806,7 +807,7 @@ export default function LaporanPage() {
                                     title={st.label}
                                   />
                                 </div>
-                                <p className="text-[10px] text-slate-400 mt-0.5 leading-snug">
+                                <p className="text-[11px] text-[var(--color-muted)] mt-0.5 leading-snug">
                                   {st.desc}
                                 </p>
                               </div>
@@ -815,12 +816,12 @@ export default function LaporanPage() {
                         })}
                       </div>
 
-                      <div className="mt-2 pt-2 border-t border-slate-100 px-1 flex items-center justify-between text-[11px] text-slate-500">
-                        <span className="text-[10px] italic">Bisa pilih lebih dari 1</span>
+                      <div className="mt-2 pt-2 border-t border-[var(--color-rule)] px-1 flex items-center justify-between text-[11px] text-[var(--color-muted)]">
+                        <span>Bisa pilih lebih dari 1</span>
                         <button
                           type="button"
                           onClick={() => setIsStatusDropdownOpen(false)}
-                          className="text-[10px] font-bold text-[#193f53] hover:underline cursor-pointer"
+                          className="text-xs font-semibold text-[var(--color-accent)] hover:underline cursor-pointer"
                         >
                           Tutup
                         </button>
@@ -831,21 +832,24 @@ export default function LaporanPage() {
               </div>
 
               {/* Bottom Filter Aktif & Action Row */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-100">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[var(--color-rule)]">
                 {/* Active Pills */}
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs text-slate-500 font-medium">Filter Aktif:</span>
+                  <span className="text-xs text-[var(--color-muted)] font-medium">Filter Aktif:</span>
 
-                  {/* Multi-Status Pills */}
                   {selectedStatuses.length > 0 && selectedStatuses.length < AUDIT_STATUS_OPTIONS.length && (
                     selectedStatuses.map((st) => {
-                      const cfg = AUDIT_STATUS_OPTIONS.find((c) => c.id === st);
+                      const badgeCls =
+                        st === "Sesuai"
+                          ? "hm-app-badge--success"
+                          : st === "Masalah" || st === "Tidak Mengerjakan"
+                          ? "hm-app-badge--error"
+                          : "hm-app-badge--neutral";
                       return (
                         <span
                           key={st}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border ${cfg?.badgeClass || "bg-slate-100 border-slate-200 text-slate-700"}`}
+                          className={`hm-app-badge ${badgeCls}`}
                         >
-                          <span className={`w-1.5 h-1.5 rounded-full ${cfg?.dotClass || "bg-slate-400"}`} />
                           Status: {st === "Masalah" ? "Ada Masalah" : st}
                           <button
                             type="button"
@@ -853,7 +857,7 @@ export default function LaporanPage() {
                             className="ml-0.5 hover:opacity-75 cursor-pointer"
                             title={`Hapus filter status ${st}`}
                           >
-                            <X className="w-3 h-3" />
+                            <X className="w-3 h-3" aria-hidden="true" />
                           </button>
                         </span>
                       );
@@ -861,8 +865,8 @@ export default function LaporanPage() {
                   )}
 
                   {selectedStatuses.length === 0 && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-50 border border-rose-200 text-rose-700">
-                      <AlertCircle className="w-3 h-3 text-rose-600" />
+                    <span className="hm-app-badge hm-app-badge--error">
+                      <AlertCircle className="w-3 h-3" aria-hidden="true" />
                       Status: 0 status dipilih
                       <button
                         type="button"
@@ -870,31 +874,29 @@ export default function LaporanPage() {
                           setSelectedStatuses(["Tidak Mengerjakan", "Masalah", "Sesuai"]);
                           setCurrentPage(1);
                         }}
-                        className="underline hover:text-rose-900 ml-1 cursor-pointer font-bold"
+                        className="underline ml-1 cursor-pointer font-semibold"
                       >
                         Pilih Semua
                       </button>
                     </span>
                   )}
 
-                  {/* Year Pill */}
                   {selectedYear !== "Semua Tahun" && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-slate-100 border border-slate-200 text-slate-700">
+                    <span className="hm-app-badge hm-app-badge--neutral hm-app-num">
                       Tahun: {selectedYear}
                       <button
                         type="button"
                         onClick={() => handleYearChange("Semua Tahun")}
-                        className="hover:text-slate-900 ml-0.5 cursor-pointer"
+                        className="ml-0.5 cursor-pointer"
                         title="Tampilkan Semua Tahun"
                       >
-                        <X className="w-3 h-3" />
+                        <X className="w-3 h-3" aria-hidden="true" />
                       </button>
                     </span>
                   )}
 
-                  {/* Month Pill */}
                   {selectedMonth !== "Semua Bulan" && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-slate-100 border border-slate-200 text-slate-700">
+                    <span className="hm-app-badge hm-app-badge--neutral">
                       Rentang:{" "}
                       {selectedMonth === "Bulan Ini"
                         ? `Bulan Ini (${getCurrentMonthLabel()})`
@@ -904,54 +906,52 @@ export default function LaporanPage() {
                       <button
                         type="button"
                         onClick={() => handleMonthChange("Semua Bulan")}
-                        className="hover:text-slate-900 ml-0.5 cursor-pointer"
+                        className="ml-0.5 cursor-pointer"
                         title="Tampilkan Semua Bulan"
                       >
-                        <X className="w-3 h-3" />
+                        <X className="w-3 h-3" aria-hidden="true" />
                       </button>
                     </span>
                   )}
 
-                  {/* Store Pill */}
                   {selectedStore !== "Semua Toko" && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-slate-100 border border-slate-200 text-slate-700">
+                    <span className="hm-app-badge hm-app-badge--neutral">
                       Toko: {selectedStore}
                       <button
                         type="button"
                         onClick={() => setSelectedStore("Semua Toko")}
-                        className="hover:text-slate-900 ml-0.5 cursor-pointer"
+                        className="ml-0.5 cursor-pointer"
                       >
-                        <X className="w-3 h-3" />
+                        <X className="w-3 h-3" aria-hidden="true" />
                       </button>
                     </span>
                   )}
 
-                  {/* Schedule Pill */}
                   {selectedSchedule !== "Semua Jadwal" && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-slate-100 border border-slate-200 text-slate-700">
+                    <span className="hm-app-badge hm-app-badge--neutral">
                       Jadwal: {selectedSchedule}
                       <button
                         type="button"
                         onClick={() => setSelectedSchedule("Semua Jadwal")}
-                        className="hover:text-slate-900 ml-0.5 cursor-pointer"
+                        className="ml-0.5 cursor-pointer"
                       >
-                        <X className="w-3 h-3" />
+                        <X className="w-3 h-3" aria-hidden="true" />
                       </button>
                     </span>
                   )}
 
                   {!hasActiveFilters && (
-                    <span className="text-[11px] text-slate-400 italic">Tidak ada filter aktif (menampilkan seluruh data)</span>
+                    <span className="text-xs text-[var(--color-muted)] italic">Tidak ada filter aktif (menampilkan seluruh data)</span>
                   )}
                 </div>
 
                 {/* Right Buttons */}
-                <div className="flex items-center gap-3 shrink-0">
+                <div className="flex items-center gap-2.5 shrink-0">
                   {hasActiveFilters && (
                     <button
                       type="button"
                       onClick={handleResetFilters}
-                      className="text-xs text-slate-500 hover:text-slate-800 font-medium transition-colors cursor-pointer"
+                      className="text-xs text-[var(--color-muted)] hover:text-[var(--color-ink)] font-medium cursor-pointer"
                     >
                       Reset Filter
                     </button>
@@ -963,18 +963,18 @@ export default function LaporanPage() {
                         type="button"
                         onClick={handleExportAll}
                         disabled={isExportingAll}
-                        className="flex items-center gap-1.5 px-4 py-2 bg-[#193f53] hover:bg-[#143343] disabled:opacity-70 text-white rounded-lg text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
+                        className="hm-app-btn hm-app-btn--primary"
                         title="Unduh arsip ZIP berisi file-file PDF individual per gerai dan rekapitulasi Excel"
                       >
                         {isExportingAll ? (
                           <>
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                             <span>Mengemas {filteredReports.length} PDF (ZIP)...</span>
                           </>
                         ) : (
                           <>
-                            <Download className="w-3.5 h-3.5" />
-                            <span>Ekspor ZIP ({filteredReports.length} PDF)</span>
+                            <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span className="hm-app-num">Ekspor ZIP ({filteredReports.length} PDF)</span>
                           </>
                         )}
                       </button>
@@ -982,7 +982,7 @@ export default function LaporanPage() {
                       <button
                         type="button"
                         onClick={handleExportExcel}
-                        className="px-2.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
+                        className="hm-app-btn hm-app-btn--success"
                         title="Ekspor rekapitulasi seluruh data laporan ke file Microsoft Excel (.xlsx) berbentuk tabel rapi"
                       >
                         Excel (.xlsx)
@@ -996,40 +996,28 @@ export default function LaporanPage() {
             {/* Table Container */}
             <div className="hm-app-card overflow-hidden">
               <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
+                <table className="hm-app-table">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 whitespace-nowrap">
-                      <th className="px-5 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                        TOKO
-                      </th>
-                      <th className="px-5 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                        NAMA JADWAL
-                      </th>
-                      <th className="px-5 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider whitespace-nowrap">
-                        STAFF PELAKSANA
-                      </th>
-                      <th className="px-5 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                        WAKTU SUBMIT
-                      </th>
-                      <th className="px-5 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                        STATUS
-                      </th>
-                      <th className="px-5 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider text-center">
-                        ACTION
-                      </th>
+                    <tr className="whitespace-nowrap">
+                      <th className="px-5 py-3">Toko</th>
+                      <th className="px-5 py-3">Nama Jadwal</th>
+                      <th className="px-5 py-3 whitespace-nowrap">Staff Pelaksana</th>
+                      <th className="px-5 py-3">Waktu Submit</th>
+                      <th className="px-5 py-3">Status</th>
+                      <th className="px-5 py-3 text-right">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody>
                     {isLoading ? (
                       <TableSkeleton rows={itemsPerPage} cols={6} hasThumbnail={true} />
                     ) : paginatedReports.length > 0 ? (
                       paginatedReports.map((row) => (
-                        <tr key={row.id} className="group hover:bg-slate-50/80 transition-colors">
+                        <tr key={row.id} className="group">
                           {/* Toko */}
                           <td className="relative px-5 py-3.5">
-                            <div className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-[#193f53] rounded-r opacity-0 group-hover:opacity-100 transition-opacity" />
+                            <div className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-[var(--color-accent)] rounded-r opacity-0 group-hover:opacity-100 transition-opacity" />
                             <div className="flex items-center gap-3 max-w-[220px]">
-                              <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0 overflow-hidden shadow-2xs relative">
+                              <div className="w-8 h-8 rounded-[var(--radius-input)] bg-[var(--color-accent-soft)] border border-[var(--color-rule)] flex items-center justify-center text-[var(--color-accent)] shrink-0 overflow-hidden relative">
                                 {storePhotoMap.get(row.storeName.trim().toLowerCase()) ? (
                                   <DecryptedImage
                                     src={storePhotoMap.get(row.storeName.trim().toLowerCase())!}
@@ -1037,11 +1025,11 @@ export default function LaporanPage() {
                                     className="w-full h-full object-cover"
                                   />
                                 ) : (
-                                  <Store className="w-3.5 h-3.5" />
+                                  <Store className="w-3.5 h-3.5" aria-hidden="true" />
                                 )}
                               </div>
                               <div className="min-w-0">
-                                <p className="text-xs font-bold text-slate-900 leading-tight">
+                                <p className="text-xs font-semibold text-[var(--color-ink)] leading-tight">
                                   {row.storeName}
                                 </p>
                               </div>
@@ -1050,22 +1038,22 @@ export default function LaporanPage() {
 
                           {/* Nama Jadwal */}
                           <td className="px-5 py-3.5">
-                            <div className="inline-flex items-start gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 shadow-2xs max-w-[200px] leading-snug">
-                              <FileCheck className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5" />
-                              <span className="break-words font-normal text-slate-700">{row.scheduleName}</span>
+                            <div className="inline-flex items-start gap-2 px-3 py-1.5 rounded-[var(--radius-input)] bg-[var(--color-paper-2)] border border-[var(--color-rule)] text-xs text-[var(--color-ink)] max-w-[200px] leading-snug">
+                              <FileCheck className="w-3.5 h-3.5 text-[var(--color-accent)] shrink-0 mt-0.5" aria-hidden="true" />
+                              <span className="break-words">{row.scheduleName}</span>
                             </div>
                           </td>
 
                           {/* Staff Pelaksana */}
                           <td className="px-5 py-3.5 whitespace-nowrap">
                             {row.status === "Tidak Mengerjakan" || !row.auditorName || row.auditorName === "-" ? (
-                              <span className="text-xs font-semibold text-slate-400 italic">-</span>
+                              <span className="text-xs font-medium text-[var(--color-muted)] italic">-</span>
                             ) : (
                               <>
-                                <p className="text-xs font-bold text-slate-900 leading-tight">
+                                <p className="text-xs font-semibold text-[var(--color-ink)] leading-tight">
                                   {row.auditorName}
                                 </p>
-                                <p className="text-[11px] text-slate-500 mt-0.5">
+                                <p className="text-[11px] text-[var(--color-muted)] mt-0.5">
                                   {row.auditorRole && row.auditorRole !== "-" ? row.auditorRole : ""}
                                 </p>
                               </>
@@ -1074,10 +1062,10 @@ export default function LaporanPage() {
 
                           {/* Waktu Submit */}
                           <td className="px-5 py-3.5 whitespace-nowrap">
-                            <p className="text-xs font-bold text-slate-900 leading-tight">
+                            <p className="text-xs font-semibold text-[var(--color-ink)] leading-tight hm-app-num">
                               {row.submitDate}
                             </p>
-                            <p className="text-[11px] text-slate-500 mt-0.5">
+                            <p className="text-[11px] text-[var(--color-muted)] mt-0.5 hm-app-num">
                               {row.submitTime}
                             </p>
                           </td>
@@ -1085,32 +1073,30 @@ export default function LaporanPage() {
                           {/* Status & Priority */}
                           <td className="px-5 py-3.5 whitespace-nowrap">
                             {row.status === "Tidak Mengerjakan" ? (
-                              <div className="flex flex-col gap-0.5 items-start">
-                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-rose-100 border border-rose-300 text-rose-800 whitespace-nowrap">
-                                  <AlertCircle className="w-3 h-3 text-rose-700 shrink-0" />
+                              <div className="flex flex-col gap-1 items-start">
+                                <span className="hm-app-badge hm-app-badge--error">
+                                  <AlertCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
                                   <span>Tidak Mengerjakan</span>
                                 </span>
-                                <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[8px] font-extrabold uppercase tracking-wider bg-rose-200 text-rose-900 border border-rose-300">
+                                <span className="hm-app-badge hm-app-badge--error">
                                   Tidak Patuh
                                 </span>
                               </div>
                             ) : row.status === "Masalah" ? (
-                              <div className="flex flex-col gap-0.5 items-start">
-                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-rose-50 border border-rose-200 text-rose-600 whitespace-nowrap">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
-                                  <span>Masalah ({row.issueCount})</span>
+                              <div className="flex flex-col gap-1 items-start">
+                                <span className="hm-app-badge hm-app-badge--error hm-app-num">
+                                  Masalah ({row.issueCount})
                                 </span>
-                                <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[8px] font-extrabold uppercase tracking-wider bg-rose-100 text-rose-700 border border-rose-200">
+                                <span className="hm-app-badge hm-app-badge--warning">
                                   Priority High
                                 </span>
                               </div>
                             ) : (
-                              <div className="flex flex-col gap-0.5 items-start">
-                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-emerald-50 border border-emerald-200 text-emerald-700 whitespace-nowrap">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-                                  <span>Sesuai</span>
+                              <div className="flex flex-col gap-1 items-start">
+                                <span className="hm-app-badge hm-app-badge--success">
+                                  Sesuai
                                 </span>
-                                <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[8px] font-semibold uppercase tracking-wider bg-slate-100 text-slate-600 border border-slate-200">
+                                <span className="hm-app-badge hm-app-badge--neutral">
                                   Priority Low
                                 </span>
                               </div>
@@ -1119,26 +1105,28 @@ export default function LaporanPage() {
 
                           {/* Action */}
                           <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                            <div className="inline-flex items-center justify-end gap-1">
+                            <div className="inline-flex items-center justify-end gap-1.5">
                               <button
                                 type="button"
                                 onClick={() => handleViewReport(row)}
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
+                                aria-label="Lihat Detail Laporan"
+                                className="hm-app-icon-btn hm-app-icon-btn--ghost hm-app-icon-btn--accent"
                                 title="Lihat Detail Laporan"
                               >
-                                <Eye className="w-4 h-4" />
+                                <Eye className="w-4 h-4" aria-hidden="true" />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleExportSingle(row)}
                                 disabled={downloadingRowId === row.id}
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 disabled:opacity-50 transition-colors cursor-pointer"
+                                aria-label="Unduh Laporan PDF"
+                                className="hm-app-icon-btn hm-app-icon-btn--ghost disabled:opacity-50"
                                 title="Unduh Laporan PDF"
                               >
                                 {downloadingRowId === row.id ? (
-                                  <Loader2 className="w-4 h-4 animate-spin text-[#193f53]" />
+                                  <Loader2 className="w-4 h-4 animate-spin text-[var(--color-accent)]" aria-hidden="true" />
                                 ) : (
-                                  <Download className="w-4 h-4" />
+                                  <Download className="w-4 h-4" aria-hidden="true" />
                                 )}
                               </button>
                             </div>

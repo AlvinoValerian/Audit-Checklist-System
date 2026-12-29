@@ -437,71 +437,71 @@ export default function TokoPage() {
       {/* 3 Metric Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4 mb-5 sm:mb-6">
         {/* Card 1: Total Toko */}
-        <div className="hm-app-card--board relative overflow-hidden p-4 sm:p-5 flex flex-col justify-between min-h-[118px]">
+        <div className="hm-app-card relative overflow-hidden p-4 sm:p-5 flex flex-col justify-between min-h-[118px]">
           <div className="flex justify-between items-center gap-2 relative z-10">
-            <h3 className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight">
+            <h3 className="text-xs font-medium text-[var(--color-muted)] tracking-tight">
               Total Toko
             </h3>
-            <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)] border border-[var(--color-rule)] flex items-center justify-center shrink-0">
               <Store className="w-3.5 h-3.5 stroke-[2.2]" />
             </div>
           </div>
           <div className="mt-3 relative z-10">
-            <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
+            <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-ink)] tracking-tight leading-none">
               {stats.total}
             </div>
-            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
-              <span className="hm-app-badge hm-app-badge--board shrink-0">
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
+              <span className="hm-app-badge hm-app-badge--neutral shrink-0">
                 Semua Cabang
               </span>
-              <span className="truncate opacity-90">Unit cabang terdaftar di workspace</span>
+              <span className="truncate">Unit cabang terdaftar di workspace</span>
             </div>
           </div>
         </div>
 
         {/* Card 2: Toko Aktif */}
-        <div className="hm-app-card--board relative overflow-hidden p-4 sm:p-5 flex flex-col justify-between min-h-[118px]">
+        <div className="hm-app-card relative overflow-hidden p-4 sm:p-5 flex flex-col justify-between min-h-[118px]">
           <div className="flex justify-between items-center gap-2 relative z-10">
-            <h3 className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight">
+            <h3 className="text-xs font-medium text-[var(--color-muted)] tracking-tight">
               Toko Aktif
             </h3>
-            <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)] border border-[var(--color-rule)] flex items-center justify-center shrink-0">
               <Check className="w-3.5 h-3.5 stroke-[2.5]" />
             </div>
           </div>
           <div className="mt-3 relative z-10">
-            <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
+            <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-ink)] tracking-tight leading-none">
               {stats.active}
             </div>
-            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
-              <span className="hm-app-badge hm-app-badge--board hm-app-num shrink-0">
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
+              <span className="hm-app-badge hm-app-badge--success hm-app-num shrink-0">
                 <TrendingUp className="w-2.5 h-2.5 stroke-[2.5]" />
                 <span>{stats.activePercentage}% aktif</span>
               </span>
-              <span className="truncate opacity-90">{stats.active} dari {stats.total} toko beroperasi normal</span>
+              <span className="truncate">{stats.active} dari {stats.total} toko beroperasi normal</span>
             </div>
           </div>
         </div>
 
         {/* Card 3: Toko Nonaktif */}
-        <div className="hm-app-card--board relative overflow-hidden p-4 sm:p-5 flex flex-col justify-between min-h-[118px]">
+        <div className="hm-app-card relative overflow-hidden p-4 sm:p-5 flex flex-col justify-between min-h-[118px]">
           <div className="flex justify-between items-center gap-2 relative z-10">
-            <h3 className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight">
+            <h3 className="text-xs font-medium text-[var(--color-muted)] tracking-tight">
               Toko Nonaktif
             </h3>
-            <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)] border border-[var(--color-rule)] flex items-center justify-center shrink-0">
               <XCircle className="w-3.5 h-3.5 stroke-[2.2]" />
             </div>
           </div>
           <div className="mt-3 relative z-10">
-            <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
+            <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-ink)] tracking-tight leading-none">
               {stats.inactive}
             </div>
-            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
-              <span className="hm-app-badge hm-app-badge--board hm-app-num shrink-0">
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
+              <span className="hm-app-badge hm-app-badge--error hm-app-num shrink-0">
                 {stats.total > 0 ? 100 - stats.activePercentage : 0}% nonaktif
               </span>
-              <span className="truncate opacity-90">Operasional ditutup / dihentikan</span>
+              <span className="truncate">Operasional ditutup / dihentikan</span>
             </div>
           </div>
         </div>
@@ -510,10 +510,10 @@ export default function TokoPage() {
       {/* Main Table Container Card */}
       <div className="hm-app-card overflow-hidden">
         {/* Toolbar: Search, Filter & Add Store */}
-        <div className="p-3.5 sm:p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-3.5 sm:p-4 border-b border-[var(--color-rule)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           {/* Search Input */}
           <div className="relative w-full sm:max-w-md">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-[var(--color-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
             <input
               type="text"
               value={searchTerm}
@@ -522,7 +522,7 @@ export default function TokoPage() {
                 setCurrentPage(1);
               }}
               placeholder="Cari nama toko atau lokasi..."
-              className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#193f53]/15 focus:border-[#193f53] transition-all placeholder:text-slate-400"
+              className="hm-app-input w-full pl-9 pr-3 py-2 text-xs font-medium"
             />
           </div>
 
@@ -533,13 +533,13 @@ export default function TokoPage() {
               <button
                 type="button"
                 onClick={() => setIsFilterOpen(!isFilterOpen)}
-                className={`flex items-center gap-1.5 px-3 py-2 bg-white border ${
+                className={`hm-app-btn hm-app-btn--secondary ${
                   filterStatus !== "Semua"
-                    ? "border-sky-500 text-sky-600"
-                    : "border-slate-200 text-slate-700"
-                } rounded-lg text-xs font-semibold hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer`}
+                    ? "text-[var(--color-accent)] ring-1 ring-[var(--color-accent)]"
+                    : ""
+                }`}
               >
-                <Filter className="w-3.5 h-3.5" />
+                <Filter className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{filterStatus === "Semua" ? "Filter" : filterStatus}</span>
               </button>
 
@@ -549,7 +549,7 @@ export default function TokoPage() {
                     className="fixed inset-0 z-10"
                     onClick={() => setIsFilterOpen(false)}
                   />
-                  <div className="absolute right-0 mt-2 w-40 bg-white rounded-xl shadow-lg border border-slate-100 py-1.5 z-20 overflow-hidden">
+                  <div className="hm-app-popover absolute right-0 mt-2 w-40 py-1.5 z-20 overflow-hidden">
                     {(["Semua", "Aktif", "Nonaktif"] as const).map((status) => (
                       <button
                         key={status}
@@ -559,10 +559,10 @@ export default function TokoPage() {
                           setIsFilterOpen(false);
                           setCurrentPage(1);
                         }}
-                        className={`w-full text-left px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                        className={`hm-app-row w-full text-left px-3.5 py-1.5 text-xs font-medium cursor-pointer ${
                           filterStatus === status
-                            ? "bg-sky-50 text-sky-600 font-semibold"
-                            : "text-slate-600 hover:bg-slate-50"
+                            ? "bg-[var(--color-accent-soft)] text-[var(--color-accent)] font-semibold"
+                            : "text-[var(--color-ink-2)]"
                         }`}
                       >
                         {status}
@@ -587,22 +587,12 @@ export default function TokoPage() {
                   ? "Kuota toko aktif sudah penuh"
                   : undefined
               }
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-all shadow-2xs shrink-0 ${
-                isStoreQuotaReached
-                  ? "bg-slate-200 text-slate-500 cursor-not-allowed"
-                  : "bg-[#193f53] hover:bg-[#123040] text-white cursor-pointer"
-              }`}
+              className="hm-app-btn hm-app-btn--primary shrink-0"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Tambah Toko</span>
               {quota && !quota.unlimited && quota.maxStores !== null && (
-                <span
-                  className={`ml-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold leading-none tabular-nums ${
-                    isStoreQuotaReached
-                      ? "bg-slate-300/80 text-slate-600"
-                      : "bg-white/15 text-white/95"
-                  }`}
-                >
+                <span className="ml-0.5 px-1.5 py-0.5 rounded bg-white/15 text-xs font-semibold leading-none hm-app-num">
                   {quota.activeStores}/{quota.maxStores}
                 </span>
               )}
@@ -612,24 +602,24 @@ export default function TokoPage() {
 
         {/* Table Content */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="hm-app-table">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                <th className="py-3 px-4">NAMA TOKO</th>
-                <th className="py-3 px-4">ALAMAT LENGKAP</th>
-                <th className="py-3 px-4">TIMEZONE</th>
-                <th className="py-3 px-4 text-center">TEMUAN</th>
-                <th className="py-3 px-4 text-center">STATUS</th>
-                <th className="py-3 px-4 text-center">ACTION</th>
+              <tr>
+                <th className="py-3 px-4">Nama Toko</th>
+                <th className="py-3 px-4">Alamat Lengkap</th>
+                <th className="py-3 px-4">Timezone</th>
+                <th className="py-3 px-4 text-center">Temuan</th>
+                <th className="py-3 px-4 text-center">Status</th>
+                <th className="py-3 px-4 text-center">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-xs font-medium text-slate-700">
+            <tbody className="text-xs font-medium text-[var(--color-ink-2)]">
               {isLoading ? (
                 <TableSkeleton rows={itemsPerPage} cols={6} hasThumbnail={false} />
               ) : paginatedStores.length === 0 ? (
                 <EmptyStateTable
                   colSpan={6}
-                  icon={<Store className="w-6 h-6 text-slate-400 stroke-[1.8]" />}
+                  icon={<Store className="w-6 h-6 text-[var(--color-muted)] stroke-[1.8]" />}
                   title={isFiltered ? "Tidak Ada Toko Yang Cocok" : `Tidak Ada Toko di ${currentWorkspaceName}`}
                   description={
                     isFiltered
@@ -650,13 +640,13 @@ export default function TokoPage() {
                   return (
                     <tr
                       key={store.id}
-                      className="hover:bg-slate-50/70 transition-colors group"
+                      className="group"
                     >
                       {/* NAMA TOKO */}
-                      <td className={`relative py-3.5 px-4 font-semibold text-slate-900 whitespace-nowrap ${isInactive ? "opacity-40 grayscale" : ""}`}>
-                        <div className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-[#193f53] rounded-r opacity-0 group-hover:opacity-100 transition-opacity" />
+                      <td className={`relative py-3.5 px-4 font-semibold text-[var(--color-ink)] whitespace-nowrap ${isInactive ? "opacity-45 grayscale" : ""}`}>
+                        <div className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-[var(--color-accent)] rounded-r opacity-0 group-hover:opacity-100 transition-opacity" />
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden shadow-2xs relative">
+                          <div className="w-8 h-8 rounded-[var(--radius-input)] bg-[var(--color-accent-soft)] border border-[var(--color-rule)] text-[var(--color-accent)] font-semibold text-xs flex items-center justify-center shrink-0 overflow-hidden relative">
                             {store.storePicture ? (
                               <DecryptedImage
                                 src={store.storePicture}
@@ -670,7 +660,7 @@ export default function TokoPage() {
                           <div>
                             <span>{store.name}</span>
                             {store.city && (
-                              <p className="text-[10px] text-slate-400 font-normal leading-tight">
+                              <p className="text-[11px] text-[var(--color-muted)] font-normal leading-tight">
                                 {store.city}
                               </p>
                             )}
@@ -679,27 +669,27 @@ export default function TokoPage() {
                       </td>
 
                       {/* ALAMAT LENGKAP */}
-                      <td className={`py-3.5 px-4 text-slate-600 max-w-sm sm:max-w-md text-xs leading-relaxed ${isInactive ? "opacity-40 grayscale" : ""}`}>
+                      <td className={`py-3.5 px-4 text-[var(--color-muted)] max-w-sm sm:max-w-md text-xs leading-relaxed ${isInactive ? "opacity-45 grayscale" : ""}`}>
                         {store.address}
                       </td>
 
                       {/* TIMEZONE */}
-                      <td className={`py-3.5 px-4 text-slate-600 whitespace-nowrap text-xs ${isInactive ? "opacity-40 grayscale" : ""}`}>
+                      <td className={`py-3.5 px-4 text-[var(--color-muted)] whitespace-nowrap text-xs ${isInactive ? "opacity-45 grayscale" : ""}`}>
                         {store.timezone}
                       </td>
 
                       {/* TEMUAN */}
-                      <td className={`py-3.5 px-4 text-center whitespace-nowrap ${isInactive ? "opacity-40 grayscale" : ""}`}>
+                      <td className={`py-3.5 px-4 text-center whitespace-nowrap ${isInactive ? "opacity-45 grayscale" : ""}`}>
                         {store.findingsCount === 0 ? (
-                          <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-100 text-slate-500 font-bold text-xs">
+                          <span className="hm-app-badge hm-app-badge--neutral hm-app-num">
                             0
                           </span>
                         ) : store.findingsCount <= 5 ? (
-                          <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-orange-50 text-orange-600 border border-orange-200 font-bold text-xs">
+                          <span className="hm-app-badge hm-app-badge--warning hm-app-num">
                             {store.findingsCount}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-rose-50 text-rose-600 border border-rose-200 font-bold text-xs">
+                          <span className="hm-app-badge hm-app-badge--error hm-app-num">
                             {store.findingsCount}
                           </span>
                         )}
@@ -708,11 +698,11 @@ export default function TokoPage() {
                       {/* STATUS */}
                       <td className="py-3.5 px-4 text-center whitespace-nowrap">
                         {store.status === "Aktif" ? (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200">
+                          <span className="hm-app-badge hm-app-badge--success">
                             Aktif
                           </span>
                         ) : (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-600 border border-rose-200">
+                          <span className="hm-app-badge hm-app-badge--error">
                             Nonaktif
                           </span>
                         )}
@@ -783,19 +773,19 @@ export default function TokoPage() {
         onClose={() => setAdminRequiredAlertMessage(null)}
         title="Admin Belum Tersedia"
         subtitle={`Workspace "${currentWorkspaceName}"`}
-        icon={<AlertTriangle className="w-5 h-5 text-amber-600" />}
+        icon={<AlertTriangle className="w-5 h-5 text-[var(--color-warning)]" />}
         maxWidth="max-w-md"
       >
         <div className="space-y-4">
-          <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+          <p className="text-xs sm:text-sm text-[var(--color-muted)] leading-relaxed">
             {adminRequiredAlertMessage}
           </p>
 
-          <div className="pt-3 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+          <div className="hm-modal-footer flex-col-reverse sm:flex-row">
             <button
               type="button"
               onClick={() => setAdminRequiredAlertMessage(null)}
-              className="px-4 py-2 bg-white border border-slate-200 text-slate-700 font-semibold text-xs rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
+              className="hm-app-btn hm-app-btn--secondary w-full sm:w-auto px-4"
             >
               Tutup
             </button>
@@ -805,9 +795,9 @@ export default function TokoPage() {
                 setAdminRequiredAlertMessage(null);
                 router.push("/kelola-admin");
               }}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#193f53] hover:bg-[#123040] text-white font-semibold text-xs rounded-lg transition-colors shadow-2xs cursor-pointer"
+              className="hm-app-btn hm-app-btn--primary w-full sm:w-auto px-4"
             >
-              <UserPlus className="w-3.5 h-3.5" />
+              <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Ke Menu Kelola Admin</span>
             </button>
           </div>

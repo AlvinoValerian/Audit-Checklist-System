@@ -167,6 +167,10 @@ export async function apiFetch(
   mergedHeaders.delete("x-user-email");
   mergedHeaders.delete("x-super-admin-id");
 
+  if (!mergedHeaders.has("X-Client-Platform")) {
+    mergedHeaders.set("X-Client-Platform", "web");
+  }
+
   if (!mergedHeaders.has("Authorization")) {
     const token = AuthService.getToken();
     if (token) {

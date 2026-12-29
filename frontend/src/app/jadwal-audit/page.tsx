@@ -495,25 +495,25 @@ export default function JadwalAuditPage() {
         {/* 3 Metric Cards Container */}
         <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4 transition-[grid-template-columns] duration-300 ease-out">
           {/* Card 1: Total Jadwal */}
-          <div className="hm-app-card--board relative overflow-hidden p-3.5 sm:p-4 flex flex-col justify-between min-h-[118px]">
+          <div className="hm-app-card relative overflow-hidden p-3.5 sm:p-4 flex flex-col justify-between min-h-[118px]">
             <div className="flex items-center justify-between relative z-10 gap-2">
-              <span className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight truncate">
+              <span className="text-xs font-medium text-[var(--color-muted)] tracking-tight truncate">
                 Total Jadwal
               </span>
-              <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)] border border-[var(--color-rule)] flex items-center justify-center shrink-0">
                 <CalendarIcon className="w-3.5 h-3.5 stroke-[2.2]" />
               </div>
             </div>
 
             <div className="mt-2.5 relative z-10">
-              <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
+              <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-ink)] tracking-tight leading-none">
                 {stats.total}
               </div>
-              <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
-                <span className="hm-app-badge hm-app-badge--board shrink-0">
+              <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
+                <span className="hm-app-badge hm-app-badge--neutral shrink-0">
                   Bulan Ini
                 </span>
-                <span className="truncate opacity-90" title="Semua jadwal bulan ini">
+                <span className="truncate" title="Semua jadwal bulan ini">
                   Semua jadwal bulan ini
                 </span>
               </div>
@@ -521,26 +521,26 @@ export default function JadwalAuditPage() {
           </div>
 
           {/* Card 2: Jadwal Aktif */}
-          <div className="hm-app-card--board relative overflow-hidden p-3.5 sm:p-4 flex flex-col justify-between min-h-[118px]">
+          <div className="hm-app-card relative overflow-hidden p-3.5 sm:p-4 flex flex-col justify-between min-h-[118px]">
             <div className="flex items-center justify-between relative z-10 gap-2">
-              <span className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight truncate">
+              <span className="text-xs font-medium text-[var(--color-muted)] tracking-tight truncate">
                 Jadwal Aktif
               </span>
-              <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)] border border-[var(--color-rule)] flex items-center justify-center shrink-0">
                 <Check className="w-3.5 h-3.5 stroke-[2.5]" />
               </div>
             </div>
 
             <div className="mt-2.5 relative z-10">
-              <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
+              <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-ink)] tracking-tight leading-none">
                 {stats.active}
               </div>
-              <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
-                <span className="hm-app-badge hm-app-badge--board hm-app-num shrink-0">
+              <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
+                <span className="hm-app-badge hm-app-badge--success hm-app-num shrink-0">
                   <TrendingUp className="w-2.5 h-2.5 stroke-[2.5] shrink-0" />
                   <span>{stats.activePercentage}% aktif</span>
                 </span>
-                <span className="truncate opacity-90" title={`${stats.active} dari ${stats.total} jadwal berjalan aktif`}>
+                <span className="truncate" title={`${stats.active} dari ${stats.total} jadwal berjalan aktif`}>
                   {stats.active} dari {stats.total} aktif
                 </span>
               </div>
@@ -548,25 +548,25 @@ export default function JadwalAuditPage() {
           </div>
 
           {/* Card 3: Jadwal Nonaktif */}
-          <div className="hm-app-card--board relative overflow-hidden p-3.5 sm:p-4 flex flex-col justify-between min-h-[118px]">
+          <div className="hm-app-card relative overflow-hidden p-3.5 sm:p-4 flex flex-col justify-between min-h-[118px]">
             <div className="flex items-center justify-between relative z-10 gap-2">
-              <span className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight truncate">
+              <span className="text-xs font-medium text-[var(--color-muted)] tracking-tight truncate">
                 Jadwal Nonaktif
               </span>
-              <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)] border border-[var(--color-rule)] flex items-center justify-center shrink-0">
                 <Ban className="w-3.5 h-3.5 stroke-[2.2]" />
               </div>
             </div>
 
             <div className="mt-2.5 relative z-10">
-              <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
+              <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-ink)] tracking-tight leading-none">
                 {stats.inactive}
               </div>
-              <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
-                <span className="hm-app-badge hm-app-badge--board hm-app-num shrink-0">
+              <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
+                <span className="hm-app-badge hm-app-badge--error hm-app-num shrink-0">
                   {stats.total > 0 ? 100 - stats.activePercentage : 0}% nonaktif
                 </span>
-                <span className="truncate opacity-90" title="Dibatalkan / Ditunda">
+                <span className="truncate" title="Dibatalkan / Ditunda">
                   Dibatalkan / Ditunda
                 </span>
               </div>
@@ -599,7 +599,7 @@ export default function JadwalAuditPage() {
         <div className="p-3.5 sm:p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           {/* Search Input */}
           <div className="relative w-full sm:max-w-md">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-[var(--color-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
             <input
               type="text"
               value={searchTerm}
@@ -608,7 +608,7 @@ export default function JadwalAuditPage() {
                 setCurrentPage(1);
               }}
               placeholder="Cari toko atau auditor..."
-              className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#193f53]/15 focus:border-[#193f53] transition-all placeholder:text-slate-400"
+              className="hm-app-input w-full pl-9 pr-3 py-2 text-xs font-medium"
             />
           </div>
 
@@ -619,15 +619,13 @@ export default function JadwalAuditPage() {
               <button
                 type="button"
                 onClick={() => setIsFilterOpen(!isFilterOpen)}
-                className={`flex items-center gap-1.5 px-3 py-2 bg-white border ${
-                  filterStatus === "Terjadwal"
-                    ? "border-purple-400 text-purple-700 bg-purple-50/30"
-                    : filterStatus !== "Semua" || selectedDate
-                    ? "border-sky-500 text-sky-600"
-                    : "border-slate-200 text-slate-700"
-                } rounded-lg text-xs font-semibold hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer`}
+                className={`hm-app-btn hm-app-btn--secondary ${
+                  filterStatus !== "Semua" || selectedDate
+                    ? "text-[var(--color-accent)] ring-1 ring-[var(--color-accent)]"
+                    : ""
+                }`}
               >
-                <Filter className="w-3.5 h-3.5" />
+                <Filter className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>
                   {filterStatus === "Semua"
                     ? selectedDate
@@ -643,8 +641,8 @@ export default function JadwalAuditPage() {
                     className="fixed inset-0 z-10"
                     onClick={() => setIsFilterOpen(false)}
                   />
-                  <div className="absolute right-0 mt-2 w-44 bg-white rounded-xl shadow-lg border border-slate-100 py-1.5 z-20 overflow-hidden">
-                    <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
+                  <div className="hm-app-popover absolute right-0 mt-2 w-44 py-1.5 z-20 overflow-hidden">
+                    <div className="px-3 py-1.5 text-[11px] font-semibold text-[var(--color-muted)] border-b border-[var(--color-rule)]">
                       Status Jadwal
                     </div>
                     {(["Semua", "Terjadwal", "Sedang Berjalan", "Selesai", "Dibatalkan"] as const).map((status) => (
@@ -656,14 +654,10 @@ export default function JadwalAuditPage() {
                           setIsFilterOpen(false);
                           setCurrentPage(1);
                         }}
-                        className={`w-full text-left px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                        className={`hm-app-row w-full text-left px-3.5 py-1.5 text-xs font-medium cursor-pointer ${
                           filterStatus === status
-                            ? status === "Terjadwal"
-                              ? "bg-purple-50 text-purple-700 font-semibold"
-                              : status === "Sedang Berjalan"
-                              ? "bg-amber-50 text-amber-700 font-semibold"
-                              : "bg-sky-50 text-sky-600 font-semibold"
-                            : "text-slate-600 hover:bg-slate-50"
+                            ? "bg-[var(--color-accent-soft)] text-[var(--color-accent)] font-semibold"
+                            : "text-[var(--color-ink-2)]"
                         }`}
                       >
                         {status}
@@ -671,14 +665,14 @@ export default function JadwalAuditPage() {
                     ))}
 
                     {selectedDate && (
-                      <div className="pt-1 mt-1 border-t border-slate-100">
+                      <div className="pt-1 mt-1 border-t border-[var(--color-rule)]">
                         <button
                           type="button"
                           onClick={() => {
                             setSelectedDate(null);
                             setIsFilterOpen(false);
                           }}
-                          className="w-full text-left px-3.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50"
+                          className="w-full text-left px-3.5 py-1.5 text-xs font-medium text-[var(--color-error-ink)] hover:bg-[var(--color-error-bg)] cursor-pointer"
                         >
                           Hapus Filter Tanggal
                         </button>
@@ -693,9 +687,9 @@ export default function JadwalAuditPage() {
             <button
               type="button"
               onClick={handleOpenCreate}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-[#193f53] hover:bg-[#123040] text-white rounded-lg text-xs font-semibold transition-all shadow-2xs cursor-pointer shrink-0"
+              className="hm-app-btn hm-app-btn--primary shrink-0"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Buat Jadwal Audit</span>
             </button>
           </div>
@@ -703,22 +697,23 @@ export default function JadwalAuditPage() {
 
         {/* Active Date Filter Banner */}
         {selectedDate && (
-          <div className="px-4 py-2.5 bg-sky-50/70 border-b border-sky-100 flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs text-sky-800">
-              <CalendarIcon className="w-3.5 h-3.5 text-sky-600" />
+          <div className="px-4 py-2.5 bg-[var(--color-accent-soft)] border-b border-[var(--color-rule)] flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs text-[var(--color-ink)]">
+              <CalendarIcon className="w-3.5 h-3.5 text-[var(--color-accent)]" aria-hidden="true" />
               <span>
                 Menampilkan jadwal audit pada:{" "}
-                <span className="font-bold text-sky-900">{format(selectedDate, "d MMMM yyyy")}</span>
+                <strong className="font-semibold hm-app-num">{format(selectedDate, "d MMMM yyyy")}</strong>
               </span>
             </div>
             <button
+              type="button"
               onClick={() => {
                 setSelectedDate(null);
                 setCurrentPage(1);
               }}
-              className="flex items-center gap-1 text-[11px] font-semibold text-sky-700 hover:text-rose-600 transition-colors cursor-pointer"
+              className="flex items-center gap-1 text-xs font-semibold text-[var(--color-accent)] hover:text-[var(--color-error-ink)] cursor-pointer"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
               Reset Filter Tanggal
             </button>
           </div>
@@ -726,24 +721,24 @@ export default function JadwalAuditPage() {
 
         {/* Table Content */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="hm-app-table">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                <th className="py-3 px-4 sm:px-6 w-[28%] min-w-[190px]">NAMA TOKO</th>
-                <th className="py-3 px-4 w-[28%] min-w-[190px]">NAMA JADWAL</th>
-                <th className="py-3 px-4 w-[14%] whitespace-nowrap">WAKTU</th>
-                <th className="py-3 px-4 w-[14%] whitespace-nowrap">PENGULANGAN</th>
-                <th className="py-3 px-4 text-center w-[10%] whitespace-nowrap">STATUS</th>
-                <th className="py-3 px-4 sm:px-6 text-center w-[6%] whitespace-nowrap">ACTION</th>
+              <tr>
+                <th className="py-3 px-4 sm:px-6 w-[28%] min-w-[190px]">Nama Toko</th>
+                <th className="py-3 px-4 w-[28%] min-w-[190px]">Nama Jadwal</th>
+                <th className="py-3 px-4 w-[14%] whitespace-nowrap">Waktu</th>
+                <th className="py-3 px-4 w-[14%] whitespace-nowrap">Pengulangan</th>
+                <th className="py-3 px-4 text-center w-[10%] whitespace-nowrap">Status</th>
+                <th className="py-3 px-4 sm:px-6 text-center w-[6%] whitespace-nowrap">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-xs font-medium text-slate-700">
+            <tbody className="text-xs font-medium text-[var(--color-ink-2)]">
               {isLoading ? (
                 <TableSkeleton rows={itemsPerPage} cols={6} hasThumbnail={false} />
               ) : paginatedSchedules.length === 0 ? (
                 <EmptyStateTable
                   colSpan={6}
-                  icon={<CalendarIcon className="w-6 h-6 text-slate-400 stroke-[1.8]" />}
+                  icon={<CalendarIcon className="w-6 h-6 text-[var(--color-muted)] stroke-[1.8]" />}
                   title={isFiltered ? "Tidak Ada Jadwal Yang Cocok" : `Tidak Ada Jadwal di ${currentWorkspaceName}`}
                   description={
                     isFiltered
@@ -762,54 +757,54 @@ export default function JadwalAuditPage() {
                   return (
                     <tr
                       key={schedule.id}
-                      className="hover:bg-slate-50/70 transition-colors group"
+                      className="group"
                     >
                       {/* NAMA TOKO */}
-                      <td className={`relative py-3.5 px-4 sm:px-6 ${isCancelled ? "opacity-60" : ""}`}>
-                        <div className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-[#193f53] rounded-r opacity-0 group-hover:opacity-100 transition-opacity" />
+                      <td className={`relative py-3.5 px-4 sm:px-6 ${isCancelled ? "opacity-55" : ""}`}>
+                        <div className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-[var(--color-accent)] rounded-r opacity-0 group-hover:opacity-100 transition-opacity" />
                         <div className="min-w-0">
-                          <div className="font-semibold text-slate-900 leading-snug">
+                          <div className="font-semibold text-[var(--color-ink)] leading-snug">
                             {schedule.storeName}
                           </div>
-                          <div className="text-[11px] text-slate-400 font-normal leading-snug mt-0.5">
+                          <div className="text-[11px] text-[var(--color-muted)] font-normal leading-snug mt-0.5">
                             {schedule.storeLocation}
                           </div>
                         </div>
                       </td>
 
                       {/* NAMA JADWAL */}
-                      <td className={`py-3.5 px-4 ${isCancelled ? "opacity-60" : ""}`}>
-                        <div className="inline-flex items-start gap-1.5 px-2 py-1 rounded-md bg-sky-50/60 text-sky-700 border border-sky-100 max-w-[260px] sm:max-w-[300px]">
-                          <FileCheck2 className="w-3 h-3 text-sky-500 shrink-0 mt-0.5" />
-                          <span className="line-clamp-2 leading-snug break-words text-[11px] font-medium">{schedule.scheduleName}</span>
-                        </div>
+                      <td className={`py-3.5 px-4 ${isCancelled ? "opacity-55" : ""}`}>
+                        <span className="hm-app-badge hm-app-badge--neutral max-w-[260px] sm:max-w-[300px]">
+                          <FileCheck2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+                          <span className="truncate">{schedule.scheduleName}</span>
+                        </span>
                       </td>
 
                       {/* WAKTU (Format 24 Jam & Durasi) */}
-                      <td className={`py-3.5 px-4 whitespace-nowrap text-slate-600 ${isCancelled ? "opacity-60" : ""}`}>
+                      <td className={`py-3.5 px-4 whitespace-nowrap text-[var(--color-muted)] ${isCancelled ? "opacity-55" : ""}`}>
                         <div className="flex flex-col gap-0.5">
-                          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800">
-                            <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-ink)] hm-app-num">
+                            <Clock className="w-3.5 h-3.5 text-[var(--color-muted)] shrink-0" aria-hidden="true" />
                             <span>
                               {to24HourString(schedule.startTime)} - {to24HourString(schedule.endTime)} WIB
                             </span>
                           </div>
-                          <span className="text-[10px] text-slate-400 font-medium pl-5">
+                          <span className="text-[11px] text-[var(--color-muted)] font-normal pl-5 hm-app-num">
                             Durasi: {schedule.duration || calculateDuration(schedule.startTime, schedule.endTime, schedule.timeRange)}
                           </span>
                         </div>
                       </td>
 
                       {/* PENGULANGAN */}
-                      <td className={`py-3.5 px-4 whitespace-nowrap ${isCancelled ? "opacity-60" : ""}`}>
+                      <td className={`py-3.5 px-4 whitespace-nowrap ${isCancelled ? "opacity-55" : ""}`}>
                         {schedule.recurrence === "Setiap Hari" ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-medium border border-slate-200">
-                            <Repeat className="w-2.5 h-2.5 text-slate-400 shrink-0" />
+                          <span className="hm-app-badge hm-app-badge--neutral">
+                            <Repeat className="w-3 h-3 shrink-0" aria-hidden="true" />
                             <span>Setiap Hari</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 text-sky-600 text-[11px] font-medium border border-sky-100">
-                            <CalendarDays className="w-2.5 h-2.5 text-sky-500 shrink-0" />
+                          <span className="hm-app-badge hm-app-badge--neutral">
+                            <CalendarDays className="w-3 h-3 shrink-0" aria-hidden="true" />
                             <span>Hari Tertentu</span>
                           </span>
                         )}
@@ -818,26 +813,24 @@ export default function JadwalAuditPage() {
                       {/* STATUS */}
                       <td className="py-3.5 px-4 text-center whitespace-nowrap">
                         {schedule.status === "Sedang Berjalan" ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 animate-pulse" title="Audit sedang berlangsung atau belum selesai dikerjakan staf">
-                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                          <span className="hm-app-badge hm-app-badge--warning" title="Audit sedang berlangsung atau belum selesai dikerjakan staf">
                             Sedang Berjalan
                           </span>
                         ) : schedule.status === "Terjadwal" ? (
                           <div className="inline-flex flex-col items-center gap-1">
                             <span
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200"
+                              className="hm-app-badge hm-app-badge--neutral"
                               title={
                                 schedule.isHolidayToday
                                   ? `Toko sedang libur hari ini: ${schedule.holidayReason || "Libur Operasional"}`
                                   : undefined
                               }
                             >
-                              <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
                               Terjadwal
                             </span>
                             {schedule.isHolidayToday && (
                               <span
-                                className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold bg-sky-50 text-sky-700 border border-sky-200"
+                                className="hm-app-badge hm-app-badge--warning"
                                 title={schedule.holidayReason || "Toko sedang libur hari ini"}
                               >
                                 Toko Libur
@@ -845,13 +838,13 @@ export default function JadwalAuditPage() {
                             )}
                           </div>
                         ) : schedule.status === "Selesai" ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-600 border border-emerald-200">
-                            <Check className="w-2.5 h-2.5 stroke-[2.5]" />
+                          <span className="hm-app-badge hm-app-badge--success">
+                            <Check className="w-3 h-3 stroke-[2.5]" aria-hidden="true" />
                             Selesai
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-600 border border-rose-200">
-                            <Ban className="w-2.5 h-2.5" />
+                          <span className="hm-app-badge hm-app-badge--error">
+                            <Ban className="w-3 h-3" aria-hidden="true" />
                             Dibatalkan
                           </span>
                         )}

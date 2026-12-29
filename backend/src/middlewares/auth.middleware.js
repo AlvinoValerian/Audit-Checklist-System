@@ -3,6 +3,50 @@ const prisma = require('../config/prisma');
 
 const AUTH_COOKIE_NAME = 'audit_pro_token';
 const STAFF_WEB_ACCESS_BLOCKED = process.env.ALLOW_STAFF_WEB_LOGIN !== 'true';
+
+/**
+ * Membedakan request dari browser web vs aplikasi mobile native (Flutter/Dart).
+ * Browser selalu mengirim cookie web, Origin/Referer, Sec-Fetch-*, header X-Client-Platform: web, atau Mozilla UA.
+ * Aplikasi mobile native (Flutter) tetap diizinkan mengakses backend untuk role Staff.
+ */
+const isWebBrowserRequest = (req) => {
+  if (!req || !req.headers) return false;
+
+  const clientPlatform = String(req.headers['x-client-platform'] || '').trim().toLowerCase();
+  if (
+    clientPlatform === 'mobile' ||
+    clientPlatform === 'flutter' ||
+    clientPlatform === 'android' ||
+    clientPlatform === 'ios'
+  ) {
+    return false;
+  }
+  if (clientPlatform === 'web') return true;
+
+  if (
+    req.cookies &&
+    typeof req.cookies[AUTH_COOKIE_NAME] === 'string' &&
+    req.cookies[AUTH_COOKIE_NAME].trim()
+  ) {
+    return true;
+  }
+
+  if (req.headers.origin || req.headers.referer) return true;
+  if (
+    req.headers['sec-fetch-mode'] ||
+    req.headers['sec-fetch-site'] ||
+    req.headers['sec-fetch-dest']
+  ) {
+    return true;
+  }
+
+  const ua = String(req.headers['user-agent'] || '').toLowerCase();
+  if (ua.includes('mozilla/') && !ua.includes('dart/') && !ua.includes('flutter')) {
+    return true;
+  }
+
+  return false;
+};
 const getJwtSecret = () => {
   const secret = (process.env.JWT_SECRET || '').trim().replace(/^["']|["']$/g, '');
   if (!secret) {
@@ -219,7 +263,7 @@ const extractUser = async (req) => {
       tokenRole === 'Auditor Lapangan' ||
       String(decoded.id).startsWith('staff-')
     ) {
-      if (STAFF_WEB_ACCESS_BLOCKED) {
+      if (STAFF_WEB_ACCESS_BLOCKED && isWebBrowserRequest(req)) {
         if (req) req._authError = 'STAFF_WEB_ACCESS_BLOCKED';
       } else {
         const stRows = await prisma.$queryRawUnsafe(
@@ -433,6 +477,7 @@ const requireRole = (...allowedRoles) => {
 
 module.exports = {
   AUTH_COOKIE_NAME,
+  isWebBrowserRequest,
   getJwtSecret,
   ensureTokenVersionColumns,
   getRecordTokenVersion,

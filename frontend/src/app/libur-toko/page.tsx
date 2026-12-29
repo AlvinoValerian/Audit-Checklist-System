@@ -327,25 +327,25 @@ export default function LiburTokoPage() {
         {/* Metric Cards (Left Side) */}
         <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4 transition-[grid-template-columns] duration-300 ease-out">
           {/* Card 1: Total Libur */}
-          <div className="hm-app-card--board relative overflow-hidden p-3.5 sm:p-4 flex flex-col justify-between min-h-[118px]">
+          <div className="hm-app-card relative overflow-hidden p-3.5 sm:p-4 flex flex-col justify-between min-h-[118px]">
             <div className="flex items-center justify-between relative z-10 gap-2">
-              <span className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight truncate">
+              <span className="text-xs font-medium text-[var(--color-muted)] tracking-tight truncate">
                 Total Libur
               </span>
-              <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)] border border-[var(--color-rule)] flex items-center justify-center shrink-0">
                 <CalendarIcon className="w-3.5 h-3.5 stroke-[2.2]" />
               </div>
             </div>
 
             <div className="mt-2.5 relative z-10">
-              <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
+              <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-ink)] tracking-tight leading-none">
                 {stats.total}
               </div>
-              <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
-                <span className="hm-app-badge hm-app-badge--board shrink-0">
+              <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
+                <span className="hm-app-badge hm-app-badge--neutral shrink-0">
                   Agenda Libur
                 </span>
-                <span className="truncate opacity-90" title="Semua libur cabang tercatat">
+                <span className="truncate" title="Semua libur cabang tercatat">
                   Semua libur cabang tercatat
                 </span>
               </div>
@@ -353,25 +353,25 @@ export default function LiburTokoPage() {
           </div>
 
           {/* Card 2: Libur Aktif */}
-          <div className="hm-app-card--board relative overflow-hidden p-3.5 sm:p-4 flex flex-col justify-between min-h-[118px]">
+          <div className="hm-app-card relative overflow-hidden p-3.5 sm:p-4 flex flex-col justify-between min-h-[118px]">
             <div className="flex items-center justify-between relative z-10 gap-2">
-              <span className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight truncate">
+              <span className="text-xs font-medium text-[var(--color-muted)] tracking-tight truncate">
                 Libur Aktif
               </span>
-              <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)] border border-[var(--color-rule)] flex items-center justify-center shrink-0">
                 <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.2]" />
               </div>
             </div>
 
             <div className="mt-2.5 relative z-10">
-              <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
+              <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-ink)] tracking-tight leading-none">
                 {stats.active}
               </div>
-              <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
-                <span className="hm-app-badge hm-app-badge--board hm-app-num shrink-0">
+              <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
+                <span className="hm-app-badge hm-app-badge--success hm-app-num shrink-0">
                   {stats.total > 0 ? `${Math.round((stats.active / stats.total) * 100)}% aktif` : "0% aktif"}
                 </span>
-                <span className="truncate opacity-90" title={`${stats.active} hari libur berlaku aktif`}>
+                <span className="truncate" title={`${stats.active} hari libur berlaku aktif`}>
                   {stats.active} hari libur aktif
                 </span>
               </div>
@@ -379,25 +379,25 @@ export default function LiburTokoPage() {
           </div>
 
           {/* Card 3: Dibatalkan */}
-          <div className="hm-app-card--board relative overflow-hidden p-3.5 sm:p-4 flex flex-col justify-between min-h-[118px]">
+          <div className="hm-app-card relative overflow-hidden p-3.5 sm:p-4 flex flex-col justify-between min-h-[118px]">
             <div className="flex items-center justify-between relative z-10 gap-2">
-              <span className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight truncate">
+              <span className="text-xs font-medium text-[var(--color-muted)] tracking-tight truncate">
                 Dibatalkan
               </span>
-              <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)] border border-[var(--color-rule)] flex items-center justify-center shrink-0">
                 <XCircle className="w-3.5 h-3.5 stroke-[2.2]" />
               </div>
             </div>
 
             <div className="mt-2.5 relative z-10">
-              <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
+              <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold text-[var(--color-ink)] tracking-tight leading-none">
                 {stats.cancelled}
               </div>
-              <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
-                <span className="hm-app-badge hm-app-badge--board hm-app-num shrink-0">
+              <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
+                <span className="hm-app-badge hm-app-badge--error hm-app-num shrink-0">
                   {stats.total > 0 ? `${Math.round((stats.cancelled / stats.total) * 100)}% batal` : "0%"}
                 </span>
-                <span className="truncate opacity-90" title="Jadwal libur yang dibatalkan">
+                <span className="truncate" title="Jadwal libur yang dibatalkan">
                   Jadwal libur dibatalkan
                 </span>
               </div>
@@ -427,9 +427,9 @@ export default function LiburTokoPage() {
       {/* Table Section */}
       <div className="hm-app-card overflow-hidden">
         {/* Table Toolbar */}
-        <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="p-4 sm:p-5 border-b border-[var(--color-rule)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="relative w-full sm:max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[var(--color-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
             <input
               type="text"
               value={searchTerm}
@@ -438,21 +438,22 @@ export default function LiburTokoPage() {
                 setCurrentPage(1);
               }}
               placeholder="Cari toko atau alasan libur..."
-              className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#193f53]/20 focus:border-[#193f53] transition-all placeholder:text-slate-400"
+              className="hm-app-input w-full pl-9 pr-4 py-2 text-xs font-medium"
             />
           </div>
           <div className="flex items-center gap-2.5">
             {/* Filter Dropdown */}
             <div className="relative">
-              <button 
+              <button
+                type="button"
                 onClick={() => setIsFilterOpen(!isFilterOpen)}
-                className={`flex items-center gap-1.5 px-3.5 py-2 bg-white border ${
+                className={`hm-app-btn hm-app-btn--secondary ${
                   filterStatus !== "Semua" || selectedDate
-                    ? "border-sky-500 text-sky-600"
-                    : "border-slate-200 text-slate-700"
-                } rounded-lg text-xs font-semibold hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer`}
+                    ? "text-[var(--color-accent)] ring-1 ring-[var(--color-accent)]"
+                    : ""
+                }`}
               >
-                <Filter className="w-3.5 h-3.5" />
+                <Filter className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>
                   {filterStatus === "Semua"
                     ? selectedDate
@@ -461,24 +462,27 @@ export default function LiburTokoPage() {
                     : filterStatus}
                 </span>
               </button>
-              
+
               {isFilterOpen && (
                 <>
-                  <div className="fixed inset-0 z-10" onClick={() => setIsFilterOpen(false)}></div>
-                  <div className="absolute right-0 mt-2 w-44 bg-white rounded-xl shadow-lg border border-slate-100 py-1.5 z-20 overflow-hidden">
-                    <div className="px-3.5 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
+                  <div className="fixed inset-0 z-10" onClick={() => setIsFilterOpen(false)} />
+                  <div className="hm-app-popover absolute right-0 mt-2 w-44 py-1.5 z-20 overflow-hidden">
+                    <div className="px-3.5 py-1.5 text-[11px] font-semibold text-[var(--color-muted)] border-b border-[var(--color-rule)]">
                       Status Libur
                     </div>
                     {(["Semua", "Terjadwal", "Selesai", "Dibatalkan"] as const).map((status) => (
                       <button
+                        type="button"
                         key={status}
                         onClick={() => {
                           setFilterStatus(status);
                           setIsFilterOpen(false);
                           setCurrentPage(1);
                         }}
-                        className={`w-full text-left px-3.5 py-2 text-xs font-medium transition-colors ${
-                          filterStatus === status ? "bg-sky-50 text-sky-600 font-semibold" : "text-slate-600 hover:bg-slate-50"
+                        className={`hm-app-row w-full text-left px-3.5 py-2 text-xs font-medium cursor-pointer ${
+                          filterStatus === status
+                            ? "bg-[var(--color-accent-soft)] text-[var(--color-accent)] font-semibold"
+                            : "text-[var(--color-ink-2)]"
                         }`}
                       >
                         {status}
@@ -486,7 +490,7 @@ export default function LiburTokoPage() {
                     ))}
 
                     {selectedDate && (
-                      <div className="pt-1 mt-1 border-t border-slate-100">
+                      <div className="pt-1 mt-1 border-t border-[var(--color-rule)]">
                         <button
                           type="button"
                           onClick={() => {
@@ -494,7 +498,7 @@ export default function LiburTokoPage() {
                             setIsFilterOpen(false);
                             setCurrentPage(1);
                           }}
-                          className="w-full text-left px-3.5 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 cursor-pointer"
+                          className="w-full text-left px-3.5 py-2 text-xs font-medium text-[var(--color-error-ink)] hover:bg-[var(--color-error-bg)] cursor-pointer"
                         >
                           Hapus Filter Tanggal
                         </button>
@@ -506,13 +510,14 @@ export default function LiburTokoPage() {
             </div>
 
             <button
+              type="button"
               onClick={() => {
                 setSelectedHolidayToEdit(null);
                 setIsCreatingView(true);
               }}
-              className="flex items-center gap-2 px-4 py-2 bg-[#193f53] hover:bg-[#143343] text-white rounded-lg text-xs font-semibold transition-colors shadow-2xs cursor-pointer"
+              className="hm-app-btn hm-app-btn--primary"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               Tambah Libur
             </button>
           </div>
@@ -520,22 +525,23 @@ export default function LiburTokoPage() {
 
         {/* Active Date Filter Pill */}
         {selectedDate && (
-          <div className="px-4 py-2.5 bg-sky-50/70 border-b border-sky-100 flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs text-sky-800">
-              <CalendarIcon className="w-3.5 h-3.5 text-sky-600" />
+          <div className="px-4 py-2.5 bg-[var(--color-accent-soft)] border-b border-[var(--color-rule)] flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs text-[var(--color-ink)]">
+              <CalendarIcon className="w-3.5 h-3.5 text-[var(--color-accent)]" aria-hidden="true" />
               <span>
                 Menampilkan jadwal libur pada:{" "}
-                <span className="font-bold text-sky-900">{format(selectedDate, "d MMMM yyyy")}</span>
+                <strong className="font-semibold hm-app-num">{format(selectedDate, "d MMMM yyyy")}</strong>
               </span>
             </div>
             <button
+              type="button"
               onClick={() => {
                 setSelectedDate(null);
                 setCurrentPage(1);
               }}
-              className="flex items-center gap-1 text-[11px] font-semibold text-sky-700 hover:text-rose-600 transition-colors cursor-pointer"
+              className="flex items-center gap-1 text-xs font-semibold text-[var(--color-accent)] hover:text-[var(--color-error-ink)] cursor-pointer"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
               Reset Filter Tanggal
             </button>
           </div>
@@ -543,24 +549,24 @@ export default function LiburTokoPage() {
 
         {/* Table Content */}
         <div className="overflow-x-auto">
-          <table className="w-full table-fixed text-left border-collapse">
+          <table className="hm-app-table table-fixed">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-200">
-                <th className="w-[21%] px-4 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider">NAMA TOKO</th>
-                <th className="w-[16%] px-4 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider">TANGGAL / DURASI LIBUR</th>
-                <th className="w-[20%] px-4 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider">ALASAN</th>
-                <th className="w-[13%] px-4 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider">DIBUAT OLEH</th>
-                <th className="w-[10%] px-2 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider text-center">STATUS</th>
-                <th className="w-[13%] px-2 py-3 text-[10px] font-bold text-slate-500 uppercase tracking-wider text-center">ACTION</th>
+              <tr>
+                <th className="w-[21%] px-4 py-3">Nama Toko</th>
+                <th className="w-[16%] px-4 py-3">Tanggal / Durasi Libur</th>
+                <th className="w-[20%] px-4 py-3">Alasan</th>
+                <th className="w-[13%] px-4 py-3">Dibuat Oleh</th>
+                <th className="w-[10%] px-2 py-3 text-center">Status</th>
+                <th className="w-[13%] px-2 py-3 text-center">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {isLoading ? (
                 <TableSkeleton rows={itemsPerPage} cols={6} hasThumbnail={false} />
               ) : paginatedHolidays.length === 0 ? (
                 <EmptyStateTable
                   colSpan={6}
-                  icon={<CalendarIcon className="w-6 h-6 text-slate-400 stroke-[1.8]" />}
+                  icon={<CalendarIcon className="w-6 h-6 text-[var(--color-muted)] stroke-[1.8]" />}
                   title={isFiltered ? "Tidak Ada Jadwal Libur Yang Cocok" : `Tidak Ada Jadwal Libur di ${currentWorkspaceName}`}
                   description={
                     isFiltered
@@ -579,47 +585,53 @@ export default function LiburTokoPage() {
                 />
               ) : (
                 paginatedHolidays.map((row) => {
-                  const colors = getStatusColor(row.status);
                   const isSoftDeleted = row.status === "Dibatalkan";
                   const isCompleted = row.status === "Selesai";
                   const isGrayedOut = isSoftDeleted || isCompleted;
 
                   return (
-                    <tr key={row.id} className="group hover:bg-slate-50/70 transition-colors">
-                      <td className={`relative px-4 py-3.5 ${isGrayedOut ? 'opacity-40 grayscale' : ''}`}>
-                        <div className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-[#193f53] rounded-r opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <tr key={row.id} className="group">
+                      <td className={`relative px-4 py-3.5 ${isGrayedOut ? "opacity-45 grayscale" : ""}`}>
+                        <div className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-[var(--color-accent)] rounded-r opacity-0 group-hover:opacity-100 transition-opacity" />
                         <div className="min-w-0">
-                          <p className="text-xs font-bold text-slate-900 leading-tight line-clamp-2 break-words" title={row.storeName}>
+                          <p className="text-xs font-semibold text-[var(--color-ink)] leading-tight line-clamp-2 break-words" title={row.storeName}>
                             {row.storeName}
                           </p>
-                          <p className="text-[11px] text-slate-500 mt-0.5 truncate">{row.storeLocation}</p>
+                          <p className="text-[11px] text-[var(--color-muted)] mt-0.5 truncate">{row.storeLocation}</p>
                         </div>
                       </td>
-                      <td className={`px-4 py-3.5 ${isGrayedOut ? 'opacity-40 grayscale' : ''}`}>
+                      <td className={`px-4 py-3.5 ${isGrayedOut ? "opacity-45 grayscale" : ""}`}>
                         <div className="min-w-0 whitespace-nowrap">
-                          <p className="text-xs font-bold text-slate-900 leading-tight">
+                          <p className="text-xs font-semibold text-[var(--color-ink)] leading-tight hm-app-num">
                             {formatDateRange(row.startDate, row.endDate)}
                           </p>
-                          <p className="text-[10px] text-slate-500 font-medium mt-0.5">
+                          <p className="text-[11px] text-[var(--color-muted)] font-medium mt-0.5 hm-app-num">
                             Durasi: {row.durationDays} Hari
                           </p>
                         </div>
                       </td>
-                      <td className={`px-4 py-3.5 ${isGrayedOut ? 'opacity-40 grayscale' : ''}`}>
+                      <td className={`px-4 py-3.5 ${isGrayedOut ? "opacity-45 grayscale" : ""}`}>
                         <p
-                          className="text-xs text-slate-700 leading-relaxed font-medium break-words line-clamp-2"
+                          className="text-xs text-[var(--color-ink-2)] leading-relaxed font-medium break-words line-clamp-2"
                           title={row.reason}
                         >
                           {row.reason}
                         </p>
                       </td>
-                      <td className={`px-4 py-3.5 ${isGrayedOut ? 'opacity-40 grayscale' : ''}`}>
-                        <p className="text-[11px] font-bold text-slate-900 truncate">{row.createdBy}</p>
-                        <p className="text-[10px] text-slate-500 mt-0.5 truncate">{row.creatorRole}</p>
+                      <td className={`px-4 py-3.5 ${isGrayedOut ? "opacity-45 grayscale" : ""}`}>
+                        <p className="text-xs font-semibold text-[var(--color-ink)] truncate">{row.createdBy}</p>
+                        <p className="text-[11px] text-[var(--color-muted)] mt-0.5 truncate">{row.creatorRole}</p>
                       </td>
                       <td className="px-2 py-3.5 text-center whitespace-nowrap">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border ${colors.bg}`}>
-                          <div className={`w-1.5 h-1.5 rounded-full ${colors.dot}`}></div>
+                        <span
+                          className={`hm-app-badge ${
+                            row.status === "Terjadwal"
+                              ? "hm-app-badge--neutral"
+                              : row.status === "Selesai"
+                              ? "hm-app-badge--success"
+                              : "hm-app-badge--error"
+                          }`}
+                        >
                           {row.status}
                         </span>
                       </td>

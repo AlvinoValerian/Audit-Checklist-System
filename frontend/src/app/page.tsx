@@ -16,7 +16,6 @@ import {
   X,
   User,
   XCircle,
-  Smartphone,
 } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import { annotate, annotationGroup } from "rough-notation";
@@ -151,7 +150,7 @@ function StaffHistoryScreen() {
       <div className="cr-phone-header">
         <div>
           <p className="text-[12px] font-medium">Riwayat Audit</p>
-          <p className="text-[11px] cr-meta">Dikichi Sawojajar</p>
+          <p className="text-[11px] cr-meta">Toko</p>
         </div>
         <span className="text-[11px] cr-mono">Tersinkron</span>
       </div>
@@ -807,6 +806,24 @@ export default function LandingPage() {
           className={`cr-nav${isNavOverDark ? " cr-nav--over-dark" : ""}${isMobileMenuOpen ? " cr-nav--open" : ""}`}
         >
         <div className="container cr-nav__inner">
+          <a
+            href="#home"
+            onClick={(e) => scrollToSection(e, "#home")}
+            className="cr-brand"
+            aria-label="Beranda Audit Pro"
+          >
+            <div className="cr-brand__mark">
+              <Image
+                src="/audit-pro-symbol.svg"
+                alt="Logo Audit Pro"
+                width={34}
+                height={34}
+                unoptimized
+              />
+            </div>
+            <span>Audit Pro</span>
+          </a>
+
           <nav className="cr-nav__links" aria-label="Navigasi Utama">
             <a href="#fitur" onClick={(e) => scrollToSection(e, "#fitur")} className="cr-nav__link">
               Fitur
@@ -832,24 +849,6 @@ export default function LandingPage() {
               FAQ
             </a>
           </nav>
-
-          <a
-            href="#home"
-            onClick={(e) => scrollToSection(e, "#home")}
-            className="cr-brand"
-            aria-label="Beranda Audit Pro"
-          >
-            <div className="cr-brand__mark">
-              <Image
-                src="/audit-pro-symbol.svg"
-                alt="Logo Audit Pro"
-                width={34}
-                height={34}
-                unoptimized
-              />
-            </div>
-            <span>Audit Pro</span>
-          </a>
 
           <div className="cr-nav__actions">
             {isMounted && currentUser ? (
@@ -1056,7 +1055,7 @@ export default function LandingPage() {
                 <div className="cr-sheet-meta-grid">
                   <div>
                     <span className="cr-meta block">Cabang</span>
-                    <span className="font-medium">Dikichi Sawojajar</span>
+                    <span className="font-medium">Toko</span>
                   </div>
                   <div>
                     <span className="cr-meta block">Koordinat GPS</span>
@@ -1301,7 +1300,19 @@ export default function LandingPage() {
                   onClick={() => setIsYearly(false)}
                   className="cr-groove__item"
                 >
-                  Bulanan
+                  {!isYearly && (
+                    <motion.span
+                      layoutId="pricing-billing-pill"
+                      transition={
+                        shouldReduceMotion
+                          ? { duration: 0 }
+                          : { type: "spring", stiffness: 420, damping: 32 }
+                      }
+                      className="cr-groove__thumb"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="cr-groove__label">Bulanan</span>
                 </button>
                 <button
                   type="button"
@@ -1309,8 +1320,22 @@ export default function LandingPage() {
                   onClick={() => setIsYearly(true)}
                   className="cr-groove__item"
                 >
-                  <span>Tahunan</span>
-                  <span className="cr-meta">Hemat 20%</span>
+                  {isYearly && (
+                    <motion.span
+                      layoutId="pricing-billing-pill"
+                      transition={
+                        shouldReduceMotion
+                          ? { duration: 0 }
+                          : { type: "spring", stiffness: 420, damping: 32 }
+                      }
+                      className="cr-groove__thumb"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="cr-groove__label">
+                    <span>Tahunan</span>
+                    <span className="cr-meta">Hemat 20%</span>
+                  </span>
                 </button>
               </div>
             </div>
@@ -1363,7 +1388,7 @@ export default function LandingPage() {
                   <Link
                     href={getPackageActionUrl(plan.name, plan.monthlyPrice, plan.yearlyPrice)}
                     onClick={() => handlePackageSelect(plan.name)}
-                    className={`cr-btn cr-btn--full ${plan.isPopular ? "cr-btn--primary" : ""}`}
+                    className="cr-btn cr-btn--full cr-btn--hover-accent"
                   >
                     <span>{plan.ctaLabel}</span>
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -1420,7 +1445,24 @@ export default function LandingPage() {
                   rel="noopener noreferrer"
                   className="cr-btn cr-btn--sm"
                 >
-                  <Smartphone className="w-4 h-4" aria-hidden="true" />
+                  <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" aria-hidden="true">
+                    <path
+                      fill="#32BBFF"
+                      d="M3.6 1.8C3.2 2.2 3 2.8 3 3.6v16.8c0 .8.2 1.4.6 1.8l.1.1 9.4-9.4v-.2L3.7 1.7l-.1.1z"
+                    />
+                    <path
+                      fill="#32DE84"
+                      d="M16.2 15.1l-3.1-3.1v-.2l3.1-3.1.1.1 3.7 2.1c1 .6 1 1.6 0 2.2l-3.7 2-.1 0z"
+                    />
+                    <path
+                      fill="#FF3A44"
+                      d="M16.3 15.1L13.1 12 3.6 21.5c.4.4 1 .4 1.7 0l11-6.4z"
+                    />
+                    <path
+                      fill="#FFD000"
+                      d="M16.3 8.9L5.3 2.5C4.6 2.1 4 2.1 3.6 2.5L13.1 12l3.2-3.1z"
+                    />
+                  </svg>
                   <span>Google Play</span>
                 </a>
                 <a
@@ -1429,7 +1471,17 @@ export default function LandingPage() {
                   rel="noopener noreferrer"
                   className="cr-btn cr-btn--sm"
                 >
-                  <Smartphone className="w-4 h-4" aria-hidden="true" />
+                  <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" aria-hidden="true">
+                    <rect width="24" height="24" rx="6" fill="#0095ff" />
+                    <path
+                      d="M12 5.5L7.2 16.5M12 5.5l4.8 11M6 14.2h12"
+                      fill="none"
+                      stroke="#ffffff"
+                      strokeWidth="2.1"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
                   <span>App Store</span>
                 </a>
               </div>
@@ -1541,7 +1593,7 @@ export default function LandingPage() {
               >
                 <div className="cr-brand__mark">
                   <Image
-                    src="/audit-pro-symbol.svg"
+                    src="/audit-pro-symbol-dark.svg"
                     alt="Logo Audit Pro"
                     width={34}
                     height={34}

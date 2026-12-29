@@ -228,78 +228,50 @@ export default function WorkspaceSubscriptionModal({
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-        <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="hm-modal-backdrop" role="dialog" aria-modal="true" aria-label="Aktivasi dan Pembayaran Akun Super Admin">
+        <div className="hm-modal-panel max-w-2xl">
           {/* Header */}
-          <div className="px-6 py-5 bg-gradient-to-r from-[#193f53] via-[#26455E] to-[#142636] text-white flex items-center justify-between shrink-0">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/20 text-sky-300 shadow-xs">
-                <Sparkles className="w-5 h-5" />
+          <div className="hm-modal-head bg-[var(--color-board)] text-[var(--color-board-type)] border-b border-[var(--color-midnight-line)]">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-base sm:text-lg font-semibold tracking-tight font-[var(--font-display)] text-[var(--color-board-type)]">
+                  Aktivasi &amp; Pembayaran Akun Super Admin
+                </h3>
+                <span className="hm-app-badge hm-app-badge--board">
+                  SparkPay Gateway
+                </span>
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-base sm:text-lg font-bold tracking-tight">
-                    Aktivasi &amp; Pembayaran Akun Super Admin
-                  </h3>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-400/20 text-sky-200 border border-sky-400/30 uppercase tracking-wider">
-                    SparkPay Gateway
-                  </span>
-                </div>
-                <p className="text-xs text-slate-300 mt-0.5">
-                  Selesaikan pembayaran paket untuk <strong className="text-white">{workspaceName}</strong> sebelum masuk ke Workspace
-                </p>
-              </div>
+              <p className="text-xs text-[var(--color-paper-3)] mt-1">
+                Selesaikan pembayaran paket untuk <strong className="text-[var(--color-board-type)]">{workspaceName}</strong> sebelum masuk ke Workspace
+              </p>
             </div>
 
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 hover:text-white transition-colors cursor-pointer"
+              aria-label="Tutup dialog"
+              className="hm-app-icon-btn hm-app-icon-btn--board shrink-0"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
 
           {/* Body Content */}
-          <div className="p-6 overflow-y-auto space-y-5">
+          <div className="hm-modal-body space-y-5">
             {/* Super Admin & Workspace Info */}
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="hm-app-well border border-[var(--color-rule)] p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2.5">
-                <Building2 className="w-4 h-4 text-[#26455E]" />
+                <Building2 className="w-4 h-4 text-[var(--color-accent)] shrink-0" aria-hidden="true" />
                 <div>
-                  <span className="text-slate-400 block text-[10px] font-bold uppercase">Ruang Kerja (Workspace)</span>
-                  <span className="font-bold text-slate-800">{workspaceName}</span>
+                  <span className="text-[var(--color-muted)] block text-[11px] font-medium">Ruang Kerja (Workspace)</span>
+                  <span className="font-semibold text-[var(--color-ink)]">{workspaceName}</span>
                 </div>
               </div>
               <div className="flex items-center gap-2.5">
-                <User className="w-4 h-4 text-sky-600" />
+                <User className="w-4 h-4 text-[var(--color-accent)] shrink-0" aria-hidden="true" />
                 <div>
-                  <span className="text-slate-400 block text-[10px] font-bold uppercase">Super Admin Penanggung Jawab</span>
-                  <span className="font-semibold text-slate-700">{customerName} ({customerEmail})</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Alur Integrasi SparkPay Snap.js (Berdasarkan Dokumen .md) */}
-            <div className="p-3 rounded-2xl bg-slate-900 text-slate-200 text-xs border border-slate-800 shadow-xs">
-              <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-800">
-                <span className="font-bold text-sky-400 flex items-center gap-1.5 text-[11px] uppercase tracking-wider">
-                  ⚡ Alur Integrasi Snap.js SparkPay (Token-Based Checkout)
-                </span>
-                <span className="text-[10px] text-slate-400 font-mono">Sandbox / Production</span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px]">
-                <div className="p-2 rounded-xl bg-white/5 border border-white/10">
-                  <span className="block font-bold text-white mb-0.5">1. Backend Token</span>
-                  <span className="text-slate-400">POST /api/payment-links mengunci nominal &amp; hasilkan slug (201 Created).</span>
-                </div>
-                <div className="p-2 rounded-xl bg-sky-500/10 border border-sky-400/20 text-sky-200">
-                  <span className="block font-bold text-sky-300 mb-0.5">2. Snap.pay(token)</span>
-                  <span className="text-slate-400">Pop-up checkout interaktif untuk QRIS, Virtual Account, &amp; Kartu Kredit.</span>
-                </div>
-                <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-400/20 text-emerald-200">
-                  <span className="block font-bold text-emerald-300 mb-0.5">3. Webhook Callback</span>
-                  <span className="text-slate-400">Server-to-server callback POST /api/payment-callback event PAID.</span>
+                  <span className="text-[var(--color-muted)] block text-[11px] font-medium">Super Admin Penanggung Jawab</span>
+                  <span className="font-semibold text-[var(--color-ink)]">{customerName} ({customerEmail})</span>
                 </div>
               </div>
             </div>
@@ -307,24 +279,19 @@ export default function WorkspaceSubscriptionModal({
             {/* Step 1: Pilihan Paket */}
             <div>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-                <div className="flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full bg-[#26455E] text-white flex items-center justify-center text-[10px] font-bold">
-                    1
-                  </span>
-                  <h4 className="font-bold text-slate-900 text-sm">
-                    Pilih Paket Langganan Sesuai Kebutuhan
-                  </h4>
-                </div>
+                <h4 className="font-semibold text-[var(--color-ink)] text-sm font-[var(--font-display)]">
+                  Pilih Paket Langganan
+                </h4>
 
                 {/* Billing cycle toggle */}
-                <div className="inline-flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200 self-start sm:self-auto">
+                <div className="inline-flex items-center p-1 bg-[var(--color-paper-2)] rounded-[var(--radius-input)] border border-[var(--color-rule)] self-start sm:self-auto">
                   <button
                     type="button"
                     onClick={() => setIsYearly(false)}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    className={`px-3 py-1 rounded-[var(--radius-input)] text-xs font-semibold transition-colors cursor-pointer ${
                       !isYearly
-                        ? "bg-white text-slate-900 shadow-xs"
-                        : "text-slate-500 hover:text-slate-900"
+                        ? "bg-[var(--color-paper)] text-[var(--color-ink)] shadow-2xs"
+                        : "text-[var(--color-muted)] hover:text-[var(--color-ink)]"
                     }`}
                   >
                     Bulanan
@@ -332,18 +299,14 @@ export default function WorkspaceSubscriptionModal({
                   <button
                     type="button"
                     onClick={() => setIsYearly(true)}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                    className={`px-3 py-1 rounded-[var(--radius-input)] text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${
                       isYearly
-                        ? "bg-[#26455E] text-white shadow-xs"
-                        : "text-slate-500 hover:text-slate-900"
+                        ? "bg-[var(--color-accent)] text-[var(--color-accent-ink)] shadow-2xs"
+                        : "text-[var(--color-muted)] hover:text-[var(--color-ink)]"
                     }`}
                   >
                     <span>Tahunan</span>
-                    <span
-                      className={`text-[9px] px-1.5 py-0.5 rounded-full uppercase tracking-wider font-extrabold ${
-                        isYearly ? "bg-amber-400 text-slate-900" : "bg-emerald-100 text-emerald-700"
-                      }`}
-                    >
+                    <span className="hm-app-badge hm-app-badge--success">
                       Hemat 20%
                     </span>
                   </button>
@@ -357,89 +320,90 @@ export default function WorkspaceSubscriptionModal({
                   const period = isYearly ? plan.yearlyPeriod : plan.monthlyPeriod;
                   const description = isYearly ? plan.yearlyDescription : plan.monthlyDescription;
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={plan.id}
                       onClick={() => setSelectedPlanId(plan.id)}
-                      className={`relative p-4 rounded-2xl border-2 transition-all cursor-pointer flex flex-col justify-between ${
+                      className={`text-left relative p-4 rounded-[var(--radius-stock)] border transition-colors cursor-pointer flex flex-col justify-between focus-visible:outline-2 focus-visible:outline-[var(--color-focus)] ${
                         isSelected
-                          ? "border-[#26455E] bg-blue-50/50 shadow-md ring-2 ring-[#26455E]/15"
-                          : "border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50/50"
+                          ? "border-[var(--color-accent)] bg-[var(--color-accent-soft)] ring-1 ring-[var(--color-accent)]"
+                          : "border-[var(--color-rule)] hover:border-[var(--color-muted)] bg-[var(--color-paper)]"
                       }`}
                     >
                       {plan.isPopular && (
-                        <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-gradient-to-r from-sky-600 to-[#26455E] text-white shadow-2xs">
+                        <span className="hm-app-badge hm-app-badge--neutral self-start mb-2">
                           Rekomendasi
                         </span>
                       )}
 
                       <div>
                         <div className="flex items-center justify-between mb-2">
-                          <h5 className="font-bold text-slate-900 text-xs sm:text-sm">{plan.name}</h5>
+                          <h5 className="font-semibold text-[var(--color-ink)] text-xs sm:text-sm">{plan.name}</h5>
                           <div
                             className={`w-4 h-4 rounded-full border flex items-center justify-center transition-colors ${
                               isSelected
-                                ? "border-[#26455E] bg-[#26455E] text-white"
-                                : "border-slate-300 bg-white"
+                                ? "border-[var(--color-accent)] bg-[var(--color-accent)] text-[var(--color-accent-ink)]"
+                                : "border-[var(--color-rule-2)] bg-[var(--color-paper)]"
                             }`}
                           >
-                            {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                            {isSelected && <Check className="w-2.5 h-2.5 stroke-[3]" aria-hidden="true" />}
                           </div>
                         </div>
 
                         <div className="mb-2">
-                          <span className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
+                          <span className="hm-app-num text-lg sm:text-xl font-semibold text-[var(--color-ink)] tracking-tight">
                             {formatCurrency(price)}
                           </span>
-                          <span className="text-[11px] text-slate-500 font-medium ml-0.5">{period}</span>
+                          <span className="text-[11px] text-[var(--color-muted)] font-medium ml-0.5">{period}</span>
                         </div>
 
-                        <p className="text-[11px] text-slate-500 mb-3 leading-snug">{description}</p>
+                        <p className="text-[11px] text-[var(--color-muted)] mb-3 leading-snug">{description}</p>
                       </div>
 
-                      <div className="space-y-1.5 pt-2 border-t border-slate-100 text-[11px] text-slate-600">
+                      <div className="space-y-1.5 pt-2 border-t border-[var(--color-rule)] text-[11px] text-[var(--color-ink-2)]">
                         {plan.features.slice(0, 3).map((feat, i) => (
                           <div key={i} className="flex items-center gap-1.5">
-                            <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+                            <CheckCircle2 className="w-3 h-3 text-[var(--color-success-ink)] shrink-0" aria-hidden="true" />
                             <span className="truncate">{feat}</span>
                           </div>
                         ))}
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
             </div>
 
             {/* Ringkasan Biaya */}
-            <div className="p-4 rounded-2xl bg-gradient-to-r from-slate-50 to-blue-50/30 border border-slate-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="hm-app-well border border-[var(--color-rule)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <span className="text-[11px] uppercase font-bold text-slate-400 block">Total Tagihan Pembayaran:</span>
+                <span className="text-xs font-medium text-[var(--color-muted)] block">Total Tagihan Pembayaran:</span>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-2xl font-black text-[#26455E]">
+                  <span className="hm-app-num text-2xl font-semibold text-[var(--color-ink)]">
                     {formatCurrency(currentPrice)}
                   </span>
-                  <span className="text-xs text-slate-500 font-medium">/ {currentDurationLabel} Akses</span>
+                  <span className="text-xs text-[var(--color-muted)] font-medium">/ {currentDurationLabel} Akses</span>
                 </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Enkripsi Aman &amp; Terverifikasi SparkPay Snap.js</span>
+              <div className="flex flex-col sm:items-end gap-1 text-xs text-[var(--color-muted)]">
+                <div className="flex items-center gap-1.5 text-[var(--color-ink)] font-medium">
+                  <ShieldCheck className="w-4 h-4 text-[var(--color-success-ink)] shrink-0" aria-hidden="true" />
+                  <span>Terverifikasi SparkPay Snap.js</span>
                 </div>
-                <span className="text-[11px] font-semibold text-slate-500">
-                  Free Tier / Demo 7 Hari: {FREE_TRIAL_OR_DEMO_QUOTA.maxWorkspaces} workspace &amp; {FREE_TRIAL_OR_DEMO_QUOTA.maxStores} toko ({FREE_TRIAL_OR_DEMO_QUOTA.quotaCode})
+                <span className="text-[11px]">
+                  Demo 7 Hari: {FREE_TRIAL_OR_DEMO_QUOTA.maxWorkspaces} workspace &amp; {FREE_TRIAL_OR_DEMO_QUOTA.maxStores} toko ({FREE_TRIAL_OR_DEMO_QUOTA.quotaCode})
                 </span>
               </div>
             </div>
           </div>
 
           {/* Footer Actions */}
-          <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+          <div className="px-6 py-4 bg-[var(--color-paper-2)] border-t border-[var(--color-rule)] flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
             <button
               type="button"
               onClick={handleEnterWithoutPay}
-              className="text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors py-2 px-3 rounded-lg hover:bg-slate-200/60 cursor-pointer w-full sm:w-auto text-center"
+              className="text-xs font-semibold text-[var(--color-muted)] hover:text-[var(--color-ink)] py-2 px-3 rounded-[var(--radius-input)] hover:bg-[var(--color-paper)] cursor-pointer w-full sm:w-auto text-center focus-visible:outline-2 focus-visible:outline-[var(--color-focus)]"
             >
               Lewati &amp; Langsung Masuk Dashboard
             </button>
@@ -448,7 +412,7 @@ export default function WorkspaceSubscriptionModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-white transition-colors cursor-pointer w-full sm:w-auto"
+                className="hm-app-btn hm-app-btn--secondary w-full sm:w-auto px-4"
               >
                 Batal
               </button>
@@ -457,18 +421,18 @@ export default function WorkspaceSubscriptionModal({
                 type="button"
                 disabled={isProcessing}
                 onClick={handleInitiatePayment}
-                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-[#193f53] hover:from-emerald-700 hover:to-[#143343] text-white text-xs font-bold shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 w-full sm:w-auto"
+                className="hm-app-btn hm-app-btn--primary w-full sm:w-auto px-5"
               >
                 {isProcessing ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                     <span>Menghubungi SparkPay...</span>
                   </>
                 ) : (
                   <>
-                    <CreditCard className="w-4 h-4" />
-                    <span>Bayar Sekarang via SparkPay (Snap.js)</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <CreditCard className="w-4 h-4" aria-hidden="true" />
+                    <span>Bayar Sekarang via SparkPay</span>
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </>
                 )}
               </button>

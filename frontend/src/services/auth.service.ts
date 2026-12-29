@@ -57,6 +57,7 @@ export const ApiAuthService = {
         credentials: "include",
         headers: {
           "Content-Type": "application/json",
+          "X-Client-Platform": "web",
         },
         body: JSON.stringify({
           fullName: payload.fullName.trim(),
@@ -118,6 +119,7 @@ export const ApiAuthService = {
         credentials: "include",
         headers: {
           "Content-Type": "application/json",
+          "X-Client-Platform": "web",
         },
         body: JSON.stringify({
           email: payload.email.trim().toLowerCase(),
