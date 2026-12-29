@@ -1355,6 +1355,9 @@ export default function LandingPage() {
                         <span className="cr-meta">{plan.tag}</span>
                       )}
                     </div>
+                    <p className="cr-meta mt-1">
+                      {isYearly ? plan.yearlySubtext : plan.monthlySubtext}
+                    </p>
 
                     <p className="cr-muted mt-4">{plan.description}</p>
 
