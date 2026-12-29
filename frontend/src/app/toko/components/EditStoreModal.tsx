@@ -313,26 +313,32 @@ export default function EditStoreModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white w-full max-w-5xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150 my-auto max-h-[94vh] flex flex-col">
+    <div
+      className="hm-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Edit Data Toko"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !isSubmitting) onClose();
+      }}
+    >
+      <div className="hm-modal-panel max-w-5xl max-h-[94vh]">
         {/* Modal Header */}
-        <div className="flex items-start justify-between px-6 py-4 border-b border-slate-100 shrink-0">
+        <div className="hm-modal-head">
           <div>
             <div className="flex items-center gap-2.5">
-              <h3 className="font-bold text-slate-900 text-lg leading-tight">
+              <h3 className="hm-modal-title">
                 Edit Data Toko
               </h3>
               <span
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                  isActive
-                    ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
-                    : "bg-rose-50 text-rose-600 border border-rose-200"
+                className={`hm-app-badge ${
+                  isActive ? "hm-app-badge--success" : "hm-app-badge--error"
                 }`}
               >
                 {isActive ? "Aktif" : "Nonaktif"}
               </span>
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="hm-modal-subtitle">
               Perbarui rincian outlet, koordinat geofence, dan foto profil toko.
             </p>
           </div>
@@ -340,32 +346,33 @@ export default function EditStoreModal({
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+            aria-label="Tutup dialog"
+            className="hm-app-icon-btn hm-app-icon-btn--ghost shrink-0 disabled:opacity-50"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
         {/* Modal Body */}
-        <div className="px-6 py-5 overflow-y-auto">
+        <div className="hm-modal-body">
           <form id="edit-store-form" onSubmit={handleSubmit} className="space-y-6">
             {/* Two-Column Grid: Form Left (7/12) & Map Right (5/12) */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
               {/* LEFT COLUMN: Informasi Utama Toko */}
-              <div className="lg:col-span-7 bg-[#fbfcfd] rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-4">
+              <div className="lg:col-span-7 bg-[var(--color-paper-2)] rounded-[var(--radius-stock)] border border-[var(--color-rule)] p-5 space-y-4">
                 <div>
-                  <h4 className="font-bold text-slate-900 text-sm sm:text-base leading-tight">
+                  <h4 className="font-semibold text-[var(--color-ink)] text-sm sm:text-base leading-tight font-[var(--font-display)]">
                     Informasi Utama Toko
                   </h4>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-[var(--color-muted)] mt-0.5">
                     Perbarui identitas dan parameter operasional toko.
                   </p>
                 </div>
 
                 {/* Nama Toko */}
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                    Nama Toko <span className="text-rose-500">*</span>
+                  <label className="hm-app-label">
+                    Nama Toko <span className="text-[var(--color-error-ink)]">*</span>
                   </label>
                   <input
                     type="text"
@@ -373,20 +380,20 @@ export default function EditStoreModal({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Contoh: Toko Sudirman"
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#193f53]/15 focus:border-[#193f53] transition-all"
+                    className="hm-app-input w-full px-3.5 py-2 text-xs sm:text-sm"
                   />
                 </div>
 
                 {/* Zona Waktu (Timezone) */}
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                    Zona Waktu (Timezone) <span className="text-rose-500">*</span>
+                  <label className="hm-app-label">
+                    Zona Waktu (Timezone) <span className="text-[var(--color-error-ink)]">*</span>
                   </label>
                   <div className="relative">
                     <select
                       value={timezone}
                       onChange={(e) => setTimezone(e.target.value as StoreTimezone)}
-                      className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#193f53]/15 focus:border-[#193f53] transition-all appearance-none cursor-pointer pr-10"
+                      className="hm-app-select w-full px-3.5 py-2 text-xs sm:text-sm appearance-none cursor-pointer pr-10"
                     >
                       {TIMEZONE_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -394,37 +401,37 @@ export default function EditStoreModal({
                         </option>
                       ))}
                     </select>
-                    <Clock className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Clock className="w-4 h-4 text-[var(--color-muted)] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                   </div>
                 </div>
 
                 {/* Alamat Lengkap */}
                 <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-bold text-slate-700">
-                      Alamat Lengkap <span className="text-rose-500">*</span>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="hm-app-label !mb-0">
+                      Alamat Lengkap <span className="text-[var(--color-error-ink)]">*</span>
                     </label>
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-[11px] text-[var(--color-muted)]">
                       Terhubung otomatis via pin peta
                     </span>
                   </div>
                   <div className="relative">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3 pointer-events-none" />
+                    <Search className="w-4 h-4 text-[var(--color-muted)] absolute left-3.5 top-3 pointer-events-none" aria-hidden="true" />
                     <textarea
                       required
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
                       placeholder="Masukkan alamat lengkap toko beserta nomor, jalan, kelurahan, dan kecamatan..."
                       rows={2}
-                      className="w-full pl-10 pr-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#193f53]/15 focus:border-[#193f53] transition-all resize-none"
+                      className="hm-app-textarea w-full pl-10 pr-3.5 text-xs sm:text-sm resize-none"
                     />
                   </div>
                 </div>
 
                 {/* Kota / Kabupaten */}
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                    Kota / Wilayah Operasional <span className="text-rose-500">*</span>
+                  <label className="hm-app-label">
+                    Kota / Wilayah Operasional <span className="text-[var(--color-error-ink)]">*</span>
                   </label>
                   <input
                     type="text"
@@ -432,14 +439,14 @@ export default function EditStoreModal({
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     placeholder="Contoh: Kota Malang atau Jakarta Pusat"
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#193f53]/15 focus:border-[#193f53] transition-all"
+                    className="hm-app-input w-full px-3.5 py-2 text-xs sm:text-sm"
                   />
                 </div>
 
-                {/* Radius Toleransi GPS Geofence (Sama persis dengan CreateStoreModal) */}
+                {/* Radius Toleransi GPS Geofence */}
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                    Radius Toleransi GPS Geofence <span className="text-rose-500">*</span>
+                  <label className="hm-app-label">
+                    Radius Toleransi GPS Geofence <span className="text-[var(--color-error-ink)]">*</span>
                   </label>
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="relative flex-1 min-w-[130px]">
@@ -451,10 +458,10 @@ export default function EditStoreModal({
                         onChange={(e) =>
                           setGeofenceRadius(Math.max(10, parseInt(e.target.value) || 100))
                         }
-                        className="w-full pl-3.5 pr-14 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#193f53]/15 focus:border-[#193f53] transition-all"
+                        className="hm-app-input hm-app-num w-full pl-3.5 pr-14 py-2 text-xs sm:text-sm font-semibold"
                         required
                       />
-                      <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none">
+                      <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-[var(--color-muted)] pointer-events-none">
                         meter
                       </span>
                     </div>
@@ -467,10 +474,8 @@ export default function EditStoreModal({
                             key={preset}
                             type="button"
                             onClick={() => setGeofenceRadius(preset)}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                              isSelected
-                                ? "bg-[#eef6ff] text-[#1d4ed8] border border-[#bfdbfe] shadow-2xs"
-                                : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
+                            className={`hm-app-btn hm-app-btn--sm hm-app-num ${
+                              isSelected ? "hm-app-btn--primary" : "hm-app-btn--secondary"
                             }`}
                           >
                             {preset}m
@@ -479,58 +484,58 @@ export default function EditStoreModal({
                       })}
                     </div>
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-1.5 leading-relaxed">
+                  <p className="text-[11px] text-[var(--color-muted)] mt-1.5 leading-relaxed">
                     Jarak toleransi absensi/audit surveyor di lokasi (rekomendasi: 100 - 200m).
                   </p>
                 </div>
 
                 {/* Deskripsi / Catatan Operasional */}
                 <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-bold text-slate-700">
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="hm-app-label !mb-0">
                       Deskripsi / Catatan Operasional
                     </label>
-                    <span className="text-[11px] text-slate-400">Opsional</span>
+                    <span className="text-[11px] text-[var(--color-muted)]">Opsional</span>
                   </div>
                   <textarea
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Catatan atau keterangan operasional toko (misal: gerai ada di lantai ground floor, akses lobi barat)..."
                     rows={2}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#193f53]/15 focus:border-[#193f53] transition-all resize-none"
+                    className="hm-app-textarea w-full text-xs sm:text-sm resize-none"
                   />
                 </div>
 
                 {/* Foto Toko (Tampak Depan) */}
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  <label className="hm-app-label">
                     Foto Toko (Tampak Depan)
                   </label>
 
                   {photoInfo ? (
-                    <div className="bg-white border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-3 shadow-2xs">
+                    <div className="bg-[var(--color-paper)] border border-[var(--color-rule)] rounded-[var(--radius-input)] p-3 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
                         <DecryptedImage
                           src={photoInfo.previewUrl}
                           alt={photoInfo.fileName}
-                          className="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0"
+                          className="w-12 h-12 rounded-[var(--radius-input)] object-cover border border-[var(--color-rule)] shrink-0"
                         />
                         <div className="min-w-0">
-                          <p className="text-xs font-bold text-slate-800 truncate">
+                          <p className="text-xs font-semibold text-[var(--color-ink)] truncate">
                             {photoInfo.fileName}
                           </p>
-                          <p className="text-[11px] text-slate-400 mt-0.5">
+                          <p className="text-[11px] text-[var(--color-muted)] mt-0.5">
                             {photoInfo.fileSize}
                           </p>
-                          <p className="text-[10px] text-emerald-600 font-semibold flex items-center gap-1 mt-0.5">
-                            <Check className="w-3 h-3 stroke-[2.5]" />
+                          <p className="text-[10px] text-[var(--color-success-ink)] font-semibold flex items-center gap-1 mt-0.5">
+                            <Check className="w-3 h-3 stroke-[2.5]" aria-hidden="true" />
                             <span>Format terverifikasi</span>
                           </p>
                         </div>
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0">
-                        <label className="px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-medium rounded-lg transition-colors cursor-pointer shadow-2xs">
+                        <label className="hm-app-btn hm-app-btn--secondary hm-app-btn--sm cursor-pointer">
                           <span>Ganti Foto</span>
                           <input
                             type="file"
@@ -542,28 +547,29 @@ export default function EditStoreModal({
                         <button
                           type="button"
                           onClick={handleRemovePhoto}
-                          className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                          aria-label="Hapus Foto"
+                          className="hm-app-icon-btn hm-app-icon-btn--ghost hm-app-icon-btn--danger"
                           title="Hapus Foto"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
                         </button>
                       </div>
                     </div>
                   ) : (
-                    <label className="relative border-2 border-dashed border-[#bfdbfe] hover:border-[#60a5fa] rounded-2xl p-4 bg-[#f8fbff] flex flex-col items-center justify-center text-center transition-colors cursor-pointer block">
+                    <label className="relative border border-dashed border-[var(--color-rule-2)] hover:border-[var(--color-accent)] rounded-[var(--radius-stock)] p-4 bg-[var(--color-paper)] flex flex-col items-center justify-center text-center transition-colors cursor-pointer">
                       <input
                         type="file"
                         accept="image/png,image/jpeg,image/jpg,image/webp"
                         onChange={handlePhotoUpload}
                         className="hidden"
                       />
-                      <div className="w-10 h-10 rounded-full bg-[#eff6ff] text-[#2563eb] flex items-center justify-center mb-2 shadow-2xs">
-                        <UploadCloud className="w-5 h-5" />
+                      <div className="w-10 h-10 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)] border border-[var(--color-rule)] flex items-center justify-center mb-2">
+                        <UploadCloud className="w-5 h-5" aria-hidden="true" />
                       </div>
-                      <p className="text-xs font-semibold text-slate-800">
+                      <p className="text-xs font-semibold text-[var(--color-ink)]">
                         Unggah Foto Toko (Tampak Depan)
                       </p>
-                      <p className="text-[11px] text-slate-400 mt-0.5">
+                      <p className="text-[11px] text-[var(--color-muted)] mt-0.5">
                         PNG, JPG atau WEBP hingga 5MB
                       </p>
                     </label>
@@ -571,12 +577,12 @@ export default function EditStoreModal({
                 </div>
 
                 {/* Status Toggle Card */}
-                <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 flex items-center justify-between">
+                <div className="bg-[var(--color-paper)] border border-[var(--color-rule)] rounded-[var(--radius-input)] p-3.5 flex items-center justify-between gap-3">
                   <div>
-                    <h5 className="text-xs font-bold text-slate-800">
+                    <h5 className="text-xs font-semibold text-[var(--color-ink)]">
                       Status Operasional Toko
                     </h5>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-[11px] text-[var(--color-muted)] mt-0.5">
                       {isActive
                         ? "Toko dapat ditugaskan untuk audit & inspeksi rutin"
                         : "Toko nonaktif sementara tidak dapat menerima penugasan baru"}
@@ -584,13 +590,16 @@ export default function EditStoreModal({
                   </div>
                   <button
                     type="button"
+                    role="switch"
+                    aria-checked={isActive}
+                    aria-label="Status Operasional Toko"
                     onClick={() => setIsActive(!isActive)}
-                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer ${
-                      isActive ? "bg-emerald-500" : "bg-slate-300"
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] ${
+                      isActive ? "bg-[var(--color-accent)]" : "bg-[var(--color-rule-2)]"
                     }`}
                   >
                     <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                      className={`inline-block h-4 w-4 transform rounded-full bg-[var(--color-paper)] transition-transform ${
                         isActive ? "translate-x-6" : "translate-x-1"
                       }`}
                     />
@@ -599,11 +608,11 @@ export default function EditStoreModal({
               </div>
 
               {/* RIGHT COLUMN: Peta Lokasi & Geofence Interaktif */}
-              <div className="lg:col-span-5 bg-[#fbfcfd] border border-slate-200/80 rounded-2xl p-5 shadow-2xs space-y-4">
+              <div className="lg:col-span-5 bg-[var(--color-paper-2)] border border-[var(--color-rule)] rounded-[var(--radius-stock)] p-5 space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
-                    <Compass className="w-4 h-4 text-[#193f53]" />
-                    <h4 className="font-bold text-slate-900 text-sm sm:text-base leading-tight">
+                    <Compass className="w-4 h-4 text-[var(--color-accent)]" aria-hidden="true" />
+                    <h4 className="font-semibold text-[var(--color-ink)] text-sm sm:text-base leading-tight font-[var(--font-display)]">
                       Titik Fisik Audit Toko
                     </h4>
                   </div>
@@ -613,14 +622,14 @@ export default function EditStoreModal({
                     type="button"
                     onClick={handleUseCurrentLocation}
                     disabled={isLocating}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#f0f7ff] hover:bg-[#e0effe] border border-[#bfdbfe] text-[#1d4ed8] text-xs font-semibold transition-colors cursor-pointer shrink-0 disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="hm-app-btn hm-app-btn--secondary hm-app-btn--sm shrink-0"
                   >
                     {isLocating ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                     ) : (
-                      <Navigation className="w-3.5 h-3.5 fill-current" />
+                      <Navigation className="w-3.5 h-3.5" aria-hidden="true" />
                     )}
-                    <span>{isLocating ? "Mencari Lokasi..." : "Gunakan Lokasi Saya"}</span>
+                    <span>{isLocating ? "Mencari..." : "Lokasi Saya"}</span>
                   </button>
                 </div>
 
@@ -633,10 +642,8 @@ export default function EditStoreModal({
                 />
 
                 {/* Instruction Tip */}
-                <div className="flex items-start gap-2 text-[11px] text-slate-500 leading-relaxed">
-                  <span className="w-4 h-4 rounded-full bg-sky-100 text-sky-700 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
-                    i
-                  </span>
+                <div className="flex items-start gap-2 text-xs text-[var(--color-muted)] leading-relaxed">
+                  <Compass className="w-3.5 h-3.5 text-[var(--color-accent)] shrink-0 mt-0.5" aria-hidden="true" />
                   <p>
                     Geser pin atau klik pada area peta untuk mengunci titik audit fisik toko
                     secara presisi.
@@ -646,7 +653,7 @@ export default function EditStoreModal({
                 {/* Latitude and Longitude Input Fields */}
                 <div className="grid grid-cols-2 gap-3 pt-1">
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-500 mb-1">
+                    <label className="hm-app-label">
                       Latitude
                     </label>
                     <input
@@ -654,12 +661,12 @@ export default function EditStoreModal({
                       step="any"
                       value={latitude}
                       onChange={(e) => setLatitude(parseFloat(e.target.value) || 0)}
-                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#193f53] focus:border-[#193f53]"
+                      className="hm-app-input hm-app-num w-full px-3 py-2 text-xs font-semibold"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-500 mb-1">
+                    <label className="hm-app-label">
                       Longitude
                     </label>
                     <input
@@ -667,7 +674,7 @@ export default function EditStoreModal({
                       step="any"
                       value={longitude}
                       onChange={(e) => setLongitude(parseFloat(e.target.value) || 0)}
-                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#193f53] focus:border-[#193f53]"
+                      className="hm-app-input hm-app-num w-full px-3 py-2 text-xs font-semibold"
                     />
                   </div>
                 </div>
@@ -677,11 +684,11 @@ export default function EditStoreModal({
         </div>
 
         {/* Modal Footer / Action Bar */}
-        <div className="px-6 py-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white shrink-0">
-          <div className="flex items-center gap-1.5 text-xs text-slate-400">
-            <Clock className="w-4 h-4 text-slate-400 shrink-0" />
-            <span>
-              Terakhir diperbarui: {store.createdAt || "12 Okt 2023"}, 14:30 WIB
+        <div className="px-6 py-4 border-t border-[var(--color-rule)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[var(--color-paper)] shrink-0">
+          <div className="flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
+            <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span className="hm-app-num">
+              Terakhir diperbarui: {store.createdAt || "12 Okt 2023"}
             </span>
           </div>
 
@@ -690,7 +697,7 @@ export default function EditStoreModal({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-5 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl transition-colors cursor-pointer disabled:opacity-50"
+              className="hm-app-btn hm-app-btn--secondary px-5 py-2"
             >
               Batal
             </button>
@@ -698,16 +705,16 @@ export default function EditStoreModal({
               type="submit"
               form="edit-store-form"
               disabled={isSubmitting}
-              className="flex items-center gap-1.5 px-6 py-2 text-xs sm:text-sm font-semibold text-white bg-[#193f53] hover:bg-[#123040] rounded-xl transition-all shadow-sm cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              className="hm-app-btn hm-app-btn--primary px-6 py-2"
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin text-white" />
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                   <span>Menyimpan...</span>
                 </>
               ) : (
                 <>
-                  <Check className="w-4 h-4" />
+                  <Check className="w-4 h-4" aria-hidden="true" />
                   <span>Simpan Perubahan</span>
                 </>
               )}

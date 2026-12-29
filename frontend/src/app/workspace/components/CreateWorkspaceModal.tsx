@@ -93,8 +93,8 @@ export default function CreateWorkspaceModal({
         {/* Row 1: Nama Workspace / Perusahaan & Kategori Perusahaan */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-800 mb-1.5">
-              Nama Workspace / Perusahaan <span className="text-rose-500 font-bold">*</span>
+            <label className="hm-app-label">
+              Nama Workspace / Perusahaan <span className="text-[var(--color-error-ink)] font-bold">*</span>
             </label>
             <input
               type="text"
@@ -105,13 +105,13 @@ export default function CreateWorkspaceModal({
               onChange={(e) =>
                 setFormData({ ...formData, name: e.target.value })
               }
-              className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg outline-none focus:border-[#193f53] focus:ring-1 focus:ring-[#193f53]/20 disabled:bg-slate-50 disabled:opacity-70 transition-all placeholder:text-slate-400 text-slate-800"
+              className="hm-app-input w-full px-3.5 py-2 text-xs sm:text-sm disabled:bg-[var(--color-paper-2)] disabled:opacity-70 placeholder:text-[var(--color-muted)]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-800 mb-1.5">
-              Kategori Perusahaan <span className="text-rose-500 font-bold">*</span>
+            <label className="hm-app-label">
+              Kategori Perusahaan <span className="text-[var(--color-error-ink)] font-bold">*</span>
             </label>
             <input
               type="text"
@@ -122,15 +122,15 @@ export default function CreateWorkspaceModal({
               onChange={(e) =>
                 setFormData({ ...formData, category: e.target.value })
               }
-              className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg outline-none focus:border-[#193f53] focus:ring-1 focus:ring-[#193f53]/20 disabled:bg-slate-50 disabled:opacity-70 transition-all placeholder:text-slate-400 text-slate-800"
+              className="hm-app-input w-full px-3.5 py-2 text-xs sm:text-sm disabled:bg-[var(--color-paper-2)] disabled:opacity-70 placeholder:text-[var(--color-muted)]"
             />
           </div>
         </div>
 
         {/* Row 2: Deskripsi Perusahaan */}
         <div>
-          <label className="block text-xs font-semibold text-slate-800 mb-1.5">
-            Deskripsi Perusahaan <span className="text-rose-500 font-bold">*</span>
+          <label className="hm-app-label">
+            Deskripsi Perusahaan <span className="text-[var(--color-error-ink)] font-bold">*</span>
           </label>
           <input
             type="text"
@@ -141,13 +141,13 @@ export default function CreateWorkspaceModal({
             onChange={(e) =>
               setFormData({ ...formData, description: e.target.value })
             }
-            className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg outline-none focus:border-[#193f53] focus:ring-1 focus:ring-[#193f53]/20 disabled:bg-slate-50 disabled:opacity-70 transition-all placeholder:text-slate-400 text-slate-800"
+            className="hm-app-input w-full px-3.5 py-2 text-xs sm:text-sm disabled:bg-[var(--color-paper-2)] disabled:opacity-70 placeholder:text-[var(--color-muted)]"
           />
         </div>
 
         {/* Row 3: Alamat Kantor Pusat */}
         <div>
-          <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+          <label className="hm-app-label">
             Alamat Kantor Pusat
           </label>
           <input
@@ -158,14 +158,14 @@ export default function CreateWorkspaceModal({
             onChange={(e) =>
               setFormData({ ...formData, headquartersAddress: e.target.value })
             }
-            className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg outline-none focus:border-[#193f53] focus:ring-1 focus:ring-[#193f53]/20 disabled:bg-slate-50 disabled:opacity-70 transition-all placeholder:text-slate-400 text-slate-800"
+            className="hm-app-input w-full px-3.5 py-2 text-xs sm:text-sm disabled:bg-[var(--color-paper-2)] disabled:opacity-70 placeholder:text-[var(--color-muted)]"
           />
         </div>
 
         {/* Row 4: PIC Name & PIC Phone */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+            <label className="hm-app-label">
               Nama PIC (Penanggung Jawab)
             </label>
             <input
@@ -176,12 +176,12 @@ export default function CreateWorkspaceModal({
               onChange={(e) =>
                 setFormData({ ...formData, picName: e.target.value })
               }
-              className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg outline-none focus:border-[#193f53] focus:ring-1 focus:ring-[#193f53]/20 disabled:bg-slate-50 disabled:opacity-70 transition-all placeholder:text-slate-400 text-slate-800"
+              className="hm-app-input w-full px-3.5 py-2 text-xs sm:text-sm disabled:bg-[var(--color-paper-2)] disabled:opacity-70 placeholder:text-[var(--color-muted)]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+            <label className="hm-app-label">
               Nomor Telepon / Kontak PIC
             </label>
             <input
@@ -192,14 +192,14 @@ export default function CreateWorkspaceModal({
               onChange={(e) =>
                 setFormData({ ...formData, picPhone: e.target.value })
               }
-              className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg outline-none focus:border-[#193f53] focus:ring-1 focus:ring-[#193f53]/20 disabled:bg-slate-50 disabled:opacity-70 transition-all placeholder:text-slate-400 text-slate-800"
+              className="hm-app-input w-full px-3.5 py-2 text-xs sm:text-sm disabled:bg-[var(--color-paper-2)] disabled:opacity-70 placeholder:text-[var(--color-muted)]"
             />
           </div>
         </div>
 
         {/* Row 5: Status Awal */}
         <div>
-          <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+          <label className="hm-app-label">
             Status Awal
           </label>
           <div className="relative">
@@ -212,34 +212,34 @@ export default function CreateWorkspaceModal({
                   status: e.target.value as "Aktif" | "Nonaktif",
                 })
               }
-              className="w-full appearance-none px-3.5 py-2.5 pr-10 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg outline-none focus:border-[#193f53] focus:ring-1 focus:ring-[#193f53]/20 disabled:bg-slate-50 disabled:opacity-70 transition-all text-slate-800 cursor-pointer"
+              className="hm-app-select w-full appearance-none px-3.5 py-2 pr-10 text-xs sm:text-sm disabled:bg-[var(--color-paper-2)] disabled:opacity-70 cursor-pointer"
             >
               <option value="Aktif">Aktif</option>
               <option value="Nonaktif">Nonaktif</option>
             </select>
-            <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <ChevronDown className="w-4 h-4 text-[var(--color-muted)] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
           </div>
         </div>
 
         {/* Action Buttons */}
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5 sm:gap-3 pt-3">
+        <div className="hm-modal-footer flex-col-reverse sm:flex-row">
           <button
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="w-full sm:w-auto px-5 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 rounded-lg transition-colors cursor-pointer text-center"
+            className="hm-app-btn hm-app-btn--secondary w-full sm:w-auto px-5 py-2"
           >
             Batal
           </button>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full sm:w-auto px-5 py-2 text-xs sm:text-sm font-semibold text-white bg-[#193f53] hover:bg-[#143343] disabled:opacity-70 rounded-lg transition-colors shadow-2xs cursor-pointer text-center flex items-center justify-center gap-2 min-w-[155px]"
+            className="hm-app-btn hm-app-btn--primary w-full sm:w-auto px-5 py-2 min-w-[155px]"
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Menyimpan...</span>
+                <Loader2 className="w-4 h-4 motion-safe:animate-spin" aria-hidden="true" />
+                <span>Menyimpan…</span>
               </>
             ) : (
               <span>Simpan Workspace</span>

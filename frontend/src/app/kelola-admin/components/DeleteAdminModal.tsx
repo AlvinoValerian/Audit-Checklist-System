@@ -39,24 +39,24 @@ export default function DeleteAdminModal({
       }
       maxWidth="max-w-lg"
     >
-      <div className="space-y-5">
+      <div className="space-y-4">
         {isDeactivating ? (
           <>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[var(--color-muted)] leading-relaxed">
               Apakah Anda yakin ingin menonaktifkan akun admin{" "}
-              <span className="font-bold text-slate-900">{admin.fullName}</span> (
+              <strong className="font-semibold text-[var(--color-ink)]">{admin.fullName}</strong> (
               {admin.email})? Akses operasional admin ke workspace{" "}
-              <span className="font-semibold text-slate-800">
+              <strong className="font-semibold text-[var(--color-ink)]">
                 {admin.workspaceName}
-              </span>{" "}
+              </strong>{" "}
               akan dinonaktifkan sementara dan pengguna ini tidak dapat mengakses sistem
               hingga diaktifkan kembali.
             </p>
 
             {/* Warning Alert Box */}
-            <div className="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3.5 flex items-start gap-2.5">
-              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-              <p className="text-xs text-amber-800 font-medium leading-relaxed">
+            <div className="hm-app-well--warning p-3.5 flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <p className="text-xs font-medium leading-relaxed">
                 Tindakan ini adalah penonaktifan (soft delete) dan tidak menghapus
                 data akun secara permanen. Anda dapat mengaktifkan kembali akun admin ini
                 kapan saja.
@@ -65,20 +65,20 @@ export default function DeleteAdminModal({
           </>
         ) : (
           <>
-            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[var(--color-muted)] leading-relaxed">
               Apakah Anda yakin ingin mengaktifkan kembali akun admin{" "}
-              <span className="font-bold text-slate-900">{admin.fullName}</span> (
+              <strong className="font-semibold text-[var(--color-ink)]">{admin.fullName}</strong> (
               {admin.email})? Hak akses operasional admin ke workspace{" "}
-              <span className="font-semibold text-slate-800">
+              <strong className="font-semibold text-[var(--color-ink)]">
                 {admin.workspaceName}
-              </span>{" "}
+              </strong>{" "}
               akan dipulihkan.
             </p>
 
             {/* Info Alert Box */}
-            <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-3.5 flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-              <p className="text-xs text-emerald-800 font-medium leading-relaxed">
+            <div className="hm-app-well--success p-3.5 flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <p className="text-xs font-medium leading-relaxed">
                 Akun admin ini akan kembali berstatus Aktif dan dapat login serta
                 mengakses seluruh fitur operasional sistem.
               </p>
@@ -87,12 +87,12 @@ export default function DeleteAdminModal({
         )}
 
         {/* Action Buttons */}
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5 sm:gap-3 pt-2">
+        <div className="hm-modal-footer flex-col-reverse sm:flex-row">
           <button
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="w-full sm:w-auto px-5 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 rounded-lg transition-colors cursor-pointer text-center"
+            className="hm-app-btn hm-app-btn--secondary w-full sm:w-auto px-5 py-2"
           >
             Batal
           </button>
@@ -100,15 +100,13 @@ export default function DeleteAdminModal({
             type="button"
             onClick={onConfirm}
             disabled={isSubmitting}
-            className={`w-full sm:w-auto px-5 py-2.5 text-xs sm:text-sm font-semibold text-white rounded-lg transition-colors shadow-2xs cursor-pointer text-center flex items-center justify-center gap-2 min-w-[190px] ${
-              isDeactivating
-                ? "bg-[#cc0000] hover:bg-[#b30000] disabled:opacity-70"
-                : "bg-emerald-600 hover:bg-emerald-700 disabled:opacity-70"
+            className={`hm-app-btn w-full sm:w-auto px-5 py-2 min-w-[190px] ${
+              isDeactivating ? "hm-app-btn--danger" : "hm-app-btn--success"
             }`}
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                 <span>{isDeactivating ? "Menonaktifkan..." : "Mengaktifkan..."}</span>
               </>
             ) : (

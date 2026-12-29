@@ -91,111 +91,117 @@ export default function DetailHolidayModal({ isOpen, holiday, onClose, onEdit }:
     : matchingSchedules.filter((s) => holiday.schedules?.includes(s.id)).length;
   const berjalanCount = Math.max(0, totalJadwal - diliburkanCount);
 
-  const getStatusColor = (status: HolidayStatus) => {
-    if (status === "Terjadwal") return { bg: "bg-purple-50 text-purple-700", dot: "bg-purple-600" };
-    if (status === "Selesai") return { bg: "bg-emerald-50 text-emerald-700", dot: "bg-emerald-600" };
-    return { bg: "bg-rose-50 text-rose-700", dot: "bg-rose-600" };
+  const getStatusClass = (status: HolidayStatus) => {
+    if (status === "Terjadwal") return "hm-app-badge--neutral";
+    if (status === "Selesai") return "hm-app-badge--success";
+    return "hm-app-badge--error";
   };
-  const colors = getStatusColor(holiday.status);
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-      <div 
-        className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" 
-        onClick={onClose}
-      ></div>
-      
-      <div className="bg-white rounded-2xl w-full max-w-2xl relative flex flex-col max-h-[90vh] shadow-2xl">
+    <div
+      className="hm-modal-backdrop"
+      style={{ zIndex: 450 }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Detail Libur Toko"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="hm-modal-panel max-w-2xl">
         {/* Header Section */}
-        <div className="p-6 pb-4 border-b border-slate-100 flex-shrink-0">
-          <div className="flex justify-between items-start mb-4">
-            <div className="flex gap-2">
-              <div className="px-2.5 py-1 bg-blue-50 text-blue-600 rounded-full text-[11px] font-bold">
+        <div className="hm-modal-head">
+          <div className="min-w-0">
+            <div className="flex flex-wrap gap-2 mb-2">
+              <span className="hm-app-badge hm-app-badge--neutral">
                 {holiday.liburType === "partial" ? "Libur Sebagian (Partial)" : "Libur Toko Penuh (Full)"}
-              </div>
-              <div className={`px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1.5 ${colors.bg}`}>
-                <div className={`w-1.5 h-1.5 rounded-full ${colors.dot}`}></div>
+              </span>
+              <span className={`hm-app-badge ${getStatusClass(holiday.status)}`}>
                 {holiday.status}
-              </div>
+              </span>
             </div>
-            <button onClick={onClose} className="text-slate-400 hover:text-slate-600 transition-colors">
-              <X className="w-5 h-5" />
-            </button>
+            <h2 className="hm-modal-title">Detail Libur Toko &amp; Pengecualian</h2>
+            <p className="hm-modal-subtitle">
+              Informasi lengkap penetapan hari libur operasional dan status jadwal audit cabang.
+            </p>
           </div>
-          
-          <h2 className="text-xl font-bold text-slate-900 mb-1">Detail Libur Toko & Pengecualian</h2>
-          <p className="text-xs text-slate-500">Informasi lengkap penetapan hari libur operasional dan status jadwal audit cabang.</p>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup dialog"
+            className="hm-app-icon-btn hm-app-icon-btn--ghost shrink-0"
+          >
+            <X className="w-4 h-4" aria-hidden="true" />
+          </button>
         </div>
 
         {/* Scrollable Content */}
-        <div className="p-6 overflow-y-auto custom-scrollbar">
+        <div className="hm-modal-body space-y-5">
           {/* Main Info Card */}
-          <div className="border border-slate-200 rounded-xl p-5 mb-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-              <div className="flex gap-4">
-                <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                  <Store className="w-5 h-5" />
-                </div>
+          <div className="hm-app-well border border-[var(--color-rule)] p-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
+              <div className="flex gap-3">
+                <Store className="w-4 h-4 text-[var(--color-accent)] shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
-                  <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Nama Toko</div>
-                  <div className="text-sm font-bold text-slate-900">{holiday.storeName}</div>
-                  <div className="text-xs text-slate-500 mt-0.5">{holiday.storeLocation}</div>
+                  <div className="text-[11px] font-semibold text-[var(--color-muted)] mb-0.5">Nama Toko</div>
+                  <div className="text-sm font-semibold text-[var(--color-ink)]">{holiday.storeName}</div>
+                  <div className="text-xs text-[var(--color-muted)] mt-0.5">{holiday.storeLocation}</div>
                 </div>
               </div>
-              
-              <div className="flex gap-4">
-                <div className="w-10 h-10 rounded-lg bg-slate-50 text-slate-500 flex items-center justify-center shrink-0">
-                  <Calendar className="w-5 h-5" />
-                </div>
+
+              <div className="flex gap-3">
+                <Calendar className="w-4 h-4 text-[var(--color-accent)] shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
-                  <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Periode Libur</div>
-                  <div className="text-sm font-bold text-slate-900">{formattedPeriod}</div>
-                  <div className="text-xs text-slate-500 mt-0.5">(Durasi: {holiday.durationDays} Hari Operasional)</div>
+                  <div className="text-[11px] font-semibold text-[var(--color-muted)] mb-0.5">Periode Libur</div>
+                  <div className="text-sm font-semibold text-[var(--color-ink)] hm-app-num">{formattedPeriod}</div>
+                  <div className="text-xs text-[var(--color-muted)] mt-0.5 hm-app-num">
+                    (Durasi: {holiday.durationDays} Hari Operasional)
+                  </div>
                 </div>
               </div>
             </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-5 border-t border-slate-100">
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-4 border-t border-[var(--color-rule)]">
               <div>
-                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Alasan Penetapan Libur</div>
-                <p className="text-xs text-slate-700 leading-relaxed font-medium break-words max-h-28 overflow-y-auto pr-1">{holiday.reason}</p>
+                <div className="text-[11px] font-semibold text-[var(--color-muted)] mb-1">Alasan Penetapan Libur</div>
+                <p className="text-xs text-[var(--color-ink)] leading-relaxed font-medium break-words max-h-28 overflow-y-auto pr-1">{holiday.reason}</p>
               </div>
               <div>
-                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Dibuat Oleh</div>
-                <div className="text-xs font-bold text-slate-900 flex items-baseline gap-1">
-                  {holiday.createdBy} <span className="font-normal text-slate-500">({holiday.creatorRole})</span>
+                <div className="text-[11px] font-semibold text-[var(--color-muted)] mb-1">Dibuat Oleh</div>
+                <div className="text-xs font-semibold text-[var(--color-ink)] flex items-baseline gap-1">
+                  {holiday.createdBy} <span className="font-normal text-[var(--color-muted)]">({holiday.creatorRole})</span>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Impact Summary */}
-          <div className="mb-6">
+          <div>
             <div className="flex justify-between items-end mb-3">
-              <h3 className="text-sm font-bold text-slate-900">Ringkasan Dampak Jadwal Toko</h3>
-              <div className="text-[11px] text-slate-500">Periode {formattedPeriod}</div>
+              <h3 className="text-sm font-semibold text-[var(--color-ink)] font-[var(--font-display)]">Ringkasan Dampak Jadwal Toko</h3>
+              <div className="text-xs text-[var(--color-muted)] hm-app-num">Periode {formattedPeriod}</div>
             </div>
-            
+
             <div className="grid grid-cols-3 gap-3 mb-3">
-              <div className="border border-slate-200 rounded-xl p-4 text-center">
-                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Total Jadwal di Toko</div>
-                <div className="text-2xl font-extrabold text-slate-900">{totalJadwal}</div>
+              <div className="bg-[var(--color-paper)] border border-[var(--color-rule)] rounded-[var(--radius-input)] p-3.5 text-center">
+                <div className="text-[11px] font-semibold text-[var(--color-muted)] mb-1.5">Total Jadwal di Toko</div>
+                <div className="hm-app-num text-xl font-semibold text-[var(--color-ink)]">{totalJadwal}</div>
               </div>
-              <div className="bg-red-50/50 border border-red-100 rounded-xl p-4 text-center">
-                <div className="text-[10px] font-bold text-red-600 uppercase tracking-wider mb-2">Jadwal Diliburkan</div>
-                <div className="text-2xl font-extrabold text-red-600">{diliburkanCount} Libur</div>
+              <div className="hm-app-well--danger p-3.5 text-center">
+                <div className="text-[11px] font-semibold mb-1.5">Jadwal Diliburkan</div>
+                <div className="hm-app-num text-xl font-semibold">{diliburkanCount} Libur</div>
               </div>
-              <div className="bg-emerald-50/50 border border-emerald-100 rounded-xl p-4 text-center">
-                <div className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider mb-2">Tetap Berjalan</div>
-                <div className="text-2xl font-extrabold text-emerald-600">{berjalanCount} Berjalan</div>
+              <div className="hm-app-well--success p-3.5 text-center">
+                <div className="text-[11px] font-semibold mb-1.5">Tetap Berjalan</div>
+                <div className="hm-app-num text-xl font-semibold">{berjalanCount} Berjalan</div>
               </div>
             </div>
-            
-            <div className="flex items-center gap-2 px-4 py-3 bg-blue-50/50 border border-blue-100 rounded-lg">
-              <Info className="w-4 h-4 text-blue-500 shrink-0" />
-              <p className="text-[11px] text-blue-700 font-medium">
-                {holiday.liburType === "partial" 
-                  ? "Sebagian jadwal audit dinonaktifkan sesuai pengecualian yang diatur." 
+
+            <div className="hm-app-well border border-[var(--color-rule)] flex items-center gap-2 px-4 py-3">
+              <Info className="w-4 h-4 text-[var(--color-accent)] shrink-0" aria-hidden="true" />
+              <p className="text-xs text-[var(--color-muted)] font-medium">
+                {holiday.liburType === "partial"
+                  ? "Sebagian jadwal audit dinonaktifkan sesuai pengecualian yang diatur."
                   : "Semua aktivitas jadwal audit di cabang ini dinonaktifkan sementara selama periode libur."}
               </p>
             </div>
@@ -203,66 +209,64 @@ export default function DetailHolidayModal({ isOpen, holiday, onClose, onEdit }:
 
           {/* Schedule Status List */}
           <div>
-            <h3 className="text-sm font-bold text-slate-900 mb-3">Status Jadwal Audit di Toko Ini</h3>
-            <div className="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-100">
+            <h3 className="text-sm font-semibold text-[var(--color-ink)] mb-3 font-[var(--font-display)]">
+              Status Jadwal Audit di Toko Ini
+            </h3>
+            <div className="border border-[var(--color-rule)] rounded-[var(--radius-input)] overflow-hidden divide-y divide-[var(--color-rule)]">
               {isLoading ? (
-                <div className="p-6 text-center flex items-center justify-center gap-2 text-slate-500 text-xs font-medium">
-                  <Loader2 className="w-4 h-4 animate-spin text-[#193f53]" />
-                  <span>Memuat jadwal toko...</span>
+                <div className="p-6 text-center flex items-center justify-center gap-2 text-[var(--color-muted)] text-xs font-medium">
+                  <Loader2 className="w-4 h-4 motion-safe:animate-spin text-[var(--color-accent)]" aria-hidden="true" />
+                  <span>Memuat jadwal toko…</span>
                 </div>
               ) : matchingSchedules.length === 0 ? (
-                <div className="p-6 text-center text-slate-400 text-xs">
+                <div className="p-6 text-center text-[var(--color-muted)] text-xs">
                   Tidak ada jadwal audit pada hari operasional periode libur ini.
                 </div>
               ) : (
                 matchingSchedules.map((schedule) => {
                   const isLibur = isFullLibur || holiday.schedules?.includes(schedule.id);
                   return (
-                    <div key={schedule.id} className="p-4 flex items-center justify-between">
+                    <div key={schedule.id} className="p-3.5 flex items-center justify-between bg-[var(--color-paper)]">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center shrink-0">
-                          <Clock className="w-4 h-4 text-slate-400" />
-                        </div>
+                        <Clock className="w-4 h-4 text-[var(--color-muted)] shrink-0" aria-hidden="true" />
                         <div>
-                          <div className="text-xs font-bold text-slate-900">{schedule.scheduleName}</div>
-                          <div className="text-[11px] text-slate-500">Waktu: {schedule.timeRange}</div>
+                          <div className="text-xs font-semibold text-[var(--color-ink)]">{schedule.scheduleName}</div>
+                          <div className="text-[11px] text-[var(--color-muted)] hm-app-num">Waktu: {schedule.timeRange}</div>
                         </div>
                       </div>
                       {isLibur ? (
-                        <div className="px-3 py-1 rounded-full border border-red-200 bg-red-50 text-red-600 text-[10px] font-bold">
-                          Libur
-                        </div>
+                        <span className="hm-app-badge hm-app-badge--error">Libur</span>
                       ) : (
-                        <div className="px-3 py-1 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600 text-[10px] font-bold">
-                          Berjalan
-                        </div>
+                        <span className="hm-app-badge hm-app-badge--success">Berjalan</span>
                       )}
                     </div>
                   );
                 })
-              )}  
+              )}
             </div>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-slate-100 flex justify-end items-center gap-3 bg-slate-50 rounded-b-2xl shrink-0">
-          <button 
+        <div className="px-6 py-4 border-t border-[var(--color-rule)] flex justify-end items-center gap-2.5 bg-[var(--color-paper-2)] shrink-0">
+          <button
+            type="button"
             onClick={onClose}
-            className="px-5 py-2.5 bg-white border border-slate-200 text-slate-700 font-semibold text-xs rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
+            className="hm-app-btn hm-app-btn--secondary px-5 focus-visible:outline-2 focus-visible:outline-[var(--color-focus)]"
           >
             Tutup
           </button>
           {holiday.status !== "Selesai" && holiday.status !== "Dibatalkan" && (
-            <button 
+            <button
+              type="button"
               onClick={() => {
                 onClose();
                 onEdit();
               }}
-              className="flex items-center gap-2 px-5 py-2.5 bg-[#193f53] hover:bg-[#143343] text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer"
+              className="hm-app-btn hm-app-btn--primary px-5 focus-visible:outline-2 focus-visible:outline-[var(--color-focus)]"
             >
-              <Pencil className="w-3.5 h-3.5" />
-              Edit Libur Toko
+              <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Edit Libur Toko</span>
             </button>
           )}
         </div>

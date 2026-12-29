@@ -487,11 +487,11 @@ export default function DivisiTeknisPage() {
         {/* 2. Control Bar (Search, Filters & Add Button) */}
         <div
           id="teknis-table-section"
-          className="hm-app-card scroll-mt-6 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+          className="hm-app-card scroll-mt-6 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
         >
           {/* Search Box */}
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[var(--color-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
             <input
               type="text"
               value={searchQuery}
@@ -500,14 +500,14 @@ export default function DivisiTeknisPage() {
                 setCurrentPage(1);
               }}
               placeholder="Cari nama, email, nomor telepon, atau spesialisasi..."
-              className="w-full pl-10 pr-4 py-2.5 bg-[#f4f6f6] border border-[#e2e8ea] rounded-full text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#06232c]/15 focus:border-[#06232c]"
+              className="hm-app-input w-full pl-9 pr-4 py-2 text-xs font-medium"
             />
           </div>
 
           {/* Filter Pills & Add Button */}
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             {/* Status Filter */}
-            <div className="flex items-center gap-1 bg-[#f4f6f6] p-1 rounded-full border border-[#e2e8ea]">
+            <div className="flex items-center gap-1 bg-[var(--color-paper-2)] p-1 rounded-[var(--radius-input)] border border-[var(--color-rule)]">
               {(["Semua", "Aktif", "Nonaktif"] as const).map((st) => (
                 <button
                   key={st}
@@ -516,10 +516,10 @@ export default function DivisiTeknisPage() {
                     setStatusFilter(st);
                     setCurrentPage(1);
                   }}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                  className={`px-3 py-1 rounded-[var(--radius-input)] text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-focus)] ${
                     statusFilter === st
-                      ? "bg-white text-[#0b1f26] shadow-2xs font-bold"
-                      : "text-slate-500 hover:text-slate-800"
+                      ? "bg-[var(--color-paper)] text-[var(--color-ink)] shadow-2xs"
+                      : "text-[var(--color-muted)] hover:text-[var(--color-ink)]"
                   }`}
                 >
                   {st}
@@ -535,7 +535,8 @@ export default function DivisiTeknisPage() {
                   setSpecializationFilter(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="px-3.5 py-2 rounded-full border border-[#cfd8da] bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#06232c]/15 cursor-pointer max-w-[180px]"
+                aria-label="Filter spesialisasi"
+                className="hm-app-select px-3 py-2 text-xs font-medium cursor-pointer max-w-[190px]"
               >
                 <option value="Semua">Semua Spesialisasi</option>
                 {uniqueSpecializations.map((spec) => (
@@ -550,9 +551,9 @@ export default function DivisiTeknisPage() {
             <button
               type="button"
               onClick={() => setIsCreateOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#06232c] hover:bg-[#0c3a48] text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
+              className="hm-app-btn hm-app-btn--primary"
             >
-              <Plus className="w-4 h-4 stroke-[2.5]" />
+              <Plus className="w-4 h-4 stroke-[2.2]" aria-hidden="true" />
               <span>Tambah User Teknis</span>
             </button>
           </div>
@@ -561,25 +562,25 @@ export default function DivisiTeknisPage() {
         {/* 3. Main Data Table */}
         <div className="hm-app-card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="hm-app-table">
               <thead>
-                <tr className="bg-slate-50/70 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider text-[10px]">
-                  <th className="py-3.5 px-4">Personil Teknis</th>
-                  <th className="py-3.5 px-4">Kontak</th>
-                  <th className="py-3.5 px-4">Spesialisasi</th>
-                  <th className="py-3.5 px-4">Lingkungan Kerja</th>
-                  <th className="py-3.5 px-4 text-center">Status</th>
-                  <th className="py-3.5 px-4 text-center">Terdaftar</th>
-                  <th className="py-3.5 px-4 text-right pr-6">Aksi</th>
+                <tr>
+                  <th className="py-3 px-4">Personil Teknis</th>
+                  <th className="py-3 px-4">Kontak</th>
+                  <th className="py-3 px-4">Spesialisasi</th>
+                  <th className="py-3 px-4">Lingkungan Kerja</th>
+                  <th className="py-3 px-4 text-center">Status</th>
+                  <th className="py-3 px-4 text-center">Terdaftar</th>
+                  <th className="py-3 px-4 text-right pr-6">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="text-xs">
                 {isLoading ? (
                   <TableSkeleton rows={itemsPerPage} cols={7} hasThumbnail={true} />
                 ) : paginatedUsers.length === 0 ? (
                   <EmptyStateTable
                     colSpan={7}
-                    icon={<Wrench className="w-6 h-6 text-slate-400 stroke-[1.8]" />}
+                    icon={<Wrench className="w-6 h-6 text-[var(--color-muted)] stroke-[1.8]" />}
                     title={isFiltered ? "Tidak Ada Personil Teknis Yang Cocok" : "Tidak Ada Personil Divisi Teknis"}
                     description={
                       isFiltered
@@ -598,22 +599,22 @@ export default function DivisiTeknisPage() {
                     return (
                       <tr
                         key={user.id}
-                        className={`group hover:bg-slate-50/70 transition-colors ${
-                          isInactive ? "bg-slate-50/40 opacity-75" : ""
+                        className={`group ${
+                          isInactive ? "opacity-65" : ""
                         }`}
                       >
                         {/* 1. Nama & Email */}
                         <td className="relative py-3.5 px-4">
-                          <div className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-[#193f53] rounded-r opacity-0 group-hover:opacity-100 transition-opacity" />
+                          <div className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-[var(--color-accent)] rounded-r opacity-0 group-hover:opacity-100 transition-opacity" />
                           <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-xl bg-[#193f53] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
+                            <div className="w-8 h-8 rounded-[var(--radius-input)] bg-[var(--color-accent)] text-[var(--color-accent-ink)] flex items-center justify-center font-semibold text-xs shrink-0">
                               {user.fullName.charAt(0).toUpperCase()}
                             </div>
                             <div className="min-w-0">
-                              <span className="font-bold text-slate-900 block truncate max-w-[200px]">
+                              <span className="font-semibold text-[var(--color-ink)] block truncate max-w-[200px]">
                                 {user.fullName}
                               </span>
-                              <span className="text-[11px] text-slate-400 block truncate max-w-[200px]">
+                              <span className="text-[11px] text-[var(--color-muted)] block truncate max-w-[200px]">
                                 {user.email}
                               </span>
                             </div>
@@ -621,25 +622,25 @@ export default function DivisiTeknisPage() {
                         </td>
 
                         {/* 2. Kontak */}
-                        <td className="py-3.5 px-4 whitespace-nowrap text-slate-600 font-medium">
-                          <div className="flex items-center gap-1.5">
-                            <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <td className="py-3.5 px-4 whitespace-nowrap text-[var(--color-ink-2)] font-medium">
+                          <div className="flex items-center gap-1.5 hm-app-num">
+                            <Phone className="w-3.5 h-3.5 text-[var(--color-muted)] shrink-0" aria-hidden="true" />
                             <span>{user.phone && user.phone !== "-" ? user.phone : "Tidak ada"}</span>
                           </div>
                         </td>
 
                         {/* 3. Spesialisasi Divisi */}
                         <td className="py-3.5 px-4">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 text-xs font-semibold max-w-[220px]">
-                            <Cpu className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                          <span className="hm-app-badge hm-app-badge--neutral max-w-[220px]">
+                            <Cpu className="w-3 h-3 shrink-0" aria-hidden="true" />
                             <span className="truncate">{user.specialization}</span>
                           </span>
                         </td>
 
                         {/* 4. Lingkungan Kerja */}
                         <td className="py-3.5 px-4">
-                          <div className="inline-flex items-center gap-1.5 text-slate-700 font-semibold text-xs">
-                            <Building2 className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                          <div className="inline-flex items-center gap-1.5 text-[var(--color-ink)] font-medium text-xs">
+                            <Building2 className="w-3.5 h-3.5 text-[var(--color-accent)] shrink-0" aria-hidden="true" />
                             <span className="truncate max-w-[180px]">
                               Sandbox Internal Teknis
                             </span>
@@ -649,20 +650,18 @@ export default function DivisiTeknisPage() {
                         {/* 5. Status */}
                         <td className="py-3.5 px-4 text-center whitespace-nowrap">
                           {user.status === "Aktif" ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                            <span className="hm-app-badge hm-app-badge--success">
                               Aktif
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                            <span className="hm-app-badge hm-app-badge--error">
                               Nonaktif
                             </span>
                           )}
                         </td>
 
                         {/* 6. Terdaftar */}
-                        <td className="py-3.5 px-4 text-center whitespace-nowrap text-slate-500 text-[11px]">
+                        <td className="py-3.5 px-4 text-center whitespace-nowrap text-[var(--color-muted)] hm-app-num text-[11px]">
                           {user.createdAt || "-"}
                         </td>
 

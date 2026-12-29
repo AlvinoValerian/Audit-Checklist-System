@@ -182,7 +182,7 @@ export default function FernlyBentoDashboard({
   title = "",
   subtitle = "",
   hideHeader = false,
-  kpiTone = "board",
+  kpiTone = "light",
   primaryAction,
   secondaryAction,
   headerExtra,
@@ -249,60 +249,60 @@ export default function FernlyBentoDashboard({
     : "lg:col-span-5";
 
   const darkClockCard = darkClock ? (
-    <div className="lg:col-span-3 relative overflow-hidden hm-app-card--board p-4 flex flex-col justify-between min-h-[168px]">
+    <div className="lg:col-span-3 relative overflow-hidden hm-app-card p-4 flex flex-col justify-between min-h-[168px]">
       <svg
         aria-hidden
         viewBox="0 0 300 220"
         preserveAspectRatio="none"
-        className="pointer-events-none absolute inset-0 w-full h-full opacity-30"
+        className="pointer-events-none absolute inset-0 w-full h-full opacity-55"
       >
         <path
           d="M -20 40 C 60 10, 120 90, 210 55 C 260 35, 290 20, 320 40"
           fill="none"
-          stroke="var(--color-accent-light)"
-          strokeWidth="1.2"
+          stroke="var(--color-rule)"
+          strokeWidth="1.1"
         />
         <path
           d="M -20 75 C 70 45, 130 125, 220 90 C 265 72, 295 58, 325 78"
           fill="none"
-          stroke="var(--color-accent-light)"
-          strokeWidth="1.2"
+          stroke="var(--color-rule)"
+          strokeWidth="1.1"
         />
         <path
           d="M -20 115 C 65 85, 135 165, 225 130 C 270 112, 295 98, 325 118"
           fill="none"
-          stroke="var(--color-accent-light)"
-          strokeWidth="1.2"
+          stroke="var(--color-rule)"
+          strokeWidth="1.1"
         />
         <path
           d="M -20 155 C 75 125, 145 200, 235 168 C 275 152, 300 140, 325 158"
           fill="none"
-          stroke="var(--color-accent-light)"
-          strokeWidth="1.2"
+          stroke="var(--color-rule)"
+          strokeWidth="1.1"
         />
         <path
           d="M -20 192 C 80 165, 150 230, 240 200 C 280 186, 300 175, 325 190"
           fill="none"
-          stroke="var(--color-accent-light)"
-          strokeWidth="1.2"
+          stroke="var(--color-rule)"
+          strokeWidth="1.1"
         />
       </svg>
 
       <div className="relative z-10 flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-[var(--color-paper-3)] truncate">
+        <span className="text-xs font-semibold text-[var(--color-muted)] truncate">
           {darkClock.title}
         </span>
-        <span className="hm-app-badge hm-app-badge--board shrink-0">
+        <span className="hm-app-badge hm-app-badge--neutral shrink-0">
           {darkClock.roleBadgeIcon}
           {darkClock.roleBadge}
         </span>
       </div>
 
       <div className="relative z-10 text-center my-2">
-        <div className="hm-app-num text-[24px] sm:text-[26px] font-semibold leading-none text-[var(--color-board-type)]">
+        <div className="hm-app-num text-[24px] sm:text-[26px] font-semibold leading-none text-[var(--color-ink)]">
           {clockText}
         </div>
-        <p className="text-[11px] text-[var(--color-paper-3)] opacity-85 mt-1.5 truncate">
+        <p className="text-[11px] text-[var(--color-muted)] mt-1.5 truncate">
           {darkClock.subtitle}
         </p>
       </div>
@@ -314,10 +314,10 @@ export default function FernlyBentoDashboard({
             type="button"
             onClick={act.onClick}
             title={act.title}
-            className={`w-9 h-9 rounded-full flex items-center justify-center cursor-pointer motion-reduce:transition-none motion-reduce:hover:translate-y-0 transition-transform duration-150 hover:-translate-y-0.5 hm-nav-focus ${
+            className={`w-9 h-9 rounded-full flex items-center justify-center cursor-pointer motion-reduce:transition-none motion-reduce:hover:translate-y-0 transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] ${
               act.variant === "white"
-                ? "bg-[var(--color-board-type)] text-[var(--color-board)] hover:bg-[var(--color-paper-3)]"
-                : "bg-[var(--color-accent-mid)] hover:bg-[var(--color-accent-light)] text-[var(--color-board-type)] border border-white/15"
+                ? "bg-[var(--color-accent)] text-[var(--color-accent-ink)] hover:bg-[var(--color-accent-2)]"
+                : "bg-[var(--color-paper-2)] text-[var(--color-ink)] border border-[var(--color-rule)] hover:bg-[var(--color-accent-soft)]"
             }`}
           >
             {act.icon}

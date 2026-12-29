@@ -150,8 +150,8 @@ export default function EditAdminModal({
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Nama Lengkap */}
         <div>
-          <label className="block text-xs font-semibold text-slate-800 mb-1.5">
-            Nama Lengkap <span className="text-rose-500 font-bold">*</span>
+          <label className="hm-app-label">
+            Nama Lengkap <span className="text-[var(--color-error-ink)] font-bold">*</span>
           </label>
           <input
             type="text"
@@ -162,14 +162,14 @@ export default function EditAdminModal({
             onChange={(e) =>
               setFormData({ ...formData, fullName: e.target.value })
             }
-            className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg outline-none focus:border-[#193f53] focus:ring-1 focus:ring-[#193f53]/20 disabled:bg-slate-50 disabled:opacity-70 transition-all placeholder:text-slate-400 text-slate-800"
+            className="hm-app-input w-full px-3.5 py-2 text-xs sm:text-sm disabled:bg-[var(--color-paper-2)] disabled:opacity-70 placeholder:text-[var(--color-muted)]"
           />
         </div>
 
         {/* Email */}
         <div>
-          <label className="block text-xs font-semibold text-slate-800 mb-1.5">
-            Email <span className="text-rose-500 font-bold">*</span>
+          <label className="hm-app-label">
+            Email <span className="text-[var(--color-error-ink)] font-bold">*</span>
           </label>
           <input
             type="email"
@@ -180,7 +180,7 @@ export default function EditAdminModal({
             onChange={(e) =>
               setFormData({ ...formData, email: e.target.value })
             }
-            className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg outline-none focus:border-[#193f53] focus:ring-1 focus:ring-[#193f53]/20 disabled:bg-slate-50 disabled:opacity-70 transition-all placeholder:text-slate-400 text-slate-800"
+            className="hm-app-input w-full px-3.5 py-2 text-xs sm:text-sm disabled:bg-[var(--color-paper-2)] disabled:opacity-70 placeholder:text-[var(--color-muted)]"
           />
         </div>
 
@@ -188,8 +188,8 @@ export default function EditAdminModal({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {/* Workspace Penugasan */}
           <div>
-            <label className="block text-xs font-semibold text-slate-800 mb-1.5">
-              Workspace Penugasan <span className="text-rose-500 font-bold">*</span>
+            <label className="hm-app-label">
+              Workspace Penugasan <span className="text-[var(--color-error-ink)] font-bold">*</span>
             </label>
             <div className="relative">
               {isSuperAdmin ? (
@@ -199,7 +199,7 @@ export default function EditAdminModal({
                   readOnly
                   disabled
                   title="Workspace Super Admin mencakup seluruh sistem dan tidak dapat diubah"
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-100 border border-slate-200 rounded-lg text-slate-500 font-medium cursor-not-allowed select-none"
+                  className="hm-app-input w-full px-3.5 py-2 text-xs sm:text-sm bg-[var(--color-paper-2)] text-[var(--color-muted)] font-medium cursor-not-allowed select-none"
                 />
               ) : (
                 <>
@@ -213,7 +213,7 @@ export default function EditAdminModal({
                         workspaceName: e.target.value,
                       })
                     }
-                    className="w-full appearance-none px-3.5 py-2.5 pr-10 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg outline-none focus:border-[#193f53] focus:ring-1 focus:ring-[#193f53]/20 disabled:bg-slate-50 disabled:opacity-70 transition-all text-slate-800 cursor-pointer"
+                    className="hm-app-select w-full appearance-none px-3.5 py-2 pr-10 text-xs sm:text-sm disabled:bg-[var(--color-paper-2)] disabled:opacity-70 cursor-pointer"
                   >
                     <option value="" disabled>
                       Pilih workspace
@@ -233,14 +233,14 @@ export default function EditAdminModal({
                           key={ws.id}
                           value={ws.name}
                           disabled={!isCurrentWs}
-                          className={!isCurrentWs ? "text-slate-400 bg-slate-50" : ""}
+                          className={!isCurrentWs ? "text-[var(--color-muted)] bg-[var(--color-paper-2)]" : ""}
                         >
                           {ws.name} (Nonaktif - Tidak dapat dipilih)
                         </option>
                       );
                     })}
                   </select>
-                  <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <ChevronDown className="w-4 h-4 text-[var(--color-muted)] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                 </>
               )}
             </div>
@@ -248,7 +248,7 @@ export default function EditAdminModal({
 
           {/* Role Akun (Permanen, Tanpa Dropdown) */}
           <div>
-            <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+            <label className="hm-app-label">
               Role Akun
             </label>
             <input
@@ -257,7 +257,7 @@ export default function EditAdminModal({
               readOnly
               disabled
               title={`Role ${admin.role} bersifat permanen dan tidak dapat diubah`}
-              className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-100 border border-slate-200 rounded-lg text-slate-600 font-semibold cursor-not-allowed select-none"
+              className="hm-app-input w-full px-3.5 py-2 text-xs sm:text-sm bg-[var(--color-paper-2)] text-[var(--color-muted)] font-semibold cursor-not-allowed select-none"
             />
           </div>
         </div>
@@ -265,7 +265,7 @@ export default function EditAdminModal({
         {/* Nama Perusahaan / Unit (khusus Super Admin) */}
         {isSuperAdmin && (
           <div>
-            <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+            <label className="hm-app-label">
               Nama Perusahaan / Unit
             </label>
             <input
@@ -276,14 +276,14 @@ export default function EditAdminModal({
               onChange={(e) =>
                 setFormData({ ...formData, companyName: e.target.value })
               }
-              className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg outline-none focus:border-[#193f53] focus:ring-1 focus:ring-[#193f53]/20 disabled:bg-slate-50 disabled:opacity-70 transition-all placeholder:text-slate-400 text-slate-800"
+              className="hm-app-input w-full px-3.5 py-2 text-xs sm:text-sm disabled:bg-[var(--color-paper-2)] disabled:opacity-70 placeholder:text-[var(--color-muted)]"
             />
           </div>
         )}
 
         {/* Status Akun */}
         <div>
-          <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+          <label className="hm-app-label">
             Status Akun
           </label>
           {isSuperAdmin ? (
@@ -293,7 +293,7 @@ export default function EditAdminModal({
               readOnly
               disabled
               title="Akun Super Admin selalu berstatus aktif dan bersifat permanen"
-              className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-100 border border-slate-200 rounded-lg text-emerald-700 font-semibold cursor-not-allowed select-none"
+              className="hm-app-input w-full px-3.5 py-2 text-xs sm:text-sm bg-[var(--color-paper-2)] text-[var(--color-success-ink)] font-semibold cursor-not-allowed select-none"
             />
           ) : (
             <div className="relative">
@@ -306,12 +306,12 @@ export default function EditAdminModal({
                     status: e.target.value as "Aktif" | "Nonaktif",
                   })
                 }
-                className="w-full appearance-none px-3.5 py-2.5 pr-10 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg outline-none focus:border-[#193f53] focus:ring-1 focus:ring-[#193f53]/20 disabled:bg-slate-50 disabled:opacity-70 transition-all text-slate-800 cursor-pointer"
+                className="hm-app-select w-full appearance-none px-3.5 py-2 pr-10 text-xs sm:text-sm disabled:bg-[var(--color-paper-2)] disabled:opacity-70 cursor-pointer"
               >
                 <option value="Aktif">Aktif</option>
                 <option value="Nonaktif">Nonaktif</option>
               </select>
-              <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown className="w-4 h-4 text-[var(--color-muted)] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
             </div>
           )}
         </div>
@@ -322,9 +322,9 @@ export default function EditAdminModal({
             type="button"
             disabled={isSubmitting}
             onClick={() => setShowPasswordSection(!showPasswordSection)}
-            className="flex items-center gap-1.5 text-xs font-medium text-sky-600 hover:text-sky-700 disabled:opacity-50 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-accent)] hover:text-[var(--color-accent-2)] disabled:opacity-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-focus)] rounded"
           >
-            <Lock className="w-3.5 h-3.5" />
+            <Lock className="w-3.5 h-3.5" aria-hidden="true" />
             <span>
               {showPasswordSection
                 ? "Batal Ubah Password"
@@ -335,13 +335,13 @@ export default function EditAdminModal({
 
         {/* Ganti Password Section */}
         {showPasswordSection && (
-          <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
-            <p className="text-[11px] text-slate-500">
+          <div className="hm-app-well border border-[var(--color-rule)] p-3.5 space-y-3">
+            <p className="text-xs text-[var(--color-muted)]">
               Isi field di bawah hanya jika ingin mengubah atau me-reset password akun admin ini.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="hm-app-label">
                   Password Baru
                 </label>
                 <div className="relative">
@@ -353,24 +353,25 @@ export default function EditAdminModal({
                     onChange={(e) =>
                       setFormData({ ...formData, newPassword: e.target.value })
                     }
-                    className="w-full pl-3 pr-9 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg outline-none focus:border-[#193f53] disabled:bg-slate-50 disabled:opacity-70 transition-all text-slate-800"
+                    className="hm-app-input w-full pl-3 pr-9 py-2 text-xs sm:text-sm disabled:bg-[var(--color-paper-2)] disabled:opacity-70"
                   />
                   <button
                     type="button"
+                    aria-label={showNewPassword ? "Sembunyikan password baru" : "Lihat password baru"}
                     onClick={() => setShowNewPassword(!showNewPassword)}
-                    className="text-slate-400 hover:text-slate-600 absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                    className="text-[var(--color-muted)] hover:text-[var(--color-ink)] absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-focus)] rounded"
                   >
                     {showNewPassword ? (
-                      <Eye className="w-3.5 h-3.5" />
+                      <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                     ) : (
-                      <EyeOff className="w-3.5 h-3.5" />
+                      <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
                     )}
                   </button>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="hm-app-label">
                   Konfirmasi Password Baru
                 </label>
                 <div className="relative">
@@ -385,17 +386,18 @@ export default function EditAdminModal({
                         confirmNewPassword: e.target.value,
                       })
                     }
-                    className="w-full pl-3 pr-9 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg outline-none focus:border-[#193f53] disabled:bg-slate-50 disabled:opacity-70 transition-all text-slate-800"
+                    className="hm-app-input w-full pl-3 pr-9 py-2 text-xs sm:text-sm disabled:bg-[var(--color-paper-2)] disabled:opacity-70"
                   />
                   <button
                     type="button"
+                    aria-label={showConfirmPassword ? "Sembunyikan konfirmasi password" : "Lihat konfirmasi password"}
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="text-slate-400 hover:text-slate-600 absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                    className="text-[var(--color-muted)] hover:text-[var(--color-ink)] absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-focus)] rounded"
                   >
                     {showConfirmPassword ? (
-                      <Eye className="w-3.5 h-3.5" />
+                      <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                     ) : (
-                      <EyeOff className="w-3.5 h-3.5" />
+                      <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
                     )}
                   </button>
                 </div>
@@ -405,31 +407,31 @@ export default function EditAdminModal({
         )}
 
         {/* Info Alert Box */}
-        <div className="bg-sky-50/70 border border-sky-100 rounded-xl p-3 flex items-start gap-2.5">
-          <Info className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
-          <p className="text-xs text-sky-800 leading-relaxed">
+        <div className="hm-app-well border border-[var(--color-rule)] p-3 flex items-start gap-2.5">
+          <Info className="w-4 h-4 text-[var(--color-accent)] shrink-0 mt-0.5" aria-hidden="true" />
+          <p className="text-xs text-[var(--color-muted)] leading-relaxed">
             Perubahan hak akses dan penugasan workspace akan langsung berlaku saat disimpan.
           </p>
         </div>
 
         {/* Action Buttons */}
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5 sm:gap-3 pt-3">
+        <div className="hm-modal-footer flex-col-reverse sm:flex-row">
           <button
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="w-full sm:w-auto px-5 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 rounded-lg transition-colors cursor-pointer text-center"
+            className="hm-app-btn hm-app-btn--secondary w-full sm:w-auto px-5 py-2"
           >
             Batal
           </button>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full sm:w-auto px-5 py-2 text-xs sm:text-sm font-semibold text-white bg-[#193f53] hover:bg-[#143343] disabled:opacity-70 rounded-lg transition-colors shadow-2xs cursor-pointer text-center flex items-center justify-center gap-2 min-w-[160px]"
+            className="hm-app-btn hm-app-btn--primary w-full sm:w-auto px-5 py-2 min-w-[160px]"
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                 <span>Menyimpan...</span>
               </>
             ) : (

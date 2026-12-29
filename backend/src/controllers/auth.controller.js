@@ -5,6 +5,7 @@ const { encryptImageData } = require('../utils/imageCrypto');
 const { findEmailConflict } = require('../utils/emailUniqueness');
 const {
   AUTH_COOKIE_NAME,
+  isWebBrowserRequest,
   getJwtSecret,
   ensureTokenVersionColumns,
   getRecordTokenVersion,
@@ -492,12 +493,12 @@ exports.login = async (req, res) => {
     }
 
     if (staff) {
-      if (STAFF_WEB_LOGIN_BLOCKED) {
+      if (STAFF_WEB_LOGIN_BLOCKED && isWebBrowserRequest(req)) {
         clearAuthCookie(req, res);
         return res.status(403).json({
           status: 'error',
           code: 'STAFF_WEB_ACCESS_BLOCKED',
-          message: 'Akses web untuk akun Staff saat ini diblokir sementara. Data akun Anda tetap tersimpan aman.',
+          message: 'Akses web untuk akun Staff saat ini diblokir sementara. Gunakan aplikasi mobile atau hubungi admin.',
         });
       }
 
@@ -636,7 +637,7 @@ exports.refresh = async (req, res) => {
     }
 
     const isStaff = isStaffRole(user);
-    if (isStaff && STAFF_WEB_LOGIN_BLOCKED) {
+    if (isStaff && STAFF_WEB_LOGIN_BLOCKED && isWebBrowserRequest(req)) {
       clearAuthCookie(req, res);
       return res.status(403).json({
         status: 'error',
@@ -744,6 +745,14 @@ exports.getMe = async (req, res) => {
     }
 
     if (isStaffRole(authUser)) {
+      if (STAFF_WEB_LOGIN_BLOCKED && isWebBrowserRequest(req)) {
+        clearAuthCookie(req, res);
+        return res.status(403).json({
+          status: 'error',
+          code: 'STAFF_WEB_ACCESS_BLOCKED',
+          message: 'Akses web untuk akun Staff saat ini diblokir sementara.',
+        });
+      }
       const st = await prisma.staff.findUnique({
         where: { staff_id: BigInt(authUser.rawId) },
         include: {

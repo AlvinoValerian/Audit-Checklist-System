@@ -51,26 +51,34 @@ export default function AdminStats({ stats }: AdminStatsProps) {
         return (
           <div
             key={card.id}
-            className="hm-app-card--board relative overflow-hidden p-4 flex flex-col justify-between min-h-[118px]"
+            className="hm-app-card relative overflow-hidden p-4 flex flex-col justify-between min-h-[118px]"
           >
             <div className="flex items-center justify-between gap-2 relative z-10">
-              <span className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight">
+              <span className="text-xs font-medium text-[var(--color-muted)] tracking-tight">
                 {card.title}
               </span>
-              <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)] border border-[var(--color-rule)] flex items-center justify-center shrink-0">
                 <Icon className="w-3.5 h-3.5 stroke-[2.2]" />
               </div>
             </div>
 
             <div className="mt-2 relative z-10">
-              <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold tracking-tight leading-none text-[var(--color-board-type)]">
+              <div className="hm-app-num text-[28px] sm:text-[32px] font-semibold tracking-tight leading-none text-[var(--color-ink)]">
                 {card.value}
               </div>
-              <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
-                <span className="hm-app-badge hm-app-badge--board hm-app-num shrink-0">
+              <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
+                <span
+                  className={`hm-app-badge ${
+                    card.id === "inactive-admins" && stats.inactiveAdmins > 0
+                      ? "hm-app-badge--warning"
+                      : card.id === "active-admins"
+                      ? "hm-app-badge--success"
+                      : "hm-app-badge--neutral"
+                  } hm-app-num shrink-0`}
+                >
                   {card.badge}
                 </span>
-                <span className="truncate opacity-90">{card.subtitle}</span>
+                <span className="truncate">{card.subtitle}</span>
               </div>
             </div>
           </div>

@@ -161,8 +161,8 @@ export default function CreateAdminModal({
       <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
         {/* Nama Lengkap */}
         <div>
-          <label className="block text-xs font-semibold text-slate-800 mb-1.5">
-            Nama Lengkap <span className="text-rose-500 font-bold">*</span>
+          <label className="hm-app-label">
+            Nama Lengkap <span className="text-[var(--color-error-ink)] font-bold">*</span>
           </label>
           <input
             type="text"
@@ -175,14 +175,14 @@ export default function CreateAdminModal({
             onChange={(e) =>
               setFormData({ ...formData, fullName: e.target.value })
             }
-            className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg outline-none focus:border-[#193f53] focus:ring-1 focus:ring-[#193f53]/20 disabled:bg-slate-50 disabled:opacity-70 transition-all placeholder:text-slate-400 text-slate-800"
+            className="hm-app-input w-full px-3.5 py-2 text-xs sm:text-sm disabled:bg-[var(--color-paper-2)] disabled:opacity-70 placeholder:text-[var(--color-muted)]"
           />
         </div>
 
         {/* Email */}
         <div>
-          <label className="block text-xs font-semibold text-slate-800 mb-1.5">
-            Email <span className="text-rose-500 font-bold">*</span>
+          <label className="hm-app-label">
+            Email <span className="text-[var(--color-error-ink)] font-bold">*</span>
           </label>
           <input
             type="email"
@@ -195,15 +195,15 @@ export default function CreateAdminModal({
             onChange={(e) =>
               setFormData({ ...formData, email: e.target.value })
             }
-            className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg outline-none focus:border-[#193f53] focus:ring-1 focus:ring-[#193f53]/20 disabled:bg-slate-50 disabled:opacity-70 transition-all placeholder:text-slate-400 text-slate-800"
+            className="hm-app-input w-full px-3.5 py-2 text-xs sm:text-sm disabled:bg-[var(--color-paper-2)] disabled:opacity-70 placeholder:text-[var(--color-muted)]"
           />
         </div>
 
         {/* Password & Konfirmasi Password */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label className="block text-xs font-semibold text-slate-800 mb-1.5">
-              Password <span className="text-rose-500 font-bold">*</span>
+            <label className="hm-app-label">
+              Password <span className="text-[var(--color-error-ink)] font-bold">*</span>
             </label>
             <div className="relative">
               <input
@@ -217,25 +217,26 @@ export default function CreateAdminModal({
                 onChange={(e) =>
                   setFormData({ ...formData, password: e.target.value })
                 }
-                className="w-full pl-3.5 pr-10 py-2.5 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg outline-none focus:border-[#193f53] focus:ring-1 focus:ring-[#193f53]/20 disabled:bg-slate-50 disabled:opacity-70 transition-all placeholder:text-slate-400 text-slate-800"
+                className="hm-app-input w-full pl-3.5 pr-10 py-2 text-xs sm:text-sm disabled:bg-[var(--color-paper-2)] disabled:opacity-70 placeholder:text-[var(--color-muted)]"
               />
               <button
                 type="button"
+                aria-label={showPassword ? "Sembunyikan password" : "Lihat password"}
                 onClick={() => setShowPassword(!showPassword)}
-                className="text-slate-400 hover:text-slate-600 absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
+                className="text-[var(--color-muted)] hover:text-[var(--color-ink)] absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-focus)] rounded"
               >
                 {showPassword ? (
-                  <Eye className="w-4 h-4" />
+                  <Eye className="w-4 h-4" aria-hidden="true" />
                 ) : (
-                  <EyeOff className="w-4 h-4" />
+                  <EyeOff className="w-4 h-4" aria-hidden="true" />
                 )}
               </button>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-800 mb-1.5">
-              Konfirmasi Password <span className="text-rose-500 font-bold">*</span>
+            <label className="hm-app-label">
+              Konfirmasi Password <span className="text-[var(--color-error-ink)] font-bold">*</span>
             </label>
             <div className="relative">
               <input
@@ -252,17 +253,18 @@ export default function CreateAdminModal({
                     confirmPassword: e.target.value,
                   })
                 }
-                className="w-full pl-3.5 pr-10 py-2.5 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg outline-none focus:border-[#193f53] focus:ring-1 focus:ring-[#193f53]/20 disabled:bg-slate-50 disabled:opacity-70 transition-all placeholder:text-slate-400 text-slate-800"
+                className="hm-app-input w-full pl-3.5 pr-10 py-2 text-xs sm:text-sm disabled:bg-[var(--color-paper-2)] disabled:opacity-70 placeholder:text-[var(--color-muted)]"
               />
               <button
                 type="button"
+                aria-label={showConfirmPassword ? "Sembunyikan konfirmasi password" : "Lihat konfirmasi password"}
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="text-slate-400 hover:text-slate-600 absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
+                className="text-[var(--color-muted)] hover:text-[var(--color-ink)] absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-focus)] rounded"
               >
                 {showConfirmPassword ? (
-                  <Eye className="w-4 h-4" />
+                  <Eye className="w-4 h-4" aria-hidden="true" />
                 ) : (
-                  <EyeOff className="w-4 h-4" />
+                  <EyeOff className="w-4 h-4" aria-hidden="true" />
                 )}
               </button>
             </div>
@@ -273,7 +275,7 @@ export default function CreateAdminModal({
         {isCreatingSuperAdmin ? (
           <div className="space-y-3.5">
             <div>
-              <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+              <label className="hm-app-label">
                 Cakupan Workspace
               </label>
               <input
@@ -281,12 +283,12 @@ export default function CreateAdminModal({
                 value="Pusat / Semua Workspace (Independen)"
                 readOnly
                 disabled
-                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-100 border border-slate-200 rounded-lg text-slate-600 font-medium cursor-not-allowed select-none"
+                className="hm-app-input w-full px-3.5 py-2 text-xs sm:text-sm bg-[var(--color-paper-2)] text-[var(--color-muted)] font-medium cursor-not-allowed select-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+              <label className="hm-app-label">
                 Nama Perusahaan / Unit (Opsional)
               </label>
               <input
@@ -297,14 +299,14 @@ export default function CreateAdminModal({
                 onChange={(e) =>
                   setFormData({ ...formData, companyName: e.target.value })
                 }
-                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg outline-none focus:border-[#193f53] focus:ring-1 focus:ring-[#193f53]/20 disabled:bg-slate-50 disabled:opacity-70 transition-all placeholder:text-slate-400 text-slate-800"
+                className="hm-app-input w-full px-3.5 py-2 text-xs sm:text-sm disabled:bg-[var(--color-paper-2)] disabled:opacity-70 placeholder:text-[var(--color-muted)]"
               />
             </div>
           </div>
         ) : (
           <div>
-            <label className="block text-xs font-semibold text-slate-800 mb-1.5">
-              Pilih Workspace <span className="text-rose-500 font-bold">*</span>
+            <label className="hm-app-label">
+              Pilih Workspace <span className="text-[var(--color-error-ink)] font-bold">*</span>
             </label>
             <div className="relative">
               <select
@@ -317,7 +319,7 @@ export default function CreateAdminModal({
                     workspaceName: e.target.value,
                   })
                 }
-                className="w-full appearance-none px-3.5 py-2.5 pr-10 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg outline-none focus:border-[#193f53] focus:ring-1 focus:ring-[#193f53]/20 disabled:bg-slate-50 disabled:opacity-70 transition-all text-slate-800 cursor-pointer"
+                className="hm-app-select w-full appearance-none px-3.5 py-2 pr-10 text-xs sm:text-sm disabled:bg-[var(--color-paper-2)] disabled:opacity-70 cursor-pointer"
               >
                 <option value="" disabled>
                   Pilih workspace untuk admin ini
@@ -335,21 +337,21 @@ export default function CreateAdminModal({
                     key={ws.id}
                     value={ws.name}
                     disabled
-                    className="text-slate-400 bg-slate-50"
+                    className="text-[var(--color-muted)] bg-[var(--color-paper-2)]"
                   >
                     {ws.name} (Nonaktif - Tidak dapat dipilih)
                   </option>
                 ))}
               </select>
-              <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown className="w-4 h-4 text-[var(--color-muted)] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
             </div>
           </div>
         )}
 
         {/* Info Alert Box */}
-        <div className="bg-sky-50/70 border border-sky-100 rounded-xl p-3 flex items-start gap-2.5">
-          <Info className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
-          <p className="text-xs text-sky-800 leading-relaxed">
+        <div className="hm-app-well border border-[var(--color-rule)] p-3 flex items-start gap-2.5 text-[var(--color-ink)]">
+          <Info className="w-4 h-4 text-[var(--color-accent)] shrink-0 mt-0.5" aria-hidden="true" />
+          <p className="text-xs text-[var(--color-muted)] leading-relaxed">
             {isCreatingSuperAdmin
               ? `Akun Super Admin baru bersifat independen dan dapat membuat serta mengelola workspace miliknya sendiri. Kuota Super Admin Divisi Teknis saat ini ${manualSuperAdminCount}/${maxManualSuperAdmins}.`
               : "Akun Admin baru akan langsung memiliki akses ke seluruh fitur operasional pada workspace yang ditugaskan."}
@@ -360,7 +362,7 @@ export default function CreateAdminModal({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           {/* Role Akun */}
           <div>
-            <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+            <label className="hm-app-label">
               Role Akun
             </label>
             {isDivisiTeknis ? (
@@ -378,7 +380,7 @@ export default function CreateAdminModal({
                         status: nextRole === "Super Admin" ? "Aktif" : formData.status,
                       });
                     }}
-                    className="w-full appearance-none px-3.5 py-2.5 pr-10 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg outline-none focus:border-[#193f53] focus:ring-1 focus:ring-[#193f53]/20 disabled:bg-slate-50 disabled:opacity-70 transition-all text-slate-800 cursor-pointer"
+                    className="hm-app-select w-full appearance-none px-3.5 py-2 pr-10 text-xs sm:text-sm disabled:bg-[var(--color-paper-2)] disabled:opacity-70 cursor-pointer"
                   >
                     <option value="Admin">Admin</option>
                     <option
@@ -390,11 +392,11 @@ export default function CreateAdminModal({
                         : `Super Admin (${manualSuperAdminCount}/${maxManualSuperAdmins})`}
                     </option>
                   </select>
-                  <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <ChevronDown className="w-4 h-4 text-[var(--color-muted)] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                 </div>
                 <p
                   className={`mt-1 text-[11px] font-medium ${
-                    isSuperAdminQuotaFull ? "text-amber-600" : "text-slate-500"
+                    isSuperAdminQuotaFull ? "text-[var(--color-warning-ink)]" : "text-[var(--color-muted)]"
                   }`}
                 >
                   Kuota Super Admin Teknis: {manualSuperAdminCount}/{maxManualSuperAdmins}
@@ -406,14 +408,14 @@ export default function CreateAdminModal({
                 value="Admin"
                 readOnly
                 disabled
-                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-100 border border-slate-200 rounded-lg text-slate-600 font-semibold cursor-not-allowed select-none"
+                className="hm-app-input w-full px-3.5 py-2 text-xs sm:text-sm bg-[var(--color-paper-2)] text-[var(--color-muted)] font-semibold cursor-not-allowed select-none"
               />
             )}
           </div>
 
           {/* Status Akun */}
           <div>
-            <label className="block text-xs font-semibold text-slate-800 mb-1.5">
+            <label className="hm-app-label">
               Status Akun Awal
             </label>
             {isCreatingSuperAdmin ? (
@@ -422,7 +424,7 @@ export default function CreateAdminModal({
                 value="Aktif"
                 readOnly
                 disabled
-                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-slate-100 border border-slate-200 rounded-lg text-emerald-700 font-semibold cursor-not-allowed select-none"
+                className="hm-app-input w-full px-3.5 py-2 text-xs sm:text-sm bg-[var(--color-paper-2)] text-[var(--color-success-ink)] font-semibold cursor-not-allowed select-none"
               />
             ) : (
               <div className="relative">
@@ -435,36 +437,36 @@ export default function CreateAdminModal({
                       status: e.target.value as "Aktif" | "Nonaktif",
                     })
                   }
-                  className="w-full appearance-none px-3.5 py-2.5 pr-10 text-xs sm:text-sm bg-white border border-slate-200 rounded-lg outline-none focus:border-[#193f53] focus:ring-1 focus:ring-[#193f53]/20 disabled:bg-slate-50 disabled:opacity-70 transition-all text-slate-800 cursor-pointer"
+                  className="hm-app-select w-full appearance-none px-3.5 py-2 pr-10 text-xs sm:text-sm disabled:bg-[var(--color-paper-2)] disabled:opacity-70 cursor-pointer"
                 >
                   <option value="Aktif">Aktif</option>
                   <option value="Nonaktif">Nonaktif</option>
                 </select>
-                <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown className="w-4 h-4 text-[var(--color-muted)] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
               </div>
             )}
           </div>
         </div>
 
         {/* Action Buttons */}
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5 sm:gap-3 pt-3">
+        <div className="hm-modal-footer flex-col-reverse sm:flex-row">
           <button
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="w-full sm:w-auto px-5 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 rounded-lg transition-colors cursor-pointer text-center"
+            className="hm-app-btn hm-app-btn--secondary w-full sm:w-auto px-5 py-2"
           >
             Batal
           </button>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full sm:w-auto px-5 py-2 text-xs sm:text-sm font-semibold text-white bg-[#193f53] hover:bg-[#143343] disabled:opacity-70 rounded-lg transition-colors shadow-2xs cursor-pointer text-center flex items-center justify-center gap-2 min-w-[145px]"
+            className="hm-app-btn hm-app-btn--primary w-full sm:w-auto px-5 py-2 min-w-[145px]"
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Menyimpan...</span>
+                <Loader2 className="w-4 h-4 motion-safe:animate-spin" aria-hidden="true" />
+                <span>Menyimpan…</span>
               </>
             ) : (
               <span>{isCreatingSuperAdmin ? "Simpan Super Admin" : "Simpan Admin"}</span>

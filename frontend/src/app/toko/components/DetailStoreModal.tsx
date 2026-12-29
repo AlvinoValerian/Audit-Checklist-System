@@ -68,33 +68,42 @@ export default function DetailStoreModal({
   const registeredDate = store.createdAt || "12 Okt 2023";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white w-full max-w-xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150 my-auto max-h-[94vh] flex flex-col">
+    <div
+      className="hm-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Detail Toko"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="hm-modal-panel max-w-xl max-h-[94vh]">
         {/* Modal Header */}
-        <div className="flex items-start justify-between px-5 sm:px-6 pt-5 pb-3 shrink-0">
+        <div className="hm-modal-head">
           <div>
-            <h3 className="font-bold text-slate-900 text-lg leading-tight">
+            <h3 className="hm-modal-title">
               Detail Toko
             </h3>
-            <p className="text-xs text-slate-400 mt-1 font-normal">
+            <p className="hm-modal-subtitle">
               Informasi lengkap toko, koordinat geofence, dan status audit.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+            aria-label="Tutup dialog"
+            className="hm-app-icon-btn hm-app-icon-btn--ghost shrink-0"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
         {/* Modal Body */}
-        <div className="px-5 sm:px-6 py-2 overflow-y-auto space-y-3.5">
+        <div className="hm-modal-body space-y-3.5">
           {/* Store Info Banner Card */}
-          <div className="bg-slate-50/70 border border-slate-200/80 rounded-xl p-3.5 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-[#e2ecf3] text-[#193f53] font-bold text-base flex items-center justify-center shrink-0 border border-slate-200 overflow-hidden shadow-2xs relative">
+          <div className="hm-app-well border border-[var(--color-rule)] p-3.5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-11 h-11 rounded-[var(--radius-input)] bg-[var(--color-accent-soft)] text-[var(--color-accent)] font-semibold text-base flex items-center justify-center shrink-0 border border-[var(--color-rule)] overflow-hidden relative">
                 {store.storePicture ? (
                   <DecryptedImage
                     src={store.storePicture}
@@ -105,192 +114,171 @@ export default function DetailStoreModal({
                   initialLetter.toUpperCase()
                 )}
               </div>
-              <div>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <h4 className="font-semibold text-slate-900 text-sm sm:text-base leading-tight">
-                    {store.name}
-                  </h4>
-                  {/* {store.isImageEncrypted && (
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      <Lock className="w-2.5 h-2.5 text-emerald-600" />
-                      AES-256
-                    </span>
-                  )} */}
-                </div>
-                <p className="text-xs text-slate-500 font-normal mt-0.5">
+              <div className="min-w-0">
+                <h4 className="font-semibold text-[var(--color-ink)] text-sm sm:text-base leading-tight truncate font-[var(--font-display)]">
+                  {store.name}
+                </h4>
+                <p className="text-xs text-[var(--color-muted)] mt-0.5 truncate">
                   {store.city || "Kota Malang"}
                 </p>
               </div>
             </div>
 
-            <div>
+            <div className="shrink-0">
               {store.status === "Aktif" && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-600 border border-emerald-200">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  Aktif
-                </span>
+                <span className="hm-app-badge hm-app-badge--success">Aktif</span>
               )}
               {store.status === "Maintenance" && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                  Maintenance
-                </span>
+                <span className="hm-app-badge hm-app-badge--warning">Maintenance</span>
               )}
               {store.status === "Nonaktif" && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-600 border border-rose-200">
-                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                  Nonaktif
-                </span>
+                <span className="hm-app-badge hm-app-badge--error">Nonaktif</span>
               )}
             </div>
           </div>
 
           {/* DOKUMENTASI FOTO GERAI TOKO */}
           {store.storePicture && (
-            <div className="bg-white border border-slate-200/90 rounded-xl p-3 space-y-2">
+            <div className="bg-[var(--color-paper)] border border-[var(--color-rule)] rounded-[var(--radius-input)] p-3 space-y-2">
               <div className="flex items-center justify-between">
-                <div className="text-[10px] sm:text-[11px] font-bold text-slate-400 tracking-wider uppercase flex items-center gap-1.5">
-                  <Store className="w-3.5 h-3.5 text-slate-400" />
-                  <span>DOKUMENTASI FOTO GERAI TOKO</span>
+                <div className="text-xs font-semibold text-[var(--color-muted)] flex items-center gap-1.5">
+                  <Store className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Dokumentasi Foto Gerai Toko</span>
                 </div>
-                <div className="flex items-center gap-1 text-[10px] font-normal text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                  <ShieldCheck className="w-3 h-3 text-emerald-600" />
-                  <span>Foto Terenkripsi AES-256</span>
-                </div>
+                <span className="hm-app-badge hm-app-badge--success">
+                  <ShieldCheck className="w-3 h-3" aria-hidden="true" />
+                  <span>Terenkripsi AES-256</span>
+                </span>
               </div>
-              <div className="relative w-full h-40 sm:h-48 rounded-xl overflow-hidden bg-slate-900 border border-slate-200 shadow-2xs group">
+              <div className="relative w-full h-40 sm:h-48 rounded-[var(--radius-input)] overflow-hidden bg-[var(--color-board)] border border-[var(--color-rule)] group">
                 <DecryptedImage
                   src={store.storePicture}
                   alt={store.name}
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-102"
                 />
-                <div className="absolute bottom-2 left-2 px-2.5 py-1 rounded-md bg-slate-900/80 backdrop-blur-xs text-white text-[11px] font-normal flex items-center gap-1.5 shadow-xs">
-                  <span>Outlet: {store.name}</span>
+                <div className="absolute bottom-2 left-2 px-2.5 py-1 rounded-[var(--radius-input)] bg-[var(--color-board)] text-[var(--color-board-type)] text-[11px]">
+                  Outlet: {store.name}
                 </div>
               </div>
             </div>
           )}
 
           {/* ALAMAT LENGKAP */}
-          <div className="bg-white border border-slate-200/90 rounded-xl p-3">
-            <div className="text-[10px] sm:text-[11px] font-bold text-slate-400 tracking-wider uppercase mb-1">
-              ALAMAT LENGKAP
+          <div className="bg-[var(--color-paper)] border border-[var(--color-rule)] rounded-[var(--radius-input)] p-3">
+            <div className="text-xs font-semibold text-[var(--color-muted)] mb-1">
+              Alamat Lengkap
             </div>
-            <p className="text-xs sm:text-sm font-normal text-slate-700 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[var(--color-ink)] leading-relaxed">
               {store.address}
             </p>
           </div>
 
           {/* 2-Columns: TIMEZONE & RADIUS GEOFENCE */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {/* TIMEZONE */}
-            <div className="bg-white border border-slate-200/90 rounded-xl p-3">
-              <div className="text-[10px] sm:text-[11px] font-bold text-slate-400 tracking-wider uppercase mb-1">
-                ZONA WAKTU (TIMEZONE)
+            <div className="bg-[var(--color-paper)] border border-[var(--color-rule)] rounded-[var(--radius-input)] p-3">
+              <div className="text-xs font-semibold text-[var(--color-muted)] mb-1">
+                Zona Waktu (Timezone)
               </div>
-              <p className="text-xs sm:text-sm font-normal text-slate-700">
+              <p className="text-xs sm:text-sm text-[var(--color-ink)]">
                 {timezoneText}
               </p>
             </div>
 
-            {/* RADIUS GEOFENCE */}
-            <div className="bg-white border border-slate-200/90 rounded-xl p-3">
-              <div className="text-[10px] sm:text-[11px] font-bold text-slate-400 tracking-wider uppercase mb-1">
-                RADIUS GEOFENCE
+            <div className="bg-[var(--color-paper)] border border-[var(--color-rule)] rounded-[var(--radius-input)] p-3">
+              <div className="text-xs font-semibold text-[var(--color-muted)] mb-1">
+                Radius Geofence
               </div>
-              <p className="text-xs sm:text-sm font-normal text-slate-700">
+              <p className="text-xs sm:text-sm text-[var(--color-ink)] hm-app-num">
                 <span>{geofenceRadius} meter</span>{" "}
-                <span className="text-slate-400 text-xs font-normal">
-                  (Auto-checkin radius)
+                <span className="text-[var(--color-muted)] text-xs font-sans">
+                  (Auto-checkin)
                 </span>
               </p>
             </div>
           </div>
 
           {/* TITIK KOORDINAT GPS */}
-          <div className="bg-white border border-slate-200/90 rounded-xl p-3">
+          <div className="bg-[var(--color-paper)] border border-[var(--color-rule)] rounded-[var(--radius-input)] p-3">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[10px] sm:text-[11px] font-bold text-slate-400 tracking-wider uppercase">
-                TITIK KOORDINAT GPS
+              <span className="text-xs font-semibold text-[var(--color-muted)]">
+                Titik Koordinat GPS
               </span>
               <a
                 href={googleMapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs font-medium text-sky-600 hover:text-sky-700 flex items-center gap-1 transition-colors cursor-pointer"
+                className="text-xs font-semibold text-[var(--color-accent)] hover:text-[var(--color-accent-2)] flex items-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--color-focus)] rounded"
               >
                 <span>Lihat di Google Maps</span>
-                <ExternalLink className="w-3 h-3 text-sky-600" />
+                <ExternalLink className="w-3 h-3" aria-hidden="true" />
               </a>
             </div>
-            <p className="text-xs sm:text-sm font-normal text-slate-700">
+            <p className="text-xs sm:text-sm text-[var(--color-ink)] hm-app-num">
               Lat: {latitude}, Long: {longitude}
             </p>
           </div>
 
           {/* 2-Columns: TOTAL TEMUAN AUDIT & JADWAL OPERASIONAL */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {/* TOTAL TEMUAN AUDIT */}
-            <div className="bg-white border border-slate-200/90 rounded-xl p-3">
-              <div className="text-[10px] sm:text-[11px] font-bold text-slate-400 tracking-wider uppercase mb-1.5">
-                TOTAL TEMUAN AUDIT
+            <div className="bg-[var(--color-paper)] border border-[var(--color-rule)] rounded-[var(--radius-input)] p-3">
+              <div className="text-xs font-semibold text-[var(--color-muted)] mb-1.5">
+                Total Temuan Audit
               </div>
               <div className="flex items-center gap-2">
                 {store.findingsCount === 0 ? (
                   <>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-normal bg-slate-100 text-slate-600">
+                    <span className="hm-app-badge hm-app-badge--neutral hm-app-num">
                       0 Temuan
                     </span>
-                    <span className="text-xs text-slate-400 font-normal">Kondisi optimal</span>
+                    <span className="text-xs text-[var(--color-muted)]">Kondisi optimal</span>
                   </>
                 ) : store.findingsCount <= 5 ? (
                   <>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-normal bg-orange-50 text-orange-700 border border-orange-200">
+                    <span className="hm-app-badge hm-app-badge--warning hm-app-num">
                       {store.findingsCount} Temuan
                     </span>
-                    <span className="text-xs text-slate-400 font-normal">Perlu tindak lanjut</span>
+                    <span className="text-xs text-[var(--color-muted)]">Perlu tindak lanjut</span>
                   </>
                 ) : (
                   <>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-normal bg-rose-50 text-rose-700 border border-rose-200">
+                    <span className="hm-app-badge hm-app-badge--error hm-app-num">
                       {store.findingsCount} Temuan
                     </span>
-                    <span className="text-xs text-slate-400 font-normal">Prioritas tinggi</span>
+                    <span className="text-xs text-[var(--color-muted)]">Prioritas tinggi</span>
                   </>
                 )}
               </div>
             </div>
 
-            {/* JADWAL OPERASIONAL */}
-            <div className="bg-white border border-slate-200/90 rounded-xl p-3">
-              <div className="text-[10px] sm:text-[11px] font-bold text-slate-400 tracking-wider uppercase mb-1">
-                JADWAL OPERASIONAL
+            <div className="bg-[var(--color-paper)] border border-[var(--color-rule)] rounded-[var(--radius-input)] p-3">
+              <div className="text-xs font-semibold text-[var(--color-muted)] mb-1">
+                Jadwal Operasional
               </div>
-              <p className="text-xs sm:text-sm font-normal text-slate-700">
+              <p className="text-xs sm:text-sm text-[var(--color-ink)]">
                 {operationalHours}
               </p>
             </div>
           </div>
 
           {/* CATATAN / DESKRIPSI */}
-          <div className="bg-white border border-slate-200/90 rounded-xl p-3">
-            <div className="text-[10px] sm:text-[11px] font-bold text-slate-400 tracking-wider uppercase mb-1">
-              CATATAN / DESKRIPSI
+          <div className="bg-[var(--color-paper)] border border-[var(--color-rule)] rounded-[var(--radius-input)] p-3">
+            <div className="text-xs font-semibold text-[var(--color-muted)] mb-1">
+              Catatan / Deskripsi
             </div>
-            <p className="text-xs font-normal text-slate-600 leading-relaxed">
+            <p className="text-xs text-[var(--color-muted)] leading-relaxed">
               {description}
             </p>
           </div>
 
           {/* GEOFENCE VISUALIZER (Powered by Leaflet) */}
-          <div className="bg-white border border-slate-200/90 rounded-xl p-3 sm:p-3.5 space-y-2.5">
+          <div className="bg-[var(--color-paper)] border border-[var(--color-rule)] rounded-[var(--radius-input)] p-3 sm:p-3.5 space-y-2.5">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold text-slate-400 tracking-wider uppercase">
-                <Compass className="w-3.5 h-3.5 text-slate-400" />
-                <span>GEOFENCE VISUALIZER</span>
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--color-muted)]">
+                <Compass className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Geofence Visualizer</span>
               </div>
-              <span className="text-[10px] sm:text-[11px] font-normal text-slate-400">
-                Radius: {geofenceRadius}M
+              <span className="hm-app-num text-xs text-[var(--color-muted)]">
+                Radius: {geofenceRadius}m
               </span>
             </div>
 
@@ -305,15 +293,15 @@ export default function DetailStoreModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-t border-slate-100 shrink-0 bg-white">
-          <span className="text-xs text-slate-400 font-normal">
+        <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-t border-[var(--color-rule)] shrink-0 bg-[var(--color-paper)]">
+          <span className="text-xs text-[var(--color-muted)] hm-app-num">
             Terdaftar sejak {registeredDate}
           </span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs sm:text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl transition-colors cursor-pointer"
+              className="hm-app-btn hm-app-btn--secondary px-4"
             >
               Tutup
             </button>
@@ -324,9 +312,9 @@ export default function DetailStoreModal({
                   onClose();
                   onEdit();
                 }}
-                className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#193f53] hover:bg-[#123040] rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+                className="hm-app-btn hm-app-btn--primary px-4"
               >
-                <Pencil className="w-3.5 h-3.5" />
+                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Edit Toko</span>
               </button>
             )}

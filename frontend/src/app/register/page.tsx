@@ -446,6 +446,10 @@ export default function RegisterPage() {
       {/* Panel Kiri: Identitas Harbor Navy (#143343) */}
       <section className="hm-auth-board">
         <div className="hm-auth-board__top">
+          <Link href="/" className="hm-auth-back">
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            <span>Landing Page</span>
+          </Link>
           <div className="hm-auth-brand">
             <div className="hm-auth-brand__mark">
               <Image

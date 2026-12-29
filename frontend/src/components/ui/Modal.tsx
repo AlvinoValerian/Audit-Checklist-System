@@ -39,40 +39,38 @@ export default function Modal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
-      <div
-        className={`bg-white w-full ${maxWidth} rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150 my-auto max-h-[92vh] flex flex-col`}
-      >
+    <div
+      className="hm-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="hm-modal-heading"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className={`hm-modal-panel ${maxWidth}`}>
         {/* Modal Header */}
-        <div className="flex items-start justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 shrink-0">
-          <div className="flex items-center gap-3">
-            {icon && (
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-sky-50 border border-sky-100 flex items-center justify-center text-sky-600 shrink-0">
-                {icon}
-              </div>
+        <div className="hm-modal-head">
+          <div className="min-w-0">
+            <h3 id="hm-modal-heading" className="hm-modal-title">
+              {title}
+            </h3>
+            {subtitle && (
+              <p className="hm-modal-subtitle">{subtitle}</p>
             )}
-            <div>
-              <h3 className="font-bold text-slate-900 text-base sm:text-lg leading-tight">
-                {title}
-              </h3>
-              {subtitle && (
-                <p className="text-xs text-slate-400 mt-0.5 font-normal">
-                  {subtitle}
-                </p>
-              )}
-            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+            aria-label="Tutup dialog"
+            className="hm-app-icon-btn hm-app-icon-btn--ghost shrink-0"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
         {/* Modal Body */}
-        <div className="px-4 sm:px-6 py-4 sm:py-5 overflow-y-auto">{children}</div>
+        <div className="hm-modal-body">{children}</div>
       </div>
     </div>
   );

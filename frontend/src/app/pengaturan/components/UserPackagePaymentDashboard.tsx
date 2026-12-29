@@ -491,44 +491,44 @@ export default function UserPackagePaymentDashboard() {
       {/* ============================================================== */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Card 1: Total Tagihan */}
-        <div className="hm-app-card--board relative overflow-hidden p-5 flex flex-col justify-between min-h-[118px]">
+        <div className="hm-app-card relative overflow-hidden p-5 flex flex-col justify-between min-h-[118px]">
           <div className="flex items-center justify-between relative z-10 gap-2">
-            <span className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight">
+            <span className="text-xs font-medium text-[var(--color-muted)] tracking-tight">
               Total Tagihan
             </span>
-            <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)] border border-[var(--color-rule)] flex items-center justify-center shrink-0">
               <CreditCard className="w-3.5 h-3.5 stroke-[2.2]" />
             </div>
           </div>
           <div className="mt-3 relative z-10">
-            <h3 className="hm-app-num text-xl sm:text-2xl font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
+            <h3 className="hm-app-num text-xl sm:text-2xl font-semibold text-[var(--color-ink)] tracking-tight leading-none">
               {formatRupiah(summaryStats.totalNominal)}
             </h3>
-            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
-              <span className="hm-app-badge hm-app-badge--board shrink-0">
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
+              <span className="hm-app-badge hm-app-badge--neutral shrink-0">
                 Sistem SaaS
               </span>
-              <span className="truncate opacity-90">Akumulasi {summaryStats.totalCount} paket</span>
+              <span className="truncate">Akumulasi {summaryStats.totalCount} paket</span>
             </div>
           </div>
         </div>
 
         {/* Card 2: Tagihan Lunas */}
-        <div className="hm-app-card--board relative overflow-hidden p-5 flex flex-col justify-between min-h-[118px]">
+        <div className="hm-app-card relative overflow-hidden p-5 flex flex-col justify-between min-h-[118px]">
           <div className="flex items-center justify-between relative z-10 gap-2">
-            <span className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight">
+            <span className="text-xs font-medium text-[var(--color-muted)] tracking-tight">
               Tagihan Lunas
             </span>
-            <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)] border border-[var(--color-rule)] flex items-center justify-center shrink-0">
               <CheckCircle2 className="w-3.5 h-3.5 stroke-[2.2]" />
             </div>
           </div>
           <div className="mt-3 relative z-10">
-            <h3 className="hm-app-num text-xl sm:text-2xl font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
+            <h3 className="hm-app-num text-xl sm:text-2xl font-semibold text-[var(--color-ink)] tracking-tight leading-none">
               {summaryStats.lunasCount} Paket
             </h3>
-            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
-              <span className="hm-app-badge hm-app-badge--board hm-app-num shrink-0">
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
+              <span className="hm-app-badge hm-app-badge--success hm-app-num shrink-0">
                 <TrendingUp className="w-2.5 h-2.5 stroke-[2.5]" />
                 <span>
                   {summaryStats.totalCount > 0
@@ -536,55 +536,55 @@ export default function UserPackagePaymentDashboard() {
                     : "0%"}
                 </span>
               </span>
-              <span className="truncate opacity-90">{formatRupiah(summaryStats.lunasNominal)} terbayar</span>
+              <span className="truncate">{formatRupiah(summaryStats.lunasNominal)} terbayar</span>
             </div>
           </div>
         </div>
 
         {/* Card 3: Menunggu Pembayaran */}
-        <div className="hm-app-card--board relative overflow-hidden p-5 flex flex-col justify-between min-h-[118px]">
+        <div className="hm-app-card relative overflow-hidden p-5 flex flex-col justify-between min-h-[118px]">
           <div className="flex items-center justify-between relative z-10 gap-2">
-            <span className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight">
+            <span className="text-xs font-medium text-[var(--color-muted)] tracking-tight">
               Menunggu Bayar
             </span>
-            <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)] border border-[var(--color-rule)] flex items-center justify-center shrink-0">
               <Clock className="w-3.5 h-3.5 stroke-[2.2]" />
             </div>
           </div>
           <div className="mt-3 relative z-10">
-            <h3 className="hm-app-num text-xl sm:text-2xl font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
+            <h3 className="hm-app-num text-xl sm:text-2xl font-semibold text-[var(--color-ink)] tracking-tight leading-none">
               {summaryStats.pendingCount} Paket
             </h3>
-            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
-              <span className="hm-app-badge hm-app-badge--board hm-app-num shrink-0">
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
+              <span className="hm-app-badge hm-app-badge--warning hm-app-num shrink-0">
                 {summaryStats.totalCount > 0
                   ? `${Math.round((summaryStats.pendingCount / summaryStats.totalCount) * 100)}% pending`
                   : "0%"}
               </span>
-              <span className="truncate opacity-90">{formatRupiah(summaryStats.pendingNominal)} pending</span>
+              <span className="truncate">{formatRupiah(summaryStats.pendingNominal)} pending</span>
             </div>
           </div>
         </div>
 
         {/* Card 4: Penanggung Jawab Pembayar */}
-        <div className="hm-app-card--board relative overflow-hidden p-5 flex flex-col justify-between min-h-[118px]">
+        <div className="hm-app-card relative overflow-hidden p-5 flex flex-col justify-between min-h-[118px]">
           <div className="flex items-center justify-between relative z-10 gap-2">
-            <span className="text-xs font-medium text-[var(--color-paper-3)] tracking-tight">
+            <span className="text-xs font-medium text-[var(--color-muted)] tracking-tight">
               Total Pembayar
             </span>
-            <div className="w-7 h-7 rounded-full bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
+            <div className="w-7 h-7 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)] border border-[var(--color-rule)] flex items-center justify-center shrink-0">
               <ShieldCheck className="w-3.5 h-3.5 stroke-[2.2]" />
             </div>
           </div>
           <div className="mt-3 relative z-10">
-            <h3 className="hm-app-num text-xl sm:text-2xl font-semibold text-[var(--color-board-type)] tracking-tight leading-none">
+            <h3 className="hm-app-num text-xl sm:text-2xl font-semibold text-[var(--color-ink)] tracking-tight leading-none">
               {summaryStats.uniquePayers} Akun
             </h3>
-            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-paper-3)]">
-              <span className="hm-app-badge hm-app-badge--board shrink-0">
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-[var(--color-muted)]">
+              <span className="hm-app-badge hm-app-badge--neutral shrink-0">
                 Super Admin
               </span>
-              <span className="truncate opacity-90">
+              <span className="truncate">
                 {payerInfo.name} &amp; {Math.max(0, summaryStats.uniquePayers - 1)} akun lainnya
               </span>
             </div>
@@ -599,19 +599,19 @@ export default function UserPackagePaymentDashboard() {
         <div className="rounded-2xl border border-amber-300/80 bg-gradient-to-r from-amber-50 via-white to-sky-50/70 p-4 sm:p-5 shadow-xs space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-xl bg-amber-100 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-4.5 h-4.5" />
+              <div className="w-9 h-9 rounded-[var(--radius-input)] bg-[var(--color-warning-bg)] border border-[var(--color-warning-rule)] text-[var(--color-warning-ink)] flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-4 h-4" aria-hidden="true" />
               </div>
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-500 text-white">
+                  <span className="hm-app-badge hm-app-badge--warning">
                     Antrean ACC Teknis
                   </span>
-                  <span className="text-xs font-bold text-amber-900">
+                  <span className="text-xs font-semibold text-[var(--color-ink)]">
                     {pendingDemoQueue.length} akun baru mengajukan Demo 7 Hari (Kuota 1/1)
                   </span>
                 </div>
-                <p className="text-xs text-slate-600 mt-1">
+                <p className="text-xs text-[var(--color-muted)] mt-1">
                   Tinjau catatan pengaju lalu klik <strong>ACC</strong> atau <strong>Tolak</strong>.
                 </p>
               </div>
@@ -625,10 +625,10 @@ export default function UserPackagePaymentDashboard() {
                     filterStatus === "Menunggu ACC Demo" ? "Semua" : "Menunggu ACC Demo"
                   )
                 }
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                className={`hm-app-btn ${
                   filterStatus === "Menunggu ACC Demo"
-                    ? "bg-[#193f53] text-white border-[#193f53]"
-                    : "bg-white hover:bg-amber-50 text-amber-900 border-amber-300"
+                    ? "hm-app-btn--primary"
+                    : "hm-app-btn--secondary"
                 }`}
               >
                 {filterStatus === "Menunggu ACC Demo"
@@ -641,16 +641,16 @@ export default function UserPackagePaymentDashboard() {
       )}
 
       {/* ============================================================== */}
-      {/* 2. TABEL REKAP PEMBAYARAN UTAMA (BERSIH, RAPI, NYAMAN DILIHAT) */}
+      {/* 2. TABEL REKAP PEMBAYARAN UTAMA */}
       {/* ============================================================== */}
-      <div className="bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-5">
+      <div className="hm-app-card p-5 sm:p-6 space-y-5">
         {/* Header Section */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
-              Daftar Tagihan & Status Pembayaran Paket
+            <h2 className="text-base sm:text-lg font-semibold text-[var(--color-ink)] tracking-tight font-[var(--font-display)]">
+              Daftar Tagihan &amp; Status Pembayaran Paket
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-[var(--color-muted)] mt-0.5">
               Monitoring invoice lisensi dan eksekusi pembayaran via SparkPay Gateway.
             </p>
           </div>
@@ -661,9 +661,9 @@ export default function UserPackagePaymentDashboard() {
               onClick={fetchDbUsers}
               disabled={isLoadingDb}
               title="Segarkan data dari database"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 transition-colors cursor-pointer disabled:opacity-50"
+              className="hm-app-btn hm-app-btn--secondary hm-app-btn--sm"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoadingDb ? "animate-spin text-indigo-600" : ""}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoadingDb ? "motion-safe:animate-spin text-[var(--color-accent)]" : ""}`} aria-hidden="true" />
               <span>Segarkan</span>
             </button>
           </div>
@@ -673,13 +673,13 @@ export default function UserPackagePaymentDashboard() {
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[280px]">
             <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[var(--color-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
               <input
                 type="text"
-                placeholder="Cari nomor invoice, paket, atau status..."
+                placeholder="Cari nomor invoice, paket, atau status…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-indigo-500"
+                className="hm-app-input w-full pl-9 pr-3 py-2 text-xs font-medium"
               />
             </div>
 
@@ -698,7 +698,7 @@ export default function UserPackagePaymentDashboard() {
                     | "Demo Ditolak"
                 )
               }
-              className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer"
+              className="hm-app-select px-3 py-2 text-xs font-semibold cursor-pointer"
             >
               <option value="Semua">Semua Status</option>
               <option value="Menunggu ACC Demo">
@@ -727,7 +727,7 @@ export default function UserPackagePaymentDashboard() {
                     | "Pro"
                 )
               }
-              className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer"
+              className="hm-app-select px-3 py-2 text-xs font-semibold cursor-pointer"
             >
               <option value="Semua">Semua Paket</option>
               <option value="Demo 7 Hari">Demo 7 Hari</option>
@@ -747,31 +747,31 @@ export default function UserPackagePaymentDashboard() {
                     filterStatus === "Menunggu ACC Demo" ? "Semua" : "Menunggu ACC Demo"
                   )
                 }
-                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                className={`hm-app-btn ${
                   filterStatus === "Menunggu ACC Demo"
-                    ? "bg-amber-500 text-white border-amber-500 shadow-xs"
-                    : "bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100"
+                    ? "hm-app-btn--primary"
+                    : "hm-app-btn--secondary"
                 }`}
               >
-                <Clock className="w-3.5 h-3.5" />
+                <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Menunggu ACC Demo ({pendingDemoQueue.length})</span>
               </button>
             )}
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-slate-400 font-semibold">
+            <span className="hm-app-num text-xs text-[var(--color-muted)] font-medium">
               Menampilkan {filteredUsers.length} dari {usersList.length} tagihan
             </span>
           </div>
         </div>
 
         {/* Tabel Tagihan Paket */}
-        <div className="hm-app-card overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50/80 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 border-b border-slate-200">
+        <div className="border border-[var(--color-rule)] rounded-[var(--radius-stock)] overflow-x-auto bg-[var(--color-paper)]">
+          <table className="hm-app-table text-xs">
+            <thead>
               <tr>
-                <th className="py-3 px-4 w-12 text-center">NO</th>
+                <th className="py-3 px-4 w-12 text-center">No</th>
                 <th className="py-3 px-4">Pembayar</th>
                 <th className="py-3 px-4">Nomor Invoice</th>
                 <th className="py-3 px-4">Paket Langganan</th>
@@ -782,13 +782,13 @@ export default function UserPackagePaymentDashboard() {
                 <th className="py-3 px-4 text-center">Aksi SparkPay</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-slate-700">
+            <tbody className="text-[var(--color-ink-2)]">
               {isLoadingDb ? (
                 <TableSkeleton rows={7} cols={9} hasThumbnail={false} />
               ) : filteredUsers.length === 0 ? (
                 <EmptyStateTable
                   colSpan={9}
-                  icon={<CreditCard className="w-6 h-6 text-slate-400 stroke-[1.8]" />}
+                  icon={<CreditCard className="w-6 h-6 text-[var(--color-muted)] stroke-[1.8]" />}
                   title={isFiltered ? "Tidak Ada Tagihan Yang Cocok" : "Tidak Ada Riwayat Tagihan"}
                   description={
                     isFiltered
@@ -802,18 +802,18 @@ export default function UserPackagePaymentDashboard() {
                 filteredUsers.map((user, idx) => (
                   <tr
                     key={user.id}
-                    className="hover:bg-slate-50/70 transition-colors group"
+                    className="group"
                   >
                     {/* Kolom 0: NO */}
-                    <td className="relative py-3 px-4 text-center font-mono text-[11px] text-slate-400">
-                      <div className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-[#193f53] rounded-r opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <td className="relative py-3 px-4 text-center hm-app-num text-xs text-[var(--color-muted)]">
+                      <div className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-[var(--color-accent)] rounded-r opacity-0 group-hover:opacity-100 transition-opacity" />
                       {idx + 1}
                     </td>
 
                     {/* Kolom 1: Pembayar */}
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 font-black flex items-center justify-center shrink-0 text-xs border border-indigo-200">
+                        <div className="w-8 h-8 rounded-full bg-[var(--color-accent-soft)] text-[var(--color-accent)] font-semibold flex items-center justify-center shrink-0 text-xs border border-[var(--color-rule)]">
                           {user.name
                             ? user.name
                                 .split(" ")
@@ -825,21 +825,21 @@ export default function UserPackagePaymentDashboard() {
                             : "SA"}
                         </div>
                         <div>
-                          <div className="font-extrabold text-slate-900 leading-tight">
+                          <div className="font-semibold text-[var(--color-ink)] leading-tight">
                             {user.name || payerInfo.name}
                           </div>
-                          <div className="text-[11px] text-slate-400">
+                          <div className="text-[11px] text-[var(--color-muted)]">
                             {user.email || payerInfo.email}
                           </div>
                           {(user.demoStoreEstimate || user.demoNotes) && (
-                            <div className="mt-1 space-y-0.5 text-[10px]">
+                            <div className="mt-1 space-y-0.5 text-[11px]">
                               {user.demoStoreEstimate && (
-                                <span className="inline-block px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200/80 font-semibold mr-1">
+                                <span className="hm-app-badge hm-app-badge--neutral mr-1">
                                   Estimasi: {user.demoStoreEstimate}
                                 </span>
                               )}
                               {user.demoNotes && (
-                                <p className="text-slate-500 max-w-[230px] line-clamp-2" title={user.demoNotes}>
+                                <p className="text-[var(--color-muted)] max-w-[230px] line-clamp-2" title={user.demoNotes}>
                                   Catatan: {user.demoNotes}
                                 </p>
                               )}
@@ -851,7 +851,7 @@ export default function UserPackagePaymentDashboard() {
 
                     {/* Kolom 2: Nomor Invoice */}
                     <td className="py-3 px-4">
-                      <span className="font-mono text-xs font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/80">
+                      <span className="hm-app-num text-xs font-semibold text-[var(--color-ink)] bg-[var(--color-paper-2)] px-2 py-0.5 rounded-[var(--radius-input)] border border-[var(--color-rule)]">
                         {user.invoiceNumber}
                       </span>
                     </td>
@@ -859,26 +859,22 @@ export default function UserPackagePaymentDashboard() {
                     {/* Kolom 3: Paket */}
                     <td className="py-3 px-4">
                       <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl font-extrabold text-[10px] uppercase tracking-wider ${
-                          user.packageName === "Enterprise"
-                            ? "bg-purple-100 text-purple-700 border border-purple-200"
-                            : user.packageName === "Standard Plan" || user.packageName === "Pro"
-                            ? "bg-indigo-100 text-indigo-700 border border-indigo-200"
-                            : user.packageName === "Demo 7 Hari"
-                            ? "bg-amber-100 text-amber-800 border border-amber-200"
+                        className={`hm-app-badge ${
+                          user.packageName === "Demo 7 Hari"
+                            ? "hm-app-badge--warning"
                             : user.packageName === "Free Tier"
-                            ? "bg-teal-100 text-teal-800 border border-teal-200"
-                            : "bg-sky-100 text-sky-700 border border-sky-200"
+                            ? "hm-app-badge--success"
+                            : "hm-app-badge--neutral"
                         }`}
                       >
-                        <Sparkles className="w-3 h-3" />
+                        <Sparkles className="w-3 h-3" aria-hidden="true" />
                         {user.packageName} ({user.billingCycle})
                       </span>
                     </td>
 
                     {/* Kolom 4: Nominal Tagihan */}
                     <td className="py-3 px-4">
-                      <span className="font-black text-slate-900 text-sm">
+                      <span className="hm-app-num font-semibold text-[var(--color-ink)] text-sm">
                         {formatRupiah(user.nominal)}
                       </span>
                     </td>
@@ -886,13 +882,13 @@ export default function UserPackagePaymentDashboard() {
                     {/* Kolom 5: Proporsi */}
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-3">
-                        <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden relative">
+                        <div className="flex-1 h-1.5 bg-[var(--color-paper-2)] border border-[var(--color-rule)] rounded-full overflow-hidden relative">
                           <div
-                            className="h-full bg-indigo-600 rounded-full transition-all duration-500"
+                            className="h-full bg-[var(--color-accent)] rounded-full"
                             style={{ width: `${Math.min(user.proportion || 20, 100)}%` }}
                           />
                         </div>
-                        <span className="text-[11px] font-mono font-bold text-slate-500 w-12 text-right">
+                        <span className="text-[11px] hm-app-num font-semibold text-[var(--color-muted)] w-12 text-right">
                           {(user.proportion || 0).toFixed(1)}%
                         </span>
                       </div>
@@ -901,42 +897,27 @@ export default function UserPackagePaymentDashboard() {
                     {/* Kolom 6: Status Pembayaran */}
                     <td className="py-3 px-4">
                       {user.status === "Lunas" && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[11px]">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                          Lunas
-                        </span>
+                        <span className="hm-app-badge hm-app-badge--success">Lunas</span>
                       )}
                       {user.status === "Menunggu ACC Demo" && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-300 font-bold text-[11px]">
-                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                          Menunggu ACC Demo
-                        </span>
+                        <span className="hm-app-badge hm-app-badge--warning">Menunggu ACC Demo</span>
                       )}
                       {user.status === "Demo Ditolak" && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-bold text-[11px]">
-                          <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                          Demo Ditolak
-                        </span>
+                        <span className="hm-app-badge hm-app-badge--error">Demo Ditolak</span>
                       )}
                       {user.status === "Menunggu Bayar" && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-bold text-[11px]">
-                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                          Menunggu Bayar
-                        </span>
+                        <span className="hm-app-badge hm-app-badge--warning">Menunggu Bayar</span>
                       )}
                       {user.status === "Kadaluarsa" && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-bold text-[11px]">
-                          <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                          Kadaluarsa
-                        </span>
+                        <span className="hm-app-badge hm-app-badge--error">Kadaluarsa</span>
                       )}
                     </td>
 
                     {/* Kolom 7: Masa Berlaku */}
-                    <td className="py-3 px-4">
-                      <div className="font-semibold text-slate-800">{user.expiryDate}</div>
+                    <td className="py-3 px-4 hm-app-num">
+                      <div className="font-semibold text-[var(--color-ink)]">{user.expiryDate}</div>
                       {user.lastPaymentDate && (
-                        <div className="text-[10px] text-slate-400 mt-0.5">
+                        <div className="text-[11px] text-[var(--color-muted)] mt-0.5">
                           {user.status === "Menunggu ACC Demo" ? "Diajukan: " : "Bayar: "}
                           {user.lastPaymentDate}
                         </div>
@@ -954,13 +935,13 @@ export default function UserPackagePaymentDashboard() {
                             }
                             onClick={() => handleApproveDemo(user)}
                             title="Setujui Demo 7 Hari"
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shadow-xs transition-all cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                            className="hm-app-btn hm-app-btn--success hm-app-btn--sm"
                           >
                             {processingDemoKey ===
                             (user.superAdminId || user.email || user.id) ? (
-                              <Loader2 className="w-3 h-3 animate-spin" />
+                              <Loader2 className="w-3 h-3 motion-safe:animate-spin" aria-hidden="true" />
                             ) : (
-                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                             )}
                             <span>ACC</span>
                           </button>
@@ -969,39 +950,39 @@ export default function UserPackagePaymentDashboard() {
                             disabled={Boolean(processingDemoKey)}
                             onClick={() => handleOpenRejectModal(user)}
                             title="Tolak pengajuan demo"
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 font-bold text-[11px] transition-all cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                            className="hm-app-btn hm-app-btn--danger hm-app-btn--sm"
                           >
-                            <XCircle className="w-3.5 h-3.5" />
+                            <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Tolak</span>
                           </button>
                         </div>
                       ) : user.status === "Demo Ditolak" ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold">
-                          <XCircle className="w-3.5 h-3.5" />
+                        <span className="hm-app-badge hm-app-badge--error">
+                          <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Demo Ditolak</span>
                         </span>
                       ) : user.status === "Menunggu Bayar" || user.status === "Kadaluarsa" ? (
                         <button
                           type="button"
                           onClick={() => handleInitiatePayment(user)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-700 hover:to-sky-700 text-white font-bold text-xs shadow-xs hover:shadow transition-all cursor-pointer"
+                          className="hm-app-btn hm-app-btn--primary hm-app-btn--sm"
                         >
-                          <CreditCard className="w-3.5 h-3.5" />
+                          <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Bayar via SparkPay</span>
                         </button>
                       ) : (
                         <div className="flex items-center justify-center gap-1.5">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                          <span className="hm-app-badge hm-app-badge--success">
+                            <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Lunas</span>
                           </span>
                           <button
                             type="button"
                             onClick={() => setSelectedInvoice(user)}
-                            className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-800 p-1.5 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer"
+                            className="hm-app-btn hm-app-btn--secondary hm-app-btn--sm"
                             title="Lihat Detail Kwitansi"
                           >
-                            <FileText className="w-3.5 h-3.5" />
+                            <FileText className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Kwitansi</span>
                           </button>
                         </div>

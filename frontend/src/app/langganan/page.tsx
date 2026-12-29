@@ -385,7 +385,7 @@ export default function LanggananPage() {
             </div>
 
             <div className="w-11 h-11 rounded-[var(--radius-card)] bg-[var(--color-board-type)] text-[var(--color-board)] flex items-center justify-center shrink-0">
-              <CreditCard className="w-5 h-5 stroke-[2.2]" />
+              <CreditCard className="w-5 h-5 stroke-[2.2]" aria-hidden="true" />
             </div>
           </div>
 
@@ -393,27 +393,27 @@ export default function LanggananPage() {
             <div className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold">
               {isPaid ? (
                 <>
-                  <CheckCircle2 className="w-4 h-4 text-[var(--color-paper-3)] stroke-[2.5]" />
+                  <CheckCircle2 className="w-4 h-4 text-[var(--color-paper-3)] stroke-[2.5]" aria-hidden="true" />
                   <span>Aktif</span>
                 </>
               ) : isExpired ? (
                 <>
-                  <CalendarX2 className="w-4 h-4 text-[var(--color-error-rule)] stroke-[2.5]" />
+                  <CalendarX2 className="w-4 h-4 text-[var(--color-error-rule)] stroke-[2.5]" aria-hidden="true" />
                   <span className="text-[var(--color-error-rule)]">Kadaluarsa</span>
                 </>
               ) : isPendingDemo ? (
                 <>
-                  <Clock className="w-4 h-4 text-[var(--color-warning-rule)] stroke-[2.5]" />
+                  <Clock className="w-4 h-4 text-[var(--color-warning-rule)] stroke-[2.5]" aria-hidden="true" />
                   <span className="text-[var(--color-warning-rule)]">Menunggu ACC Demo</span>
                 </>
               ) : isRejectedDemo ? (
                 <>
-                  <XCircle className="w-4 h-4 text-[var(--color-error-rule)] stroke-[2.5]" />
+                  <XCircle className="w-4 h-4 text-[var(--color-error-rule)] stroke-[2.5]" aria-hidden="true" />
                   <span className="text-[var(--color-error-rule)]">Demo Ditolak</span>
                 </>
               ) : (
                 <>
-                  <Clock className="w-4 h-4 text-[var(--color-warning-rule)] stroke-[2.5]" />
+                  <Clock className="w-4 h-4 text-[var(--color-warning-rule)] stroke-[2.5]" aria-hidden="true" />
                   <span className="text-[var(--color-warning-rule)]">Menunggu Pembayaran</span>
                 </>
               )}
